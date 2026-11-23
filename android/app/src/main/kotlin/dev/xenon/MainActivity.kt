@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import bind.Bind
 import bind.Host
 import bind.Xenon
+import dev.xenon.tools.Tools
 import java.net.NetworkInterface
 import java.time.ZoneId
 import kotlin.concurrent.thread
@@ -35,6 +36,7 @@ class MainActivity : ComponentActivity(), Host {
     private lateinit var xenon: Xenon
     private lateinit var keys: Keys
     private lateinit var chat: Chat
+    private val tools = Tools(this)
     private var error by mutableStateOf<String?>(null)
     private var link by mutableStateOf<String?>(null)
     private var name by mutableStateOf<String?>(null)
@@ -54,6 +56,7 @@ class MainActivity : ComponentActivity(), Host {
             .put("kind", "phone")
             .put("platform", "android")
             .put("zone", ZoneId.systemDefault().id)
+            .put("tools", JSONArray(tools.names))
         if (provider != null && key != null) {
             settings.put("model", JSONObject().put("provider", provider).put("name", picked.getString("name", null)).put("key", key))
         }
@@ -92,7 +95,16 @@ class MainActivity : ComponentActivity(), Host {
             }
             "removed" -> recreate()
             "step", "done" -> chat.onEvent(topic, body)
+            "tool" -> runTool(JSONObject(body))
         }
+    }
+
+    private fun runTool(call: JSONObject) {
+        val answer = JSONObject().put("id", call.getString("id"))
+        runCatching { tools.run(call.getString("name"), call.optJSONObject("arguments") ?: JSONObject()) }
+            .onSuccess { answer.put("result", it) }
+            .onFailure { answer.put("error", it.message ?: it.toString()) }
+        xenon.call("result", answer.toString())
     }
 
     @Composable

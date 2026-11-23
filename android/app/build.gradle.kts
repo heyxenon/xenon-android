@@ -18,7 +18,9 @@ android {
 }
 
 dependencies {
-    // Built from shared/libxenon: gomobile bind -target=android -androidapi 26 -o ../../android/app/libs/xenon.aar ./bind
+    // Built from shared/libxenon: gomobile bind -target=android -androidapi 26 -tags ts_omit_peerapiserver -ldflags=-checklinkname=0 -o ../../android/app/libs/xenon.aar ./bind
+    // (pion reads Android network interfaces through anet, which needs that flag: anet README, "Go 1.23.0 or later";
+    // the tag leaves out tsnet's peer API, which xenon doesn't use and which listens on a real port on Apple devices)
     implementation(files("libs/xenon.aar"))
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.compose.material3:material3")

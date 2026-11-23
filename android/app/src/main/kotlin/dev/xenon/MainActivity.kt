@@ -1,101 +1,73 @@
 package dev.xenon
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import bind.Bind
-import bind.Host
-import bind.Xenon
-import java.net.NetworkInterface
 import kotlin.concurrent.thread
-import org.json.JSONArray
 import org.json.JSONObject
 
-// Xenon lives as long as this screen for now; a service will own it later.
-class MainActivity : ComponentActivity(), Host {
-    private data class Peer(val name: String, val online: Boolean)
-
-    private lateinit var xenon: Xenon
-    private var error by mutableStateOf<String?>(null)
-    private var link by mutableStateOf<String?>(null)
-    private var name by mutableStateOf<String?>(null)
-    private var peers by mutableStateOf(emptyList<Peer>())
+class MainActivity : ComponentActivity() {
+    // Once the person allows Nearby devices, the phone can tell the others its Bluetooth name.
+    private val allowing = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { XenonService.running?.announce() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val settings = JSONObject()
-            .put("dir", filesDir.resolve("network").path)
-            .put("hostname", Build.MODEL.lowercase().replace(' ', '-'))
-            .put("label", Build.MODEL)
-            .put("kind", "phone")
-            .put("platform", "android")
-        Bind.useInterfaces { interfaces() }
-        xenon = Bind.new_(settings.toString(), this)
-        announce()
-        thread {
-            try {
-                xenon.start()
-            } catch (e: Exception) {
-                runOnUiThread { error = e.message }
-            }
+        startForegroundService(Intent(this, XenonService::class.java))
+        // Android 13 shows that Xenon is on only once notifications are allowed.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            allowing.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
         }
         setContent { MaterialTheme { Screen() } }
     }
 
-    override fun radio(op: String): Unit = throw Exception("This phone can't be a keyboard yet.")
-
-    override fun press(input: String): Unit = throw Exception("This phone can't press on itself yet.")
-
-    // announce tells the other devices what this one can do for control.
-    private fun announce() {
-        val bluetooth = packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH)
-        xenon.setBuddy(bluetooth && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) // Bluetooth keyboards came in Android 9
-    }
-
-    override fun onDestroy() {
-        xenon.stop()
-        super.onDestroy()
-    }
-
-    override fun event(topic: String, body: String) = runOnUiThread {
-        when (topic) {
-            "link" -> link = JSONObject(body).getString("link")
-            "up" -> {
-                link = null
-                name = JSONObject(body).getString("Name")
+    private fun call(name: String, args: JSONObject, done: () -> Unit) {
+        if (name == "pair" && !bluetoothAllowed()) {
+            allowing.launch(bluetoothPermissions)
+            return
+        }
+        val xenon = XenonService.running?.xenon ?: return
+        XenonService.said = null
+        thread {
+            try {
+                xenon.call(name, args.toString())
+                runOnUiThread(done)
+            } catch (e: Exception) {
+                runOnUiThread { XenonService.said = e.message }
             }
-            "peers" -> {
-                val list = JSONArray(body)
-                peers = List(list.length()) {
-                    val peer = list.getJSONObject(it)
-                    Peer(peer.getString("Name"), peer.getBoolean("Online"))
-                }
-            }
-            "removed" -> recreate()
         }
     }
 
     @Composable
     private fun Screen() {
-        val error = error
-        val link = link
-        val name = name
+        val error = XenonService.error
+        val link = XenonService.link
+        val name = XenonService.name
+        val remote = XenonService.controlling ?: XenonService.watching
         Column(Modifier.safeDrawingPadding().padding(24.dp)) {
             when {
                 error != null -> Text("Couldn't join: $error")
@@ -103,28 +75,52 @@ class MainActivity : ComponentActivity(), Host {
                     Text("Sign in")
                 }
                 name == null -> Text("Joining…")
+                remote != null -> RemoteScreen(remote, ::call, Modifier.weight(1f))
                 else -> {
                     Text("This is $name", style = MaterialTheme.typography.titleLarge)
-                    for (peer in peers) {
-                        Text(if (peer.online) "${peer.name} · online" else "${peer.name} · offline")
-                    }
+                    ShareSwitch()
+                    for (peer in XenonService.peers) key(peer.name) { PeerRow(peer, ::call) }
+                    if (Presser.current == null) Presses()
                 }
             }
+            XenonService.said?.let { Text(it) }
         }
     }
-}
 
-// Android doesn't let Go read the interface list itself, so the app hands it over.
-private fun interfaces(): String = JSONArray(
-    NetworkInterface.getNetworkInterfaces().toList().map { nic ->
-        JSONObject()
-            .put("name", nic.name)
-            .put("index", nic.index)
-            .put("mtu", nic.mtu)
-            .put("up", nic.isUp)
-            .put("loopback", nic.isLoopback)
-            .put("pointToPoint", nic.isPointToPoint)
-            .put("multicast", nic.supportsMulticast())
-            .put("addrs", JSONArray(nic.interfaceAddresses.map { "${it.address.hostAddress.substringBefore('%')}/${it.networkPrefixLength}" }))
-    },
-).toString()
+    // Presses asks to turn on Presser, saying first what it does, as Play asks of an accessibility service.
+    @Composable
+    private fun Presses() {
+        var asking by remember { mutableStateOf(false) }
+        var restricted by remember { mutableStateOf(installedFromFile()) }
+        Row {
+            Text("Let your other devices press on this phone", Modifier.weight(1f))
+            Button(onClick = { asking = true }) { Text("Turn on") }
+        }
+        if (asking) {
+            AlertDialog(
+                onDismissRequest = { asking = false },
+                title = { Text("Let your other devices press on this phone?") },
+                text = {
+                    val next = if (restricted) "Android blocks this for apps not from a store. In Xenon's App info, tap ⋮, then Allow restricted settings." else "On the next screen, turn on Xenon."
+                    Text("Xenon taps, types and swipes on this phone when a device you control it from asks. It doesn't collect or share what's on your screen.\n\n$next")
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        asking = false
+                        if (restricted) {
+                            restricted = false
+                            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+                        } else {
+                            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                        }
+                    }) { Text(if (restricted) "Open App info" else "Open settings") }
+                },
+                dismissButton = { TextButton(onClick = { asking = false }) { Text("Not now") } },
+            )
+        }
+    }
+
+    // Android 13 restricts Accessibility for apps installed from a file or a browser.
+    private fun installedFromFile() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        packageManager.getInstallSourceInfo(packageName).packageSource in listOf(PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE, PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE)
+}

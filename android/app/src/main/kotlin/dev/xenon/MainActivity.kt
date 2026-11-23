@@ -1,6 +1,7 @@
 package dev.xenon
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -46,6 +47,7 @@ class MainActivity : ComponentActivity(), Host {
             .put("platform", "android")
         Bind.useInterfaces { interfaces() }
         xenon = Bind.new_(settings.toString(), this)
+        announce()
         thread {
             try {
                 xenon.start()
@@ -54,6 +56,14 @@ class MainActivity : ComponentActivity(), Host {
             }
         }
         setContent { MaterialTheme { Screen() } }
+    }
+
+    override fun radio(op: String): Unit = throw Exception("This phone can't be a keyboard yet.")
+
+    // announce tells the other devices what this one can do for control.
+    private fun announce() {
+        val bluetooth = packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH)
+        xenon.setBuddy(bluetooth && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) // Bluetooth keyboards came in Android 9
     }
 
     override fun onDestroy() {

@@ -60,6 +60,8 @@ class MainActivity : ComponentActivity(), Host {
 
     override fun radio(op: String): Unit = throw Exception("This phone can't be a keyboard yet.")
 
+    override fun press(input: String): Unit = throw Exception("This phone can't press on itself yet.")
+
     // announce tells the other devices what this one can do for control.
     private fun announce() {
         val bluetooth = packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH)

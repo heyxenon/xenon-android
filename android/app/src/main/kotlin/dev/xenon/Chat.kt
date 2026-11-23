@@ -107,6 +107,9 @@ fun ChatScreen(chat: Chat, modifier: Modifier, onChangeModel: () -> Unit) {
     }
 }
 
+// LOCAL is the provider for models that run on this device; they need no key.
+const val LOCAL = "local"
+
 @Composable
 fun ModelPicker(xenon: Xenon, onPicked: (provider: String, model: String, key: String) -> Unit) {
     val providers = remember { JSONArray(xenon.call("models", "{}")).objects() }
@@ -120,8 +123,11 @@ fun ModelPicker(xenon: Xenon, onPicked: (provider: String, model: String, key: S
             model = null
         }
         provider?.let { Pick("Model", it.getJSONArray("models").objects(), model) { model = it } }
-        OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth(), placeholder = { Text("API key") }, visualTransformation = PasswordVisualTransformation())
-        val ready = provider != null && model != null && key.isNotBlank()
+        val local = provider?.getString("id") == LOCAL
+        if (!local) {
+            OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth(), placeholder = { Text("API key") }, visualTransformation = PasswordVisualTransformation())
+        }
+        val ready = provider != null && model != null && (local || key.isNotBlank())
         Button(onClick = { onPicked(provider!!.getString("id"), model!!.getString("id"), key) }, enabled = ready) { Text("Save") }
     }
 }

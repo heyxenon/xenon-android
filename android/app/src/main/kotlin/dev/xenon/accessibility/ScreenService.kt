@@ -10,6 +10,7 @@ import android.graphics.PointF
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import dev.xenon.access.Setting
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -64,6 +65,13 @@ class ScreenService : AccessibilityService() {
     fun element(target: String): ScreenContent.Element {
         val screen = latest ?: error("Read the screen first.")
         return screen.find(target)
+    }
+
+    // focusedField is the text field that has focus, for typing into it.
+    fun focusedField(): AccessibilityNodeInfo {
+        val field = findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+        if (field == null || !field.isEditable) error("No text field is focused. Tap one first.")
+        return field
     }
 
     // tap touches a place in screen pixels, holding it for millis; a hold

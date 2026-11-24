@@ -16,15 +16,9 @@ class Type : Tool {
 
     override fun run(args: JSONObject): JSONObject {
         val screen = ScreenService.ready()
-        val field = focusedField(screen)
+        val field = screen.focusedField()
         setText(field, textAfterTyping(field, args.getString("text"), args.optBoolean("clear")))
         return screen.settled().json()
-    }
-
-    private fun focusedField(screen: ScreenService): AccessibilityNodeInfo {
-        val field = screen.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-        if (field == null || !field.isEditable) error("No text field is focused. Tap one first.")
-        return field
     }
 
     // textAfterTyping adds the typed text to what the field holds. A password

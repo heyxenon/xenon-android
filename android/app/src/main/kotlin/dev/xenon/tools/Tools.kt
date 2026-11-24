@@ -31,6 +31,7 @@ class Tools(context: Context, private val gate: Gate) {
         ReadNotices(context),
         Ring(context),
         RingStop(context),
+        Screen(),
         SetTimer(context),
     ).associateBy { it.name }
     val names = all.keys.toList()

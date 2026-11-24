@@ -16,6 +16,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.remote.interactions.RemoteActivityHelper
+import dev.xenon.Running
 import dev.xenon.access.Asker
 import dev.xenon.access.Gate
 
@@ -25,6 +26,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        startForegroundService(Intent(this, Running::class.java))
         val app = application as WatchApp
         setContent { MaterialTheme { AppScaffold { Screen(app) } } }
         if (savedInstanceState == null && intent.action == Gate.ASK) asker.ask(gate.missing)

@@ -168,11 +168,7 @@ private class Encoder(private val display: VirtualDisplay, width: Int, height: I
         }
     }
 
-    // A watcher that just left fails its write, but pion still sends the frame
-    // to the others (pion/webrtc track_local_static.go, TrackLocalStaticRTP.Write).
-    private fun share(frame: ByteArray, micros: Long) {
-        runCatching { xenon.shareFrame(frame, micros) }
-    }
+    private fun share(frame: ByteArray, micros: Long) = xenon.shareFrame(frame, micros)
 }
 
 // format is H.264 as the network offers it to watchers (profile-level-id

@@ -33,6 +33,7 @@ class Tools(context: Context, private val gate: Gate) {
         RingStop(context),
         Screen(),
         SetTimer(context),
+        Tap(),
     ).associateBy { it.name }
     val names = all.keys.toList()
 

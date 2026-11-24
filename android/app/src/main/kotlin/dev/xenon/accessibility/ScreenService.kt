@@ -1,11 +1,18 @@
 package dev.xenon.accessibility
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
+import android.accessibilityservice.GestureDescription.StrokeDescription
 import android.app.KeyguardManager
 import android.content.Intent
+import android.graphics.Path
+import android.graphics.PointF
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import dev.xenon.access.Setting
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 
 // ScreenAccess is what every screen tool needs: this service switched on.
 val ScreenAccess = Setting(
@@ -16,6 +23,8 @@ val ScreenAccess = Setting(
 
 // ScreenService reads the screen and touches it for the screen tools.
 class ScreenService : AccessibilityService() {
+    @Volatile private var latest: ScreenContent? = null
+
     override fun onServiceConnected() {
         service = this
     }
@@ -29,13 +38,68 @@ class ScreenService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
-    // read reads the app in front.
+    // read reads the app in front, which becomes the latest screen.
     fun read(): ScreenContent {
         val root = rootInActiveWindow ?: error("The screen can't be read right now. Try again.")
-        return ScreenContent.read(root)
+        val content = ScreenContent.read(root)
+        latest = content
+        return content
+    }
+
+    // settled reads the screen once two reads in a row match, so an action's
+    // result shows rather than the screen mid-change.
+    fun settled(): ScreenContent {
+        val until = SystemClock.uptimeMillis() + SETTLE_LIMIT_MS
+        var shown: ScreenContent
+        var again = read()
+        do {
+            Thread.sleep(SETTLE_STEP_MS)
+            shown = again
+            again = read()
+        } while (again != shown && SystemClock.uptimeMillis() < until)
+        return again
+    }
+
+    // element finds a ref or label on the latest screen.
+    fun element(target: String): ScreenContent.Element {
+        val screen = latest ?: error("Read the screen first.")
+        return screen.find(target)
+    }
+
+    // tap touches a place in screen pixels, holding it for millis; a hold
+    // shorter than a tap is a tap.
+    fun tap(at: PointF, millis: Long = TAP_MS) {
+        val held = maxOf(millis, TAP_MS)
+        val path = Path()
+        path.moveTo(at.x, at.y)
+        path.lineTo(at.x, at.y) // a stroke needs a line, even one that stays put
+        val gesture = GestureDescription.Builder().addStroke(StrokeDescription(path, 0, held)).build()
+        perform(gesture, held)
+    }
+
+    // perform dispatches a gesture and waits for its fingers to lift.
+    private fun perform(gesture: GestureDescription, millis: Long) {
+        val done = CompletableFuture<Boolean>()
+        val callback = object : GestureResultCallback() {
+            override fun onCompleted(description: GestureDescription) {
+                done.complete(true)
+            }
+
+            override fun onCancelled(description: GestureDescription) {
+                done.complete(false)
+            }
+        }
+        val sent = dispatchGesture(gesture, callback, null)
+        check(sent) { "The gesture couldn't be sent." }
+        check(done.get(millis + GESTURE_WAIT_MS, TimeUnit.MILLISECONDS)) { "The gesture was cancelled." }
     }
 
     companion object {
+        private const val TAP_MS = 50L
+        private const val SETTLE_STEP_MS = 120L
+        private const val SETTLE_LIMIT_MS = 1_500L
+        private const val GESTURE_WAIT_MS = 2_000L
+
         @Volatile private var service: ScreenService? = null
 
         val running get() = service != null

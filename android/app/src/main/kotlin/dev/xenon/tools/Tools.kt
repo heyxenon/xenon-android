@@ -34,6 +34,7 @@ class Tools(context: Context, private val gate: Gate) {
         RingStop(context),
         Screen(),
         SetTimer(context),
+        Swipe(),
         Tap(),
         TapAt(),
         Type(),

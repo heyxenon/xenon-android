@@ -29,6 +29,8 @@ class Tools(context: Context, private val gate: Gate) {
         ListReminders(context),
         OpenApp(context),
         ReadNotices(context),
+        Ring(context),
+        RingStop(context),
         SetTimer(context),
     ).associateBy { it.name }
     val names = all.keys.toList()

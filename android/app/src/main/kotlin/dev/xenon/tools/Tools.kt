@@ -22,6 +22,7 @@ class Tools(context: Context, private val gate: Gate) {
     private val all = listOf(
         DeviceState(context),
         ListApps(context),
+        OpenApp(context),
         SetTimer(context),
     ).associateBy { it.name }
     val names = all.keys.toList()

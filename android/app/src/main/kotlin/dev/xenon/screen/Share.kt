@@ -43,6 +43,15 @@ fun ShareSwitch(capture: () -> Unit) {
     }
 }
 
+// What a shared screen is tuned by.
+private const val BIT_RATE = 4_000_000
+private const val FRAME_RATE = 30
+private const val KEY_FRAME_SECONDS = 2 // at least this often, so a watcher that lost the picture gets it back
+private const val REPEAT_AFTER_US = 100_000L // a still screen repeats its last frame, so a new watcher gets one
+private const val LONGEST_PX = 1280f // enough to see by, light to send
+private const val OUTPUT_WAIT_US = 100_000L // the encoder's wait for a frame: short, so stop is noticed soon
+private const val SHOT_EVERY_MS = 340L // Android takes an Accessibility screenshot at most every 333 ms
+
 /** captureIntent is Android's own question whether to let this app capture the screen. */
 fun Context.captureIntent(): Intent {
     val projector = getSystemService(MediaProjectionManager::class.java)
@@ -176,7 +185,7 @@ private class Encoder(private val display: VirtualDisplay?, width: Int, height: 
         val info = MediaCodec.BufferInfo()
         var headers = ByteArray(0)
         while (on) {
-            val index = codec.dequeueOutputBuffer(info, 100_000) // µs; short, so stop is noticed soon
+            val index = codec.dequeueOutputBuffer(info, OUTPUT_WAIT_US)
             if (index < 0) continue
             val frame = ByteArray(info.size).also { codec.getOutputBuffer(index)!!.get(it) }
             codec.releaseOutputBuffer(index, false)
@@ -197,20 +206,20 @@ private fun format(width: Int, height: Int) = MediaFormat.createVideoFormat(Medi
     setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
     setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileConstrainedBaseline)
     setInteger(MediaFormat.KEY_LEVEL, MediaCodecInfo.CodecProfileLevel.AVCLevel31)
-    setInteger(MediaFormat.KEY_BIT_RATE, 4_000_000)
-    setInteger(MediaFormat.KEY_FRAME_RATE, 30)
-    setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2)
+    setInteger(MediaFormat.KEY_BIT_RATE, BIT_RATE)
+    setInteger(MediaFormat.KEY_FRAME_RATE, FRAME_RATE)
+    setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, KEY_FRAME_SECONDS)
     setInteger(MediaFormat.KEY_PRIORITY, 0) // realtime
     setInteger(MediaFormat.KEY_LATENCY, 1)
     // A still screen gives no frames, and a new watcher's key frame would wait for the next change.
-    setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 100_000)
+    setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, REPEAT_AFTER_US)
 }
 
 // sharedSize is the screen as it is turned now, scaled to be enough to see by
 // and light to send.
 private fun Context.sharedSize(): Size {
     val (width, height) = realSize()
-    val scale = minOf(1f, 1280f / maxOf(width, height))
+    val scale = minOf(1f, LONGEST_PX / maxOf(width, height))
     return Size(aligned(width * scale), aligned(height * scale))
 }
 
@@ -232,7 +241,7 @@ class Shots(private val presser: AccessibilityService, private val xenon: Xenon,
         encoder?.let(::shoot)
     }
 
-    // The next shot, under 340 ms away, comes out whole.
+    // The next shot, under SHOT_EVERY_MS away, comes out whole.
     override fun keyFrame() {
         encoder?.keyFrame()
     }
@@ -241,7 +250,7 @@ class Shots(private val presser: AccessibilityService, private val xenon: Xenon,
 
     override fun release() = encode(false)
 
-    // shoot draws a screenshot into encoder, and the next one 340 ms after
+    // shoot draws a screenshot into encoder, and the next one SHOT_EVERY_MS after
     // this one began, until another encoder takes over or none is wanted.
     private fun shoot(into: Encoder) {
         if (encoder !== into) return
@@ -256,11 +265,11 @@ class Shots(private val presser: AccessibilityService, private val xenon: Xenon,
                     }
                     Bitmap.wrapHardwareBuffer(buffer, shot.colorSpace)?.let { if (encoder === into) runCatching { into.draw(it) } }
                 }
-                main.postAtTime(next, began + 340)
+                main.postAtTime(next, began + SHOT_EVERY_MS)
             }
 
             override fun onFailure(error: Int) {
-                main.postAtTime(next, began + 340)
+                main.postAtTime(next, began + SHOT_EVERY_MS)
             }
         })
     }

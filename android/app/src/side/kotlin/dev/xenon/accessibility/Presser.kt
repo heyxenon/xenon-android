@@ -182,7 +182,7 @@ class Presser : AccessibilityService() {
      * after 5 s, it closes the question and shares from screenshots instead.
      */
     fun share() {
-        val until = SystemClock.uptimeMillis() + 5_000
+        val until = SystemClock.uptimeMillis() + ANSWER_MS
         main.post(object : Runnable {
             override fun run() {
                 val button = windows.mapNotNull { it.root }.filter { it.packageName == "com.android.systemui" }
@@ -314,6 +314,7 @@ class Presser : AccessibilityService() {
         var current by mutableStateOf<Presser?>(null)
             private set
 
+        private const val ANSWER_MS = 5_000L // to find Share screen in Android's question, then screenshots
         private const val SEG_MS = 16L
         private const val HOLD_MS = 90L
         private const val WHEEL_MS = 250L

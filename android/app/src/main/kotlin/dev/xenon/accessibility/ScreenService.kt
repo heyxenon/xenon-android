@@ -7,6 +7,7 @@ import android.app.KeyguardManager
 import android.content.Intent
 import android.graphics.Path
 import android.graphics.PointF
+import android.graphics.Rect
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
@@ -78,7 +79,7 @@ class ScreenService : AccessibilityService() {
     // pixels turns a place given as 0 to 1000 across and down the whole display
     // into pixels.
     fun pixels(x: Int, y: Int): PointF {
-        val size = WindowMetricsCalculator.getOrCreate().computeMaximumWindowMetrics(this).bounds
+        val size = displaySize()
         return PointF(x * size.width() / SPAN.toFloat(), y * size.height() / SPAN.toFloat())
     }
 
@@ -93,6 +94,23 @@ class ScreenService : AccessibilityService() {
         val gesture = GestureDescription.Builder().addStroke(stroke(from, to, millis)).build()
         perform(gesture, millis)
     }
+
+    // pinch moves two fingers across a place, from close together to a quarter
+    // of the screen apart for out, or the other way for in, kept on the screen.
+    fun pinch(at: PointF, out: Boolean, millis: Long = SWIPE_MS) {
+        val size = displaySize()
+        val far = minOf(minOf(size.width(), size.height()) / 4f, at.x, size.width() - 1 - at.x)
+        val start = if (out) PINCH_NEAR else far
+        val end = if (out) far else PINCH_NEAR
+        val gesture = GestureDescription.Builder()
+            .addStroke(stroke(PointF(at.x - start, at.y), PointF(at.x - end, at.y), millis))
+            .addStroke(stroke(PointF(at.x + start, at.y), PointF(at.x + end, at.y), millis))
+            .build()
+        perform(gesture, millis)
+    }
+
+    // displaySize is the whole display in pixels, the space gestures are drawn in.
+    private fun displaySize(): Rect = WindowMetricsCalculator.getOrCreate().computeMaximumWindowMetrics(this).bounds
 
     private fun stroke(from: PointF, to: PointF, millis: Long): StrokeDescription {
         val path = Path()
@@ -122,6 +140,7 @@ class ScreenService : AccessibilityService() {
         private const val SPAN = 1_000
         private const val TAP_MS = 50L
         private const val SWIPE_MS = 300L
+        private const val PINCH_NEAR = 24f
         private const val SETTLE_STEP_MS = 120L
         private const val SETTLE_LIMIT_MS = 1_500L
         private const val GESTURE_WAIT_MS = 2_000L

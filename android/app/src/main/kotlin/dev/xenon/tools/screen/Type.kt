@@ -1,10 +1,10 @@
 package dev.xenon.tools.screen
 
+import android.os.Bundle
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT
 import android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT
 import android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE
-import androidx.core.os.bundleOf
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import dev.xenon.tools.Tool
 import org.json.JSONObject
@@ -29,9 +29,12 @@ class Type : Tool {
 
     // setText puts text in the field, with the cursor at its end as after typing.
     private fun setText(field: AccessibilityNodeInfo, text: String) {
-        val set = field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, bundleOf(ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE to text))
+        val set = field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) })
         check(set) { "The field refused the text." }
-        val end = bundleOf(ACTION_ARGUMENT_SELECTION_START_INT to text.length, ACTION_ARGUMENT_SELECTION_END_INT to text.length)
+        val end = Bundle().apply {
+            putInt(ACTION_ARGUMENT_SELECTION_START_INT, text.length)
+            putInt(ACTION_ARGUMENT_SELECTION_END_INT, text.length)
+        }
         field.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, end)
     }
 }

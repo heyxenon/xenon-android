@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
                 xenon.call(name, args.toString())
                 runOnUiThread(done)
             } catch (e: Exception) {
-                runOnUiThread { XenonService.said = e.message }
+                runOnUiThread { XenonService.said = e.message; done() } // a failed forget still forgets
             }
         }
     }

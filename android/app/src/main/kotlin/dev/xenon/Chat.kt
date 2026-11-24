@@ -26,13 +26,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import bind.Xenon
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 
 // One chat per launch. TODO: chat list, history, voice.
-class Chat(private val xenon: Xenon) {
+class Chat(private val call: (name: String, args: String) -> String) {
     class Turn(val text: String) {
         var thought by mutableStateOf("")
         var reply by mutableStateOf("")
@@ -48,7 +47,7 @@ class Chat(private val xenon: Xenon) {
         val turn = Turn(text)
         turns += turn
         try {
-            xenon.call("ask", JSONObject().put("chat", id).put("text", text).toString())
+            call("ask", JSONObject().put("chat", id).put("text", text).toString())
         } catch (e: Exception) {
             turn.error = e.message
             turn.done = true
@@ -56,7 +55,7 @@ class Chat(private val xenon: Xenon) {
     }
 
     fun stop() {
-        xenon.call("stop", "{}")
+        call("stop", "{}")
     }
 
     fun onEvent(topic: String, body: String) {
@@ -108,8 +107,8 @@ fun ChatScreen(chat: Chat, modifier: Modifier, onChangeModel: () -> Unit) {
 }
 
 @Composable
-fun ModelPicker(xenon: Xenon, onPicked: (provider: String, model: String, key: String) -> Unit) {
-    val providers = remember { JSONArray(xenon.call("models", "{}")).objects() }
+fun ModelPicker(call: (name: String, args: String) -> String, onPicked: (provider: String, model: String, key: String) -> Unit) {
+    val providers = remember { JSONArray(call("models", "{}")).objects() }
     var provider by remember { mutableStateOf<JSONObject?>(null) }
     var model by remember { mutableStateOf<JSONObject?>(null) }
     var key by remember { mutableStateOf("") }

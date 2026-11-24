@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Size
 import android.view.Display
+import android.view.Surface
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Row
@@ -122,11 +123,12 @@ class Share(private val context: Context, private val projection: MediaProjectio
 // its own until stop.
 private class Encoder(private val display: VirtualDisplay, width: Int, height: Int, private val xenon: Xenon) {
     private val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+    private val input: Surface
     @Volatile private var on = true
 
     init {
         codec.configure(format(width, height), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-        val input = codec.createInputSurface()
+        input = codec.createInputSurface()
         codec.start()
         display.surface = input
         thread {
@@ -143,6 +145,10 @@ private class Encoder(private val display: VirtualDisplay, width: Int, height: I
     // An encoder whose loop ended on a codec error is released, and asking it throws.
     fun keyFrame() {
         runCatching { codec.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) }) }
+        // A still screen stops giving frames after a few repeats, so the key
+        // frame would wait for the next change: drawing the screen again gives one.
+        display.surface = null
+        display.surface = input
     }
 
     fun stop() {

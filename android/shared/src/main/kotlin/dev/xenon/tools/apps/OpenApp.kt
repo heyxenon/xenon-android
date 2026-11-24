@@ -16,7 +16,7 @@ class OpenApp(private val context: Context) : Tool {
         // The exact name or package first, so "Phone" doesn't open "Phone Link".
         val app = apps.firstOrNull { it.activityInfo.packageName == wanted || it.loadLabel(packages).toString().equals(wanted, ignoreCase = true) }
             ?: apps.firstOrNull { it.loadLabel(packages).contains(wanted, ignoreCase = true) }
-            ?: error("There is no app called $wanted; list_apps lists them.")
+            ?: error("There is no app named $wanted.")
         launcher.setClassName(app.activityInfo.packageName, app.activityInfo.name)
         launcher.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(launcher)

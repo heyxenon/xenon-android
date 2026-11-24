@@ -10,14 +10,13 @@ import bind.Host
 import bind.Xenon
 import dev.xenon.access.Gate
 import dev.xenon.tools.Tools
-import org.json.JSONObject
 
 // XenonApp owns this device's Xenon for as long as the process lives, so the
 // device stays on the network, serves its tools and answers other devices.
 // Running keeps the process alive while no screen is open.
 class XenonApp : Application(), Host {
     private val main = Handler(Looper.getMainLooper())
-    val gate = Gate(this)
+    val gate = Gate(this, MainActivity::class.java)
     private val tools = Tools(this, gate)
     private val keys by lazy { Keys(this) }
     @Volatile private lateinit var xenon: Xenon
@@ -52,7 +51,7 @@ class XenonApp : Application(), Host {
     // can take a while; only what a screen shows moves to the main thread.
     override fun event(topic: String, body: String) {
         if (topic == "tool") {
-            runTool(JSONObject(body))
+            xenon.call("result", tools.answer(body))
             return
         }
         main.post { show(topic, body) }
@@ -89,15 +88,6 @@ class XenonApp : Application(), Host {
         val name = picked.getString("name", null) ?: return null
         val key = keys[provider] ?: return null
         return Model(provider, name, key)
-    }
-
-    // runTool answers a "tool" event with the tool's result or why it failed.
-    private fun runTool(call: JSONObject) {
-        val answer = JSONObject().put("id", call.getString("id"))
-        runCatching { tools.run(call.getString("name"), call.optJSONObject("arguments") ?: JSONObject()) }
-            .onSuccess { answer.put("result", it) }
-            .onFailure { answer.put("error", it.message ?: it.toString()) }
-        xenon.call("result", answer.toString())
     }
 
     private companion object {

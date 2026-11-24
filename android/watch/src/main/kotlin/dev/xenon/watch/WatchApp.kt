@@ -9,12 +9,17 @@ import androidx.compose.runtime.setValue
 import bind.Host
 import bind.Xenon
 import dev.xenon.Network
+import dev.xenon.access.Gate
 import dev.xenon.joinSettings
 import dev.xenon.startXenon
+import dev.xenon.tools.Tools
+import org.json.JSONArray
 
 // WatchApp owns this watch's Xenon for as long as the process lives.
 class WatchApp : Application(), Host {
     private val main = Handler(Looper.getMainLooper())
+    val gate = Gate(this, MainActivity::class.java)
+    private val tools = Tools(this, gate)
     @Volatile private lateinit var xenon: Xenon
 
     var network by mutableStateOf(Network())
@@ -25,7 +30,13 @@ class WatchApp : Application(), Host {
         join()
     }
 
+    // event takes Xenon's events. A tool can wait seconds for a sensor, so it
+    // runs on the Go thread that asked.
     override fun event(topic: String, body: String) {
+        if (topic == "tool") {
+            xenon.call("result", tools.answer(body))
+            return
+        }
         main.post { show(topic, body) }
     }
 
@@ -37,7 +48,8 @@ class WatchApp : Application(), Host {
     }
 
     private fun join() {
-        xenon = startXenon(joinSettings("watch", "wearos"), this) { error ->
+        val settings = joinSettings("watch", "wearos").put("tools", JSONArray(tools.names))
+        xenon = startXenon(settings, this) { error ->
             main.post { network = network.copy(error = error) }
         }
     }

@@ -16,12 +16,34 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.remote.interactions.RemoteActivityHelper
+import dev.xenon.access.Asker
+import dev.xenon.access.Gate
 
 class MainActivity : ComponentActivity() {
+    private val gate get() = (application as WatchApp).gate
+    private val asker = Asker(this)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val app = application as WatchApp
         setContent { MaterialTheme { AppScaffold { Screen(app) } } }
+        if (savedInstanceState == null && intent.action == Gate.ASK) asker.ask(gate.missing)
+    }
+
+    // onNewIntent takes a tapped notice while xenon is already open.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == Gate.ASK) asker.ask(gate.missing)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        gate.asker = asker
+    }
+
+    override fun onStop() {
+        gate.asker = null
+        super.onStop()
     }
 
     @Composable

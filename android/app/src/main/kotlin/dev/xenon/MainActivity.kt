@@ -38,8 +38,7 @@ import kotlin.concurrent.thread
 import org.json.JSONObject
 
 class MainActivity : ComponentActivity() {
-    // Once the person allows Nearby devices, the phone can tell the others its Bluetooth name.
-    private val allowing = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { XenonService.running?.announce() }
+    private val allowing = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
 
     // Whatever the person answers Android goes to Go, so a device waiting to watch hears no as well.
     private val capturing = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->

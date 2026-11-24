@@ -8,7 +8,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -46,7 +45,6 @@ class XenonService : Service(), Host {
     // app reads it; a device that tells nothing can do nothing.
     data class State(
         val platform: String = "",
-        val bluetooth: String = "",
         val presses: Boolean = false,
         val buddy: Boolean = false,
         val buddyFor: List<String> = emptyList(),
@@ -54,7 +52,6 @@ class XenonService : Service(), Host {
     ) {
         constructor(json: JSONObject) : this(
             json.getString("platform"),
-            json.getString("bluetooth"),
             json.getBoolean("presses"),
             json.getBoolean("buddy"),
             json.optJSONArray("buddyFor")?.let { list -> List(list.length()) { list.getString(it) } }.orEmpty(), // null when none
@@ -240,9 +237,6 @@ class XenonService : Service(), Host {
         val bluetooth = packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH)
         xenon.setBuddy(bluetooth && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) // Bluetooth keyboards came in Android 9
         xenon.setPresses(Presser.current != null)
-        if (bluetooth && bluetoothAllowed()) {
-            getSystemService(BluetoothManager::class.java).adapter.name?.let(xenon::setBluetooth) // null while Bluetooth is off
-        }
     }
 
     // join puts this phone on the network; one that isn't signed in gets a link to show.

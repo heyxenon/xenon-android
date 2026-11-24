@@ -115,7 +115,7 @@ private fun key(name: String) {
 // can't tell the network itself, then pairs with it as its keyboard.
 @Composable
 private fun PairDialog(peer: XenonService.Peer, call: Call, close: () -> Unit) {
-    var bluetooth by remember { mutableStateOf(peer.state.bluetooth) }
+    var bluetooth by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = close,
         title = { Text("Be ${peer.name}'s keyboard") },

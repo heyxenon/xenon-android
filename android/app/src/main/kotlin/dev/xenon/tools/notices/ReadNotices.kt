@@ -1,12 +1,11 @@
-package dev.xenon.tools
+package dev.xenon.tools.notices
 
 import android.app.Notification
 import android.content.Context
 import android.content.pm.PackageManager
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
-import dev.xenon.notices.NoticeListener
-import dev.xenon.notices.replyAction
+import dev.xenon.tools.Tool
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter

@@ -1,8 +1,9 @@
-package dev.xenon.tools
+package dev.xenon.tools.clock
 
 import android.content.Context
 import android.content.Intent
 import android.provider.AlarmClock
+import dev.xenon.tools.Tool
 import org.json.JSONObject
 
 class SetTimer(private val context: Context) : Tool {

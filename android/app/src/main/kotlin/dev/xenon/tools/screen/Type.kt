@@ -1,4 +1,4 @@
-package dev.xenon.tools
+package dev.xenon.tools.screen
 
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT
@@ -6,8 +6,7 @@ import android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTIO
 import android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE
 import androidx.core.os.bundleOf
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
-import dev.xenon.accessibility.ScreenAccess
-import dev.xenon.accessibility.ScreenService
+import dev.xenon.tools.Tool
 import org.json.JSONObject
 
 class Type : Tool {

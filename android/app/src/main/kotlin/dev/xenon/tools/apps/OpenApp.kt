@@ -1,7 +1,8 @@
-package dev.xenon.tools
+package dev.xenon.tools.apps
 
 import android.content.Context
 import android.content.Intent
+import dev.xenon.tools.Tool
 import org.json.JSONObject
 
 class OpenApp(private val context: Context) : Tool {

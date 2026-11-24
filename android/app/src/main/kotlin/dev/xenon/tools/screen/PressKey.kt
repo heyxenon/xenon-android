@@ -1,12 +1,11 @@
-package dev.xenon.tools
+package dev.xenon.tools.screen
 
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS
 import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
-import dev.xenon.accessibility.ScreenAccess
-import dev.xenon.accessibility.ScreenService
+import dev.xenon.tools.Tool
 import org.json.JSONObject
 
 class PressKey : Tool {

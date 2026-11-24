@@ -1,8 +1,7 @@
-package dev.xenon.tools
+package dev.xenon.tools.screen
 
 import android.view.accessibility.AccessibilityNodeInfo
-import dev.xenon.accessibility.ScreenAccess
-import dev.xenon.accessibility.ScreenService
+import dev.xenon.tools.Tool
 import org.json.JSONObject
 
 class Tap : Tool {

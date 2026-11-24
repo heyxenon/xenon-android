@@ -1,13 +1,11 @@
-package dev.xenon.tools
+package dev.xenon.tools.notices
 
 import android.app.Notification
 import android.app.RemoteInput
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import dev.xenon.notices.NoticeListener
-import dev.xenon.notices.replyAction
-import dev.xenon.notices.replyBoxes
+import dev.xenon.tools.Tool
 import java.time.Duration
 import org.json.JSONObject
 

@@ -1,7 +1,7 @@
-package dev.xenon.tools
+package dev.xenon.tools.ring
 
 import android.content.Context
-import dev.xenon.ring.Ringer
+import dev.xenon.tools.Tool
 import org.json.JSONObject
 
 class RingStop(private val context: Context) : Tool {

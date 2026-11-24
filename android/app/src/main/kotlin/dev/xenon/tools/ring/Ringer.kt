@@ -1,4 +1,4 @@
-package dev.xenon.ring
+package dev.xenon.tools.ring
 
 import android.app.Notification
 import android.app.NotificationChannel

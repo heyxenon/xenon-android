@@ -1,4 +1,4 @@
-package dev.xenon.accessibility
+package dev.xenon.tools.screen
 
 import android.graphics.PointF
 import android.graphics.Rect

@@ -1,7 +1,7 @@
 package dev.xenon.tools
 
-import dev.xenon.accessibility.ScreenAccess
-import dev.xenon.accessibility.ScreenService
+import dev.xenon.tools.screen.ScreenAccess
+import dev.xenon.tools.screen.ScreenService
 import org.json.JSONObject
 
 // Each step but wait_for is the tool of the same name, given its one argument.

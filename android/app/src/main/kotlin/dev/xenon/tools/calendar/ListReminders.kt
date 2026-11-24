@@ -1,12 +1,11 @@
-package dev.xenon.tools
+package dev.xenon.tools.calendar
 
 import android.Manifest
 import android.content.ContentUris
 import android.content.Context
 import android.provider.CalendarContract.Instances
 import dev.xenon.access.Permission
-import dev.xenon.calendar.localTime
-import dev.xenon.calendar.utcDate
+import dev.xenon.tools.Tool
 import java.time.Duration
 import org.json.JSONArray
 import org.json.JSONObject

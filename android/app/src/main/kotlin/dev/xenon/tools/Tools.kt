@@ -24,6 +24,7 @@ class Tools(context: Context, private val gate: Gate) {
         AddEvent(context),
         AddReminder(context),
         DeviceState(context),
+        Do(this),
         Drag(),
         ListApps(context),
         ListEvents(context),

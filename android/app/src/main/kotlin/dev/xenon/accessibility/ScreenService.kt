@@ -63,6 +63,15 @@ class ScreenService : AccessibilityService() {
         return again
     }
 
+    // waitFor reads the screen until an element's label holds the text.
+    fun waitFor(text: String) {
+        val until = SystemClock.uptimeMillis() + WAIT_LIMIT_MS
+        while (read().elements.values.none { it.label.contains(text, ignoreCase = true) }) {
+            if (SystemClock.uptimeMillis() > until) error("“$text” didn't appear.")
+            Thread.sleep(SETTLE_STEP_MS)
+        }
+    }
+
     // element finds a ref or label on the latest screen.
     fun element(target: String): ScreenContent.Element {
         val screen = latest ?: error("Read the screen first.")
@@ -143,6 +152,7 @@ class ScreenService : AccessibilityService() {
         private const val PINCH_NEAR = 24f
         private const val SETTLE_STEP_MS = 120L
         private const val SETTLE_LIMIT_MS = 1_500L
+        private const val WAIT_LIMIT_MS = 10_000L
         private const val GESTURE_WAIT_MS = 2_000L
 
         @Volatile private var service: ScreenService? = null

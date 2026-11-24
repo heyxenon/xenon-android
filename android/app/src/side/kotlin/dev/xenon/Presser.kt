@@ -196,7 +196,7 @@ class Presser : AccessibilityService() {
     // screenshots instead.
     private fun shots() {
         if (windows.any { it.isActive && it.root?.packageName == "com.android.systemui" }) performGlobalAction(GLOBAL_ACTION_BACK)
-        XenonService.running?.shareShots()
+        XenonService.running?.shareShots(this)
     }
 
     // release lifts every finger and drops the wheel: control ended.
@@ -320,10 +320,4 @@ class Presser : AccessibilityService() {
         private const val WHEEL_REACH = 3
         private const val WHEEL_SLOP_DP = 12f
     }
-}
-
-/** realSize is the screen's width and height in pixels as it is turned now. */
-fun Context.realSize(): Pair<Int, Int> {
-    val real = Point().also { @Suppress("DEPRECATION") getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(it) }
-    return real.x to real.y
 }

@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Point
 import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
@@ -219,7 +220,7 @@ private fun aligned(pixels: Float) = (pixels / 16).roundToInt() * 16
 // capture question can't be answered: Android takes one at most every 333 ms,
 // so watchers see about 3 changes a second, through the same encoder.
 @RequiresApi(Build.VERSION_CODES.R)
-class Shots(private val presser: Presser, private val xenon: Xenon, private val stopped: () -> Unit) : Shared {
+class Shots(private val presser: AccessibilityService, private val xenon: Xenon, private val stopped: () -> Unit) : Shared {
     private val main = Handler(Looper.getMainLooper())
     private var size = presser.sharedSize()
     private var encoder: Encoder? = null
@@ -262,4 +263,10 @@ class Shots(private val presser: Presser, private val xenon: Xenon, private val 
             }
         })
     }
+}
+
+/** realSize is the screen's width and height in pixels as it is turned now. */
+fun Context.realSize(): Pair<Int, Int> {
+    val real = Point().also { @Suppress("DEPRECATION") getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(it) }
+    return real.x to real.y
 }

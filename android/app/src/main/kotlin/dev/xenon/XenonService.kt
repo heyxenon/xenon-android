@@ -1,6 +1,7 @@
 package dev.xenon
 
 import android.Manifest
+import android.accessibilityservice.AccessibilityService
 import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
@@ -188,9 +189,8 @@ class XenonService : Service(), Host {
      * shareShots shares this phone's screen from Presser's screenshots, about
      * 3 a second, when Android's capture question can't be answered.
      */
-    fun shareShots() {
-        val presser = Presser.current
-        if (presser == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return refuse()
+    fun shareShots(presser: AccessibilityService) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return refuse()
         sharing = Shots(presser, xenon, ::unshared)
         tellSharing(true)
     }

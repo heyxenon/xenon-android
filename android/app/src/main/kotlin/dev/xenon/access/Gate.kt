@@ -65,4 +65,4 @@ class Gate(private val context: Context) {
     }
 }
 
-private val List<Access>.what get() = joinToString(" and ") { it.what }
+private val List<Access>.what get() = map { it.what }.distinct().joinToString(" and ")

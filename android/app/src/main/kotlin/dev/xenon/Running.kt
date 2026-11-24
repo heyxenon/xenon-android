@@ -13,7 +13,7 @@ import androidx.core.app.ServiceCompat
 // Running keeps the app's process, and with it XenonApp, alive while no screen is open.
 class Running : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        ServiceCompat.startForeground(this, NOTIFICATION, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        ServiceCompat.startForeground(this, Notices.RUNNING, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         return START_STICKY
     }
 
@@ -33,6 +33,5 @@ class Running : Service() {
 
     private companion object {
         const val CHANNEL = "running"
-        const val NOTIFICATION = 1
     }
 }

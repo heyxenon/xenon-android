@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.xenon.MainActivity
+import dev.xenon.Notices
 
 // Gate checks that a tool has what it needs. It never waits: it asks the
 // person, or leaves a notice when xenon isn't on screen, and fails at once.
@@ -39,7 +40,7 @@ class Gate(private val context: Context) {
 
     fun continued() {
         missing = emptyList()
-        context.getSystemService(NotificationManager::class.java).cancel(NOTICE)
+        context.getSystemService(NotificationManager::class.java).cancel(Notices.ACCESS)
     }
 
     // notice leads the person back into xenon, which asks.
@@ -55,13 +56,12 @@ class Gate(private val context: Context) {
             .setContentIntent(PendingIntent.getActivity(context, 0, ask, PendingIntent.FLAG_IMMUTABLE))
             .setAutoCancel(true)
             .build()
-        notices.notify(NOTICE, notice)
+        notices.notify(Notices.ACCESS, notice)
     }
 
     companion object {
         const val ASK = "dev.xenon.access.ASK"
         private const val CHANNEL = "access"
-        private const val NOTICE = 2 // 1 is the running notice
     }
 }
 

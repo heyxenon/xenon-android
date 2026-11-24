@@ -36,7 +36,7 @@ fun PeerRow(peer: XenonService.Peer, call: Call) {
         if (state.presses || buddies.any { peer.name in it.buddyFor }) {
             TextButton(onClick = { control(peer, call) }) { Text("Control") }
         }
-        if (state.sharing) TextButton(onClick = { watch(peer.name) }) { Text("Watch") }
+        if (state.platform in listOf("android", "macos")) TextButton(onClick = { watch(peer.name) }) { Text("Watch") } // one not sharing is asked to
         if (own.buddy && state.platform in listOf("ios", "ipados") && peer.name !in own.buddyFor) {
             TextButton(onClick = { pairing = true }) { Text("Be its keyboard") }
         }

@@ -1,6 +1,8 @@
 package dev.xenon
 
 import android.Manifest
+import android.app.Activity
+import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
@@ -35,6 +37,11 @@ class MainActivity : ComponentActivity() {
     // Once the person allows Nearby devices, the phone can tell the others its Bluetooth name.
     private val allowing = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { XenonService.running?.announce() }
 
+    // Whatever the person answers Android goes to Go, so a device waiting to watch hears no as well.
+    private val capturing = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) XenonService.running?.share(result.data!!) else XenonService.running?.refuse()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         startForegroundService(Intent(this, XenonService::class.java))
@@ -46,6 +53,26 @@ class MainActivity : ComponentActivity() {
         val asks = (notifications + network).filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (asks.isNotEmpty()) allowing.launch(asks.toTypedArray())
         setContent { MaterialTheme { Screen() } }
+    }
+
+    // Android shows its capture question only over an app in front, so an ask
+    // that came while this one was away waits for it here.
+    override fun onResume() {
+        super.onResume()
+        resumed = this
+        if (XenonService.askedBy != null) capture()
+    }
+
+    override fun onPause() {
+        resumed = null
+        super.onPause()
+    }
+
+    /** capture asks the person whether Android may let this phone's screen be watched. */
+    fun capture() {
+        XenonService.askedBy = null
+        getSystemService(NotificationManager::class.java).cancel(XenonService.ASKED)
+        capturing.launch(captureIntent())
     }
 
     private fun call(name: String, args: JSONObject, done: () -> Unit) {
@@ -81,7 +108,7 @@ class MainActivity : ComponentActivity() {
                 remote != null -> RemoteScreen(remote, ::call, Modifier.weight(1f))
                 else -> {
                     Text("This is $name", style = MaterialTheme.typography.titleLarge)
-                    ShareSwitch()
+                    ShareSwitch(::capture)
                     for (peer in XenonService.peers) key(peer.name) { PeerRow(peer, ::call) }
                     if (Presser.current == null) Presses()
                 }
@@ -126,4 +153,10 @@ class MainActivity : ComponentActivity() {
     // Android 13 restricts Accessibility for apps installed from a file or a browser.
     private fun installedFromFile() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         packageManager.getInstallSourceInfo(packageName).packageSource in listOf(PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE, PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE)
+
+    companion object {
+        /** resumed is this screen while it is in front, where Android can ask. */
+        var resumed: MainActivity? = null
+            private set
+    }
 }

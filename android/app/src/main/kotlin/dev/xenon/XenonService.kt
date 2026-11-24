@@ -124,6 +124,8 @@ class XenonService : Service(), Host {
                     said = "Control ended"
                 }
                 "unwatched" -> if (watching == JSONObject(body).getString("device")) watching = null
+                "asked" -> ask(JSONObject(body).getString("device"))
+                "unshare" -> unshare()
                 "encode" -> sharing?.encode(JSONObject(body).getBoolean("on"))
                 "keyframe" -> sharing?.keyFrame()
             }
@@ -158,6 +160,27 @@ class XenonService : Service(), Host {
         sharing = Share(this, projection, xenon)
         tellSharing(true)
     }
+
+    // ask has the person here decide whether device may watch this screen:
+    // at once while xenon is in front, else once they tap the notification.
+    private fun ask(device: String) {
+        askedBy = device
+        MainActivity.resumed?.capture() ?: run {
+            getSystemService(NotificationManager::class.java).apply {
+                createNotificationChannel(NotificationChannel("asks", "Asks to watch", NotificationManager.IMPORTANCE_HIGH))
+                notify(ASKED, Notification.Builder(this@XenonService, "asks")
+                    .setContentTitle("$device wants to see this screen")
+                    .setContentText("Tap to share it.")
+                    .setSmallIcon(android.R.drawable.presence_video_online)
+                    .setContentIntent(PendingIntent.getActivity(this@XenonService, 0, packageManager.getLaunchIntentForPackage(packageName)!!, PendingIntent.FLAG_IMMUTABLE))
+                    .setAutoCancel(true)
+                    .build())
+            }
+        }
+    }
+
+    /** refuse tells the device waiting to watch that the person didn't share. */
+    fun refuse() = tellSharing(false)
 
     /** unshare stops sharing this phone's screen. */
     fun unshare() {
@@ -241,6 +264,10 @@ class XenonService : Service(), Host {
         var watching by mutableStateOf<String?>(null)
         var error by mutableStateOf<String?>(null)
         var said by mutableStateOf<String?>(null)
+        var askedBy: String? = null // a device waiting for the person to share this screen
+
+        /** ASKED is the notification of an ask to watch. */
+        const val ASKED = 2
 
         /** player shows the watched screen while the remote is open; Go's threads feed it frames. */
         @Volatile var player: Player? = null

@@ -1,7 +1,7 @@
 package dev.xenon
 
-import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.MediaCodec
@@ -15,43 +15,33 @@ import android.os.Bundle
 import android.util.Size
 import android.view.Display
 import android.view.Surface
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import bind.Xenon
 import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 
-/** ShareSwitch shares this phone's screen once the person lets Android capture it. */
+/** ShareSwitch shares this phone's screen once the person lets Android capture it, through capture. */
 @Composable
-fun ShareSwitch() {
-    val context = LocalContext.current
-    val asking = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) XenonService.running?.share(result.data!!)
-    }
+fun ShareSwitch(capture: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Share this screen", Modifier.weight(1f))
-        Switch(XenonService.own.sharing, { on ->
-            if (on) {
-                val projector = context.getSystemService(MediaProjectionManager::class.java)
-                // Android 14 would let the person pick a single app; the others watch the whole screen.
-                asking.launch(
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                        projector.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
-                    } else {
-                        projector.createScreenCaptureIntent()
-                    },
-                )
-            } else {
-                XenonService.running?.unshare()
-            }
-        })
+        Switch(XenonService.own.sharing, { on -> if (on) capture() else XenonService.running?.unshare() })
+    }
+}
+
+/** captureIntent is Android's own question whether to let this app capture the screen. */
+fun Context.captureIntent(): Intent {
+    val projector = getSystemService(MediaProjectionManager::class.java)
+    // Android 14 would let the person pick a single app; the others watch the whole screen.
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        projector.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+    } else {
+        projector.createScreenCaptureIntent()
     }
 }
 

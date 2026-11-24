@@ -21,6 +21,7 @@ interface Tool {
 class Tools(context: Context, private val gate: Gate) {
     private val all = listOf(
         ActOnNotice(context),
+        AddEvent(context),
         DeviceState(context),
         ListApps(context),
         ListEvents(context),

@@ -163,9 +163,14 @@ class XenonService : Service(), Host {
 
     // ask has the person here decide whether device may watch this screen:
     // at once while xenon is in front, else once they tap the notification.
+    // With Presser on, xenon may come to the front by itself and Presser
+    // answers, so nobody needs to be here.
     private fun ask(device: String) {
         askedBy = device
-        MainActivity.resumed?.capture() ?: run {
+        MainActivity.resumed?.capture() ?: if (Presser.current != null) {
+            broughtUp = true
+            startActivity(packageManager.getLaunchIntentForPackage(packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } else {
             getSystemService(NotificationManager::class.java).apply {
                 createNotificationChannel(NotificationChannel("asks", "Asks to watch", NotificationManager.IMPORTANCE_HIGH))
                 notify(ASKED, Notification.Builder(this@XenonService, "asks")
@@ -265,6 +270,7 @@ class XenonService : Service(), Host {
         var error by mutableStateOf<String?>(null)
         var said by mutableStateOf<String?>(null)
         var askedBy: String? = null // a device waiting for the person to share this screen
+        var broughtUp = false // xenon came to the front by itself to answer an ask
 
         /** ASKED is the notification of an ask to watch. */
         const val ASKED = 2

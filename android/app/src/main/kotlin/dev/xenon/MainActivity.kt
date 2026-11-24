@@ -40,6 +40,10 @@ class MainActivity : ComponentActivity() {
     // Whatever the person answers Android goes to Go, so a device waiting to watch hears no as well.
     private val capturing = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) XenonService.running?.share(result.data!!) else XenonService.running?.refuse()
+        if (XenonService.broughtUp) { // only to answer the ask: back to what was on screen, which is what is watched
+            XenonService.broughtUp = false
+            moveTaskToBack(true)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,9 +74,11 @@ class MainActivity : ComponentActivity() {
 
     /** capture asks the person whether Android may let this phone's screen be watched. */
     fun capture() {
+        val asked = XenonService.askedBy != null
         XenonService.askedBy = null
         getSystemService(NotificationManager::class.java).cancel(XenonService.ASKED)
         capturing.launch(captureIntent())
+        if (asked) Presser.current?.share()
     }
 
     private fun call(name: String, args: JSONObject, done: () -> Unit) {

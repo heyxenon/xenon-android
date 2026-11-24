@@ -174,6 +174,22 @@ class Presser : AccessibilityService() {
         else main.postDelayed({ if (!busy && live.isNotEmpty()) pump() }, HOLD_MS)
     }
 
+    /**
+     * share taps Share in Android's question whether to share the screen, once
+     * it shows, so a device asking to watch needs nobody here. It gives up
+     * after 5 s and leaves the question to the person.
+     */
+    fun share() {
+        val until = SystemClock.uptimeMillis() + 5_000
+        main.post(object : Runnable {
+            override fun run() {
+                val button = windows.mapNotNull { it.root }.filter { it.packageName == "com.android.systemui" }
+                    .firstNotNullOfOrNull { it.findAccessibilityNodeInfosByViewId("android:id/button1").firstOrNull() }
+                if (button?.performAction(AccessibilityNodeInfo.ACTION_CLICK) != true && SystemClock.uptimeMillis() < until) main.postDelayed(this, 100)
+            }
+        })
+    }
+
     // release lifts every finger and drops the wheel: control ended.
     private fun release() = main.post {
         for (c in live.values) c.lifting = true

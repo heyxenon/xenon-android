@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity(), Host {
         keys = Keys(this)
         val picked = getSharedPreferences("model", MODE_PRIVATE)
         val provider = picked.getString("provider", null)
-        val key = provider?.let { keys[it] }
+        val key = if (provider == LOCAL) "" else provider?.let { keys[it] }
         val settings = JSONObject()
             .put("dir", filesDir.resolve("network").path)
             .put("hostname", Build.MODEL.lowercase().replace(' ', '-'))
@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity(), Host {
             .put("kind", "phone")
             .put("platform", "android")
             .put("zone", ZoneId.systemDefault().id)
+            .put("libs", applicationInfo.nativeLibraryDir) // llama.cpp for local models
         if (provider != null && key != null) {
             settings.put("model", JSONObject().put("provider", provider).put("name", picked.getString("name", null)).put("key", key))
         }
@@ -116,7 +117,7 @@ class MainActivity : ComponentActivity(), Host {
             }
             if (choosing) {
                 ModelPicker(xenon) { provider, model, key ->
-                    keys[provider] = key
+                    if (provider != LOCAL) keys[provider] = key
                     getSharedPreferences("model", MODE_PRIVATE).edit().putString("provider", provider).putString("name", model).apply()
                     recreate() // the model is read at startup
                 }

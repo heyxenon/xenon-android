@@ -1,4 +1,4 @@
-package dev.xenon
+package dev.xenon.control
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice

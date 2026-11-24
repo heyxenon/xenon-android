@@ -1,4 +1,4 @@
-package dev.xenon
+package dev.xenon.screen
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import bind.Xenon
+import dev.xenon.XenonService
 import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 

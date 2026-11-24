@@ -1,4 +1,4 @@
-package dev.xenon
+package dev.xenon.accessibility
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
@@ -22,6 +22,8 @@ import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.xenon.XenonService
+import dev.xenon.screen.realSize
 import kotlin.math.abs
 import org.json.JSONObject
 

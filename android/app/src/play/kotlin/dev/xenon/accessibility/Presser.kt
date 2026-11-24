@@ -1,4 +1,4 @@
-package dev.xenon
+package dev.xenon.accessibility
 
 import androidx.compose.runtime.Composable
 

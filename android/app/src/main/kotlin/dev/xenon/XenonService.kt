@@ -25,6 +25,12 @@ import androidx.core.app.ServiceCompat
 import bind.Bind
 import bind.Host
 import bind.Xenon
+import dev.xenon.accessibility.Presser
+import dev.xenon.control.Radio
+import dev.xenon.screen.Player
+import dev.xenon.screen.Share
+import dev.xenon.screen.Shared
+import dev.xenon.screen.Shots
 import java.net.NetworkInterface
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread

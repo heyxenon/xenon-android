@@ -1,4 +1,4 @@
-package dev.xenon
+package dev.xenon.control
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -19,6 +19,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import dev.xenon.XenonService
+import dev.xenon.screen.Picture
+import dev.xenon.screen.touches
 import org.json.JSONObject
 
 /** Call runs one of Go's calls off the UI thread, then done on it. */

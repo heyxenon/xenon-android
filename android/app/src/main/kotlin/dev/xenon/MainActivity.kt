@@ -21,6 +21,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.xenon.accessibility.Presser
+import dev.xenon.accessibility.TurnOnPresser
+import dev.xenon.control.PeerRow
+import dev.xenon.control.RemoteScreen
+import dev.xenon.screen.ShareSwitch
+import dev.xenon.screen.captureIntent
 import kotlin.concurrent.thread
 import org.json.JSONObject
 

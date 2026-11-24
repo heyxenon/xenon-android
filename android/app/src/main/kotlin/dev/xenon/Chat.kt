@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import dev.xenon.access.Gate
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
@@ -79,7 +80,7 @@ class Chat(private val call: (name: String, args: String) -> String) {
 }
 
 @Composable
-fun ChatScreen(chat: Chat, modifier: Modifier, onChangeModel: () -> Unit) {
+fun ChatScreen(chat: Chat, gate: Gate, modifier: Modifier, onChangeModel: () -> Unit) {
     var text by remember { mutableStateOf("") }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -92,6 +93,9 @@ fun ChatScreen(chat: Chat, modifier: Modifier, onChangeModel: () -> Unit) {
                     Text(turn.reply)
                     turn.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
+            }
+            if (gate.missing.isNotEmpty() && !chat.answering) {
+                item { Button(onClick = { gate.continued(); chat.ask("Continue.") }) { Text("Continue") } }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -1,6 +1,8 @@
 package dev.xenon.tools
 
 import android.content.Context
+import dev.xenon.access.Access
+import dev.xenon.access.Gate
 import org.json.JSONObject
 
 // Tool is one tool this app runs. Go describes it to the model, in
@@ -8,12 +10,15 @@ import org.json.JSONObject
 interface Tool {
     val name: String
 
+    // needs is what the tool can't run without; Tools checks it first.
+    val needs: List<Access> get() = emptyList()
+
     // run returns the tool's result, or throws if it can't run.
     fun run(args: JSONObject): JSONObject
 }
 
 // Tools are the tools this app offers, one per line in alphabetical order.
-class Tools(context: Context) {
+class Tools(context: Context, private val gate: Gate) {
     private val all = listOf(
         DeviceState(context),
         ListApps(context),
@@ -21,5 +26,9 @@ class Tools(context: Context) {
     ).associateBy { it.name }
     val names = all.keys.toList()
 
-    fun run(name: String, args: JSONObject): JSONObject = (all[name] ?: error("no tool named $name")).run(args)
+    fun run(name: String, args: JSONObject): JSONObject {
+        val tool = all[name] ?: error("There is no tool named $name.")
+        gate.require(tool.needs)
+        return tool.run(args)
+    }
 }

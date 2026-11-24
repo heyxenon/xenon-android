@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import bind.Bind
 import bind.Host
 import bind.Xenon
+import dev.xenon.access.Gate
 import dev.xenon.tools.Tools
 import kotlin.concurrent.thread
 import org.json.JSONArray
@@ -29,7 +30,8 @@ class XenonApp : Application(), Host {
     )
 
     private val main = Handler(Looper.getMainLooper())
-    private val tools = Tools(this)
+    val gate = Gate(this)
+    private val tools = Tools(this, gate)
     private val keys by lazy { Keys(this) }
     @Volatile private lateinit var xenon: Xenon
 

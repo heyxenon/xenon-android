@@ -1,0 +1,68 @@
+package dev.xenon.access
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import dev.xenon.MainActivity
+
+// Gate checks that a tool has what it needs. It never waits: it asks the
+// person, or leaves a notice when xenon isn't on screen, and fails at once.
+// The model tries again once the person taps Continue.
+class Gate(private val context: Context) {
+    private val main = Handler(Looper.getMainLooper())
+
+    // screen is xenon's screen while it's in front; set on the main thread.
+    var screen: MainActivity? = null
+
+    // missing is what the last tool lacked, for the Continue button.
+    var missing by mutableStateOf(emptyList<Access>())
+        private set
+
+    fun require(needs: List<Access>) {
+        val lacking = needs.filterNot { it.granted(context) }
+        if (lacking.isEmpty()) return
+        main.post {
+            missing = lacking
+            val screen = screen
+            if (screen != null) screen.ask(lacking) else notice(lacking)
+        }
+        error("Xenon needs ${lacking.what}. Ask the person to allow it, then tap Continue.")
+    }
+
+    fun continued() {
+        missing = emptyList()
+        context.getSystemService(NotificationManager::class.java).cancel(NOTICE)
+    }
+
+    // notice leads the person back into xenon, which asks.
+    private fun notice(lacking: List<Access>) {
+        val notices = context.getSystemService(NotificationManager::class.java)
+        notices.createNotificationChannel(NotificationChannel(CHANNEL, "Access", NotificationManager.IMPORTANCE_DEFAULT))
+        val ask = Intent(context, MainActivity::class.java)
+            .setAction(ASK)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val notice = Notification.Builder(context, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Xenon needs ${lacking.what}")
+            .setContentIntent(PendingIntent.getActivity(context, 0, ask, PendingIntent.FLAG_IMMUTABLE))
+            .setAutoCancel(true)
+            .build()
+        notices.notify(NOTICE, notice)
+    }
+
+    companion object {
+        const val ASK = "dev.xenon.access.ASK"
+        private const val CHANNEL = "access"
+        private const val NOTICE = 2 // 1 is the running notice
+    }
+}
+
+private val List<Access>.what get() = joinToString(" and ") { it.what }

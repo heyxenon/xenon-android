@@ -30,7 +30,7 @@
                 android:value="Keeps this device on the user's private network so their other devices can use its tools." />
         </service>
         <service
-            android:name=".notices.NoticeListener"
+            android:name=".tools.notices.NoticeListener"
             android:exported="false"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
@@ -38,13 +38,13 @@
             </intent-filter>
         </service>
         <activity
-            android:name=".ring.RingingActivity"
+            android:name=".tools.ring.RingingActivity"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
             android:showWhenLocked="true"
             android:taskAffinity=""
             android:turnScreenOn="true" />
-        <receiver android:name=".ring.Ringer$Stop" android:exported="false" />
+        <receiver android:name=".tools.ring.Ringer$Stop" android:exported="false" />
         <receiver android:name=".StartReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -52,7 +52,7 @@
             </intent-filter>
         </receiver>
         <service
-            android:name=".accessibility.ScreenService"
+            android:name=".tools.screen.ScreenService"
             android:exported="false"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>

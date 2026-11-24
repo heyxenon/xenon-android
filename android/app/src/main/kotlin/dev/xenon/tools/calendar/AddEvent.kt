@@ -1,11 +1,9 @@
-package dev.xenon.tools
+package dev.xenon.tools.calendar
 
 import android.Manifest
 import android.content.Context
 import dev.xenon.access.Permission
-import dev.xenon.calendar.insertEvent
-import dev.xenon.calendar.localTimeFormat
-import dev.xenon.calendar.parseLocalTime
+import dev.xenon.tools.Tool
 import org.json.JSONObject
 
 class AddEvent(private val context: Context) : Tool {

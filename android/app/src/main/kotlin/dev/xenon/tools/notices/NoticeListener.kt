@@ -1,4 +1,4 @@
-package dev.xenon.notices
+package dev.xenon.tools.notices
 
 import android.app.Notification
 import android.app.RemoteInput

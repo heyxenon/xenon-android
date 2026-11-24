@@ -1,4 +1,4 @@
-package dev.xenon.tools
+package dev.xenon.tools.ring
 
 import android.Manifest
 import android.app.NotificationManager
@@ -9,7 +9,7 @@ import android.os.Build
 import android.provider.Settings
 import dev.xenon.access.Permission
 import dev.xenon.access.Setting
-import dev.xenon.ring.Ringer
+import dev.xenon.tools.Tool
 import org.json.JSONObject
 
 class Ring(private val context: Context) : Tool {

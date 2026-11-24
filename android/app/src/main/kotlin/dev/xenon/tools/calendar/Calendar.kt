@@ -1,4 +1,4 @@
-package dev.xenon.calendar
+package dev.xenon.tools.calendar
 
 import android.content.ContentUris
 import android.content.ContentValues

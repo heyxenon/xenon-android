@@ -1,4 +1,4 @@
-package dev.xenon.tools
+package dev.xenon.tools.calendar
 
 import android.Manifest
 import android.content.ContentUris
@@ -7,9 +7,7 @@ import android.content.Context
 import android.provider.CalendarContract.Events
 import android.provider.CalendarContract.Reminders
 import dev.xenon.access.Permission
-import dev.xenon.calendar.insertEvent
-import dev.xenon.calendar.localTimeFormat
-import dev.xenon.calendar.parseLocalTime
+import dev.xenon.tools.Tool
 import org.json.JSONObject
 
 // AddReminder adds a reminder as a calendar event that alerts when it starts.

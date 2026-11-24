@@ -1,7 +1,6 @@
-package dev.xenon.tools
+package dev.xenon.tools.screen
 
-import dev.xenon.accessibility.ScreenAccess
-import dev.xenon.accessibility.ScreenService
+import dev.xenon.tools.Tool
 import org.json.JSONObject
 
 class Screen : Tool {

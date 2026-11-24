@@ -1,5 +1,6 @@
 package dev.xenon.access
 
+import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -11,17 +12,17 @@ import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.xenon.MainActivity
 import dev.xenon.Notices
 
 // Gate checks that a tool has what it needs. It never waits: it asks the
 // person, or leaves a notice when xenon isn't on screen, and fails at once.
-// The model tries again once the person taps Continue.
-class Gate(private val context: Context) {
+// The model tries again once the person taps Continue. screen is the activity
+// the notice opens.
+class Gate(private val context: Context, private val screen: Class<out Activity>) {
     private val main = Handler(Looper.getMainLooper())
 
-    // screen is xenon's screen while it's in front; set on the main thread.
-    var screen: MainActivity? = null
+    // asker asks from xenon's screen while it's in front; set on the main thread.
+    var asker: Asker? = null
 
     // missing is what the last tool lacked, for the Continue button.
     var missing by mutableStateOf(emptyList<Access>())
@@ -32,8 +33,8 @@ class Gate(private val context: Context) {
         if (lacking.isEmpty()) return
         main.post {
             missing = lacking
-            val screen = screen
-            if (screen != null) screen.ask(lacking) else notice(lacking)
+            val asker = asker
+            if (asker != null) asker.ask(lacking) else notice(lacking)
         }
         error("Xenon needs ${lacking.what}. Ask the person to allow it, then tap Continue.")
     }
@@ -47,7 +48,7 @@ class Gate(private val context: Context) {
     private fun notice(lacking: List<Access>) {
         val notices = context.getSystemService(NotificationManager::class.java)
         notices.createNotificationChannel(NotificationChannel(CHANNEL, "Access", NotificationManager.IMPORTANCE_DEFAULT))
-        val ask = Intent(context, MainActivity::class.java)
+        val ask = Intent(context, screen)
             .setAction(ASK)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val notice = Notification.Builder(context, CHANNEL)

@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "xenon"
-include(":app")
+include(":app", ":shared", ":watch")

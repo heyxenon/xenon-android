@@ -3,10 +3,8 @@ package dev.xenon
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -21,54 +19,36 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.xenon.access.Access
+import dev.xenon.access.Asker
 import dev.xenon.access.Gate
-import dev.xenon.access.Permission
-import dev.xenon.access.Setting
 
 class MainActivity : ComponentActivity() {
     private val gate get() = (application as XenonApp).gate
 
-    // A permission still denied that Android won't ask for again can only be
-    // allowed in App info.
-    private val request = registerForActivityResult(RequestMultiplePermissions()) { answers ->
-        if (answers.any { (name, allowed) -> !allowed && !shouldShowRequestPermissionRationale(name) }) {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
-        }
-    }
+    private val asker = Asker(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         startForegroundService(Intent(this, Running::class.java))
         val app = application as XenonApp
         setContent { MaterialTheme { Screen(app) } }
-        if (savedInstanceState == null && intent.action == Gate.ASK) ask(gate.missing)
+        if (savedInstanceState == null && intent.action == Gate.ASK) asker.ask(gate.missing)
     }
 
     // onNewIntent takes a tapped notice while xenon is already open.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == Gate.ASK) ask(gate.missing)
+        if (intent.action == Gate.ASK) asker.ask(gate.missing)
     }
 
     override fun onStart() {
         super.onStart()
-        gate.screen = this
+        gate.asker = asker
     }
 
     override fun onStop() {
-        gate.screen = null
+        gate.asker = null
         super.onStop()
-    }
-
-    // ask shows the permission dialog, or else opens the first setting's screen.
-    fun ask(missing: List<Access>) {
-        val permissions = missing.filterIsInstance<Permission>().map { it.name }
-        if (permissions.isNotEmpty()) {
-            request.launch(permissions.toTypedArray())
-        } else {
-            missing.filterIsInstance<Setting>().firstOrNull()?.let { startActivity(it.screen) }
-        }
     }
 
     @Composable
@@ -85,7 +65,7 @@ class MainActivity : ComponentActivity() {
                 else -> {
                     Text("This is $name", style = MaterialTheme.typography.titleLarge)
                     for (peer in peers) {
-                        Text(if (peer.online) "${peer.name} · online" else "${peer.name} · offline")
+                        Text("$peer")
                     }
                 }
             }

@@ -20,6 +20,7 @@ android {
 dependencies {
     // Built from shared/libxenon: gomobile bind -target=android -androidapi 26 -o ../../android/app/libs/xenon.aar ./bind
     implementation(files("libs/xenon.aar"))
+    implementation(project(":shared"))
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.13.0")

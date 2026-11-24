@@ -20,6 +20,7 @@ interface Tool {
 // Tools are the tools this app offers, one per line in alphabetical order.
 class Tools(context: Context, private val gate: Gate) {
     private val all = listOf(
+        ActOnNotice(context),
         DeviceState(context),
         ListApps(context),
         ListEvents(context),

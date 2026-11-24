@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import dev.xenon.accessibility.Presser
 import dev.xenon.accessibility.TurnOnPresser
+import dev.xenon.control.Pairings
 import dev.xenon.control.PeerRow
 import dev.xenon.control.RemoteScreen
 import dev.xenon.control.closeRemote
@@ -134,6 +135,7 @@ class MainActivity : ComponentActivity() {
                     Text("This is $name", style = MaterialTheme.typography.titleLarge)
                     ShareSwitch(::capture)
                     for (peer in XenonService.peers) key(peer.name) { PeerRow(peer, ::call) }
+                    Pairings(::call)
                     if (Presser.current == null) TurnOnPresser()
                 }
             }

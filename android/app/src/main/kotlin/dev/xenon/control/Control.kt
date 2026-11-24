@@ -13,11 +13,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import dev.xenon.MainActivity
 import dev.xenon.XenonService
@@ -35,7 +37,6 @@ fun PeerRow(peer: XenonService.Peer, call: Call) {
     val state = peer.state
     val buddies = XenonService.peers.filter { it.online }.map { it.state } + own
     val pressable = state.presses || buddies.any { peer.name in it.buddyFor }
-    var pairing by remember { mutableStateOf(false) }
     Text(if (peer.online) "${peer.name} · online" else "${peer.name} · offline")
     if (peer.online && state.platform.isEmpty() && !pressable) Text("Open Xenon on it to use it.") // its Xenon is closed, so it tells nothing
     Row {
@@ -43,17 +44,47 @@ fun PeerRow(peer: XenonService.Peer, call: Call) {
             TextButton(onClick = { control(peer, call) }) { Text("Control") }
         }
         if (state.platform in listOf("android", "macos")) TextButton(onClick = { watch(peer.name) }) { Text("Watch") } // one not sharing is asked to
-        if (own.buddy && state.platform in listOf("ios", "ipados") && peer.name !in own.buddyFor) {
-            TextButton(onClick = { pairing = true }) { Text("Be its keyboard") }
-        }
-        if (peer.name in own.buddyFor) {
-            TextButton(onClick = { call("forget", JSONObject().put("device", peer.name)) { XenonService.running?.readOwnState() } }) {
-                Text("Forget")
-            }
+    }
+}
+
+/** Pairings show who controls this phone and what it controls, each through a Bluetooth pairing. */
+@Composable
+fun Pairings(call: Call) {
+    val view = XenonService.control
+    Section("Controls this phone", view.controlling, buddy = true, call)
+    Section("This phone controls", view.controlled, buddy = false, call)
+    if (view.hint.isNotEmpty()) Text(view.hint)
+}
+
+@Composable
+private fun Section(title: String, rows: List<XenonService.ControlRow>, buddy: Boolean, call: Call) {
+    if (rows.isEmpty()) return
+    Text(title, style = MaterialTheme.typography.titleMedium)
+    for (row in rows) key(row.device) { Pairing(row, buddy, call) }
+}
+
+// Pairing is one row of a Section: a buddy row is a device that controls this
+// phone, any other a device this phone controls.
+@Composable
+private fun Pairing(row: XenonService.ControlRow, buddy: Boolean, call: Call) {
+    var pairing by remember { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(row.device, color = if (row.online) Color.Unspecified else Color.Gray)
+        if (row.paired) {
+            Text(" · Paired")
+            // A buddy forgets this phone itself, so it has to be online to.
+            if (!buddy || row.online) TextButton(onClick = { call("forget", about(row, buddy)) {} }) { Text("Forget") }
+        } else if (row.online && !buddy) { // only an iPhone or iPad is offered buddies
+            TextButton(onClick = { pairing = true }) { Text("Pair") }
         }
     }
-    if (pairing) PairDialog(peer, call) { pairing = false }
+    if (row.busy.isNotEmpty()) Text(if (buddy) "${row.busy} is controlling this phone through it" else "${row.busy} is controlling it")
+    if (pairing) PairDialog(row.device, call) { pairing = false }
 }
+
+// about is a call's args for row: a buddy row is asked to act for this phone.
+private fun about(row: XenonService.ControlRow, buddy: Boolean) =
+    if (buddy) JSONObject().put("device", XenonService.name).put("buddy", row.device) else JSONObject().put("device", row.device)
 
 /** RemoteScreen is the device this phone controls or watches, until Release or Back. */
 @Composable
@@ -116,21 +147,21 @@ private fun key(name: String) {
 // PairDialog asks for the Bluetooth name of an iPhone or iPad, which it
 // can't tell the network itself, then pairs with it as its keyboard.
 @Composable
-private fun PairDialog(peer: XenonService.Peer, call: Call, close: () -> Unit) {
+private fun PairDialog(device: String, call: Call, close: () -> Unit) {
     var bluetooth by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = close,
-        title = { Text("Be ${peer.name}'s keyboard") },
+        title = { Text("Be $device's keyboard") },
         text = {
             Column {
-                Text("On ${peer.name}, open Settings, then Bluetooth, and keep it open until it asks to pair.")
+                Text("On $device, open Settings, then Bluetooth, and keep it open until it asks to pair.")
                 OutlinedTextField(bluetooth, { bluetooth = it }, label = { Text("Its Bluetooth name") })
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 close()
-                call("pair", JSONObject().put("device", peer.name).put("bluetooth", bluetooth)) { XenonService.running?.readOwnState() }
+                call("pair", JSONObject().put("device", device).put("bluetooth", bluetooth)) { XenonService.running?.readOwnState() }
             }, enabled = bluetooth.isNotBlank()) { Text("Pair") }
         },
         dismissButton = { TextButton(onClick = close) { Text("Cancel") } },

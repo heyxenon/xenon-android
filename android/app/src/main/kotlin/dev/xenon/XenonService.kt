@@ -59,6 +59,16 @@ class XenonService : Service(), Host {
         )
     }
 
+    /** ControlView is who controls this phone and what it controls, each through a pairing. */
+    data class ControlView(val controlling: List<ControlRow> = emptyList(), val controlled: List<ControlRow> = emptyList(), val hint: String = "") {
+        constructor(json: JSONObject) : this(rows(json.optJSONArray("controlling")), rows(json.optJSONArray("controlled")), json.getString("hint"))
+    }
+
+    /** ControlRow is a device in a ControlView; busy is the device controlling through its pairing now, or "". */
+    data class ControlRow(val device: String, val online: Boolean, val paired: Boolean, val busy: String) {
+        constructor(json: JSONObject) : this(json.getString("device"), json.getBoolean("online"), json.getBoolean("paired"), json.getString("busy"))
+    }
+
     private val main = Handler(Looper.getMainLooper())
     private lateinit var bluetooth: Radio
     private var sharing: Shared? = null
@@ -112,6 +122,8 @@ class XenonService : Service(), Host {
                         Peer(peer.getString("Name"), peer.getBoolean("Online"), State(peer.getJSONObject("State")))
                     }
                 }
+                "state" -> own = State(JSONObject(body))
+                "control" -> control = ControlView(JSONObject(body))
                 "removed" -> {
                     name = null
                     controlling = null
@@ -285,6 +297,7 @@ class XenonService : Service(), Host {
         var name by mutableStateOf<String?>(null)
         var peers by mutableStateOf(emptyList<Peer>())
         var own by mutableStateOf(State())
+        var control by mutableStateOf(ControlView())
         var controlling by mutableStateOf<String?>(null)
         var watching by mutableStateOf<String?>(null)
         var error by mutableStateOf<String?>(null)
@@ -309,6 +322,9 @@ val bluetoothPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 
 /** bluetoothAllowed is true once the person allows bluetoothPermissions. */
 fun Context.bluetoothAllowed() = bluetoothPermissions.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+
+// rows reads a ControlView's list, null when it has none.
+private fun rows(list: JSONArray?) = List(list?.length() ?: 0) { XenonService.ControlRow(list!!.getJSONObject(it)) }
 
 // Android doesn't let Go read the interface list itself, so the app hands it over.
 private fun interfaces(): String = JSONArray(

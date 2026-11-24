@@ -176,8 +176,8 @@ class Presser : AccessibilityService() {
 
     /**
      * share taps Share in Android's question whether to share the screen, once
-     * it shows, so a device asking to watch needs nobody here. It gives up
-     * after 5 s and leaves the question to the person.
+     * it shows, so a device asking to watch needs nobody here. Without it
+     * after 5 s, it closes the question and shares from screenshots instead.
      */
     fun share() {
         val until = SystemClock.uptimeMillis() + 5_000
@@ -185,9 +185,18 @@ class Presser : AccessibilityService() {
             override fun run() {
                 val button = windows.mapNotNull { it.root }.filter { it.packageName == "com.android.systemui" }
                     .firstNotNullOfOrNull { it.findAccessibilityNodeInfosByViewId("android:id/button1").firstOrNull() }
-                if (button?.performAction(AccessibilityNodeInfo.ACTION_CLICK) != true && SystemClock.uptimeMillis() < until) main.postDelayed(this, 100)
+                val tapped = button?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+                if (!tapped && SystemClock.uptimeMillis() < until) main.postDelayed(this, 100)
+                if (!tapped && SystemClock.uptimeMillis() >= until) shots()
             }
         })
+    }
+
+    // shots closes Android's question, if it still shows, and shares from
+    // screenshots instead.
+    private fun shots() {
+        if (windows.any { it.isActive && it.root?.packageName == "com.android.systemui" }) performGlobalAction(GLOBAL_ACTION_BACK)
+        XenonService.running?.shareShots()
     }
 
     // release lifts every finger and drops the wheel: control ended.

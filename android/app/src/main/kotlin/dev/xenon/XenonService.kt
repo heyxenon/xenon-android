@@ -57,7 +57,7 @@ class XenonService : Service(), Host {
 
     private val main = Handler(Looper.getMainLooper())
     private lateinit var bluetooth: Radio
-    private var sharing: Share? = null
+    private var sharing: Shared? = null
     private val pressing = Executors.newSingleThreadExecutor()
 
     /** xenon is this phone's Go side; the screen makes its calls through it. */
@@ -184,8 +184,21 @@ class XenonService : Service(), Host {
         }
     }
 
-    /** refuse tells the device waiting to watch that the person didn't share. */
-    fun refuse() = tellSharing(false)
+    /**
+     * shareShots shares this phone's screen from Presser's screenshots, about
+     * 3 a second, when Android's capture question can't be answered.
+     */
+    fun shareShots() {
+        val presser = Presser.current
+        if (presser == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return refuse()
+        sharing = Shots(presser, xenon, ::unshared)
+        tellSharing(true)
+    }
+
+    /** refuse tells the device waiting to watch that the person didn't share, unless shots share already. */
+    fun refuse() {
+        if (sharing == null) tellSharing(false)
+    }
 
     /** unshare stops sharing this phone's screen. */
     fun unshare() {

@@ -1,0 +1,22 @@
+package dev.xenon.tools
+
+import dev.xenon.accessibility.ScreenAccess
+import dev.xenon.accessibility.ScreenService
+import org.json.JSONObject
+
+class Drag : Tool {
+    override val name = "drag"
+    override val needs = listOf(ScreenAccess)
+
+    override fun run(args: JSONObject): JSONObject {
+        val screen = ScreenService.ready()
+        val from = screen.pixels(args.getInt("from_x"), args.getInt("from_y"))
+        val to = screen.pixels(args.getInt("to_x"), args.getInt("to_y"))
+        if (args.has("seconds")) {
+            screen.swipe(from, to, (args.getDouble("seconds") * 1000).toLong())
+        } else {
+            screen.swipe(from, to)
+        }
+        return screen.settled().json()
+    }
+}

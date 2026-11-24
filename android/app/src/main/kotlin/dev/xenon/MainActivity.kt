@@ -13,6 +13,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -123,7 +124,8 @@ class MainActivity : ComponentActivity() {
         val link = XenonService.link
         val name = XenonService.name
         val remote = XenonService.controlling ?: XenonService.watching
-        Column(if (inCorner) Modifier else Modifier.safeDrawingPadding().padding(24.dp)) {
+        val chat = XenonService.chat
+        Column(if (inCorner) Modifier else Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when {
                 error != null -> Text("Couldn't join: $error")
                 link != null -> Button(onClick = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }) {
@@ -140,6 +142,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
             if (!inCorner) XenonService.said?.let { Text(it) }
+            if (remote == null && chat != null) {
+                if (XenonService.choosing) {
+                    XenonService.running?.let { ModelPicker(it.xenon, it::pick) }
+                } else {
+                    ChatScreen(chat, Modifier.weight(1f)) { XenonService.choosing = true }
+                }
+            }
         }
     }
 

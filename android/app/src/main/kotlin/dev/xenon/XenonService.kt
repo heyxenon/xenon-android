@@ -31,6 +31,7 @@ import dev.xenon.screen.Share
 import dev.xenon.screen.Shared
 import dev.xenon.screen.Shots
 import java.net.NetworkInterface
+import java.time.ZoneId
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 import org.json.JSONArray
@@ -71,6 +72,7 @@ class XenonService : Service(), Host {
 
     private val main = Handler(Looper.getMainLooper())
     private lateinit var bluetooth: Radio
+    private lateinit var keys: Keys
     private var sharing: Shared? = null
     private val pressing = Executors.newSingleThreadExecutor()
 
@@ -82,6 +84,7 @@ class XenonService : Service(), Host {
         super.onCreate()
         ServiceCompat.startForeground(this, 1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         bluetooth = Radio(applicationContext)
+        keys = Keys(this)
         Bind.useInterfaces { interfaces() }
         join()
         running = this
@@ -124,16 +127,7 @@ class XenonService : Service(), Host {
                 }
                 "state" -> own = State(JSONObject(body))
                 "control" -> control = ControlView(JSONObject(body))
-                "removed" -> {
-                    name = null
-                    controlling = null
-                    watching = null
-                    unshare()
-                    thread {
-                        xenon.stop()
-                        main.post { join() }
-                    }
-                }
+                "removed" -> rejoin()
                 // Only news when the other side ended it: Release already closed the remote.
                 "released" -> if (controlling == JSONObject(body).getString("target")) {
                     controlling = null
@@ -151,6 +145,7 @@ class XenonService : Service(), Host {
                 "unshare" -> unshare()
                 "encode" -> sharing?.encode(JSONObject(body).getBoolean("on"))
                 "keyframe" -> sharing?.keyFrame()
+                "step", "done" -> chat?.onEvent(topic, body)
             }
         }
     }
@@ -258,15 +253,44 @@ class XenonService : Service(), Host {
         xenon.setPresses(Presser.current != null)
     }
 
+    /** pick saves the model the person picked and starts xenon again with it, as the model is read at startup. */
+    fun pick(provider: String, model: String, key: String) {
+        keys[provider] = key
+        getSharedPreferences("model", MODE_PRIVATE).edit().putString("provider", provider).putString("name", model).apply()
+        rejoin()
+    }
+
+    // rejoin starts xenon again from its settings, ending control and sharing.
+    private fun rejoin() {
+        error = null
+        name = null
+        controlling = null
+        watching = null
+        unshare()
+        thread {
+            xenon.stop()
+            main.post { join() }
+        }
+    }
+
     // join puts this phone on the network; one that isn't signed in gets a link to show.
     private fun join() {
+        val picked = getSharedPreferences("model", MODE_PRIVATE)
+        val provider = picked.getString("provider", null)
+        val key = provider?.let { keys[it] }
         val settings = JSONObject()
             .put("dir", filesDir.resolve("network").path)
             .put("hostname", Build.MODEL.lowercase().replace(' ', '-'))
             .put("label", Build.MODEL)
             .put("kind", "phone")
             .put("platform", "android")
+            .put("zone", ZoneId.systemDefault().id)
+        if (provider != null && key != null) {
+            settings.put("model", JSONObject().put("provider", provider).put("name", picked.getString("name", null)).put("key", key))
+        }
+        choosing = key == null
         xenon = Bind.new_(settings.toString(), this)
+        chat = Chat(xenon)
         announce()
         thread {
             try {
@@ -302,6 +326,8 @@ class XenonService : Service(), Host {
         var watching by mutableStateOf<String?>(null)
         var error by mutableStateOf<String?>(null)
         var said by mutableStateOf<String?>(null)
+        var chat by mutableStateOf<Chat?>(null)
+        var choosing by mutableStateOf(false) // picking a model instead of chatting
         var askedBy: String? = null // a device waiting for the person to share this screen
         var broughtUp = false // xenon came to the front by itself to answer an ask
 

@@ -116,6 +116,7 @@ fun ModelPicker(xenon: Xenon, onPicked: (provider: String, model: String, key: S
     var provider by remember { mutableStateOf<JSONObject?>(null) }
     var model by remember { mutableStateOf<JSONObject?>(null) }
     var key by remember { mutableStateOf("") }
+    var source by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Model", style = MaterialTheme.typography.titleMedium)
         Pick("Provider", providers, provider) {
@@ -124,11 +125,14 @@ fun ModelPicker(xenon: Xenon, onPicked: (provider: String, model: String, key: S
         }
         provider?.let { Pick("Model", it.getJSONArray("models").objects(), model) { model = it } }
         val local = provider?.getString("id") == LOCAL
-        if (!local) {
+        if (local) {
+            OutlinedTextField(source, { source = it }, Modifier.fillMaxWidth(), placeholder = { Text("Or a Hugging Face URL or org/repo:QUANT") }, singleLine = true)
+        } else {
             OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth(), placeholder = { Text("API key") }, visualTransformation = PasswordVisualTransformation())
         }
-        val ready = provider != null && model != null && (local || key.isNotBlank())
-        Button(onClick = { onPicked(provider!!.getString("id"), model!!.getString("id"), key) }, enabled = ready) { Text("Save") }
+        val name = if (local && source.isNotBlank()) source.trim() else model?.getString("id")
+        val ready = name != null && (local || key.isNotBlank())
+        Button(onClick = { onPicked(provider!!.getString("id"), name!!, if (local) "" else key) }, enabled = ready) { Text("Save") }
     }
 }
 

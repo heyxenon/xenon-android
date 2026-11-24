@@ -15,7 +15,9 @@ import dev.xenon.startXenon
 import dev.xenon.tools.Tools
 import org.json.JSONArray
 
-// WatchApp owns this watch's Xenon for as long as the process lives.
+// WatchApp owns this watch's Xenon for as long as the process lives, so the
+// watch stays on the network and serves its tools. Running keeps the process
+// alive while no screen is open.
 class WatchApp : Application(), Host {
     private val main = Handler(Looper.getMainLooper())
     val gate = Gate(this, MainActivity::class.java)

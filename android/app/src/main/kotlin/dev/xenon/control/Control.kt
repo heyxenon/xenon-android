@@ -34,10 +34,12 @@ fun PeerRow(peer: XenonService.Peer, call: Call) {
     val own = XenonService.own
     val state = peer.state
     val buddies = XenonService.peers.filter { it.online }.map { it.state } + own
+    val pressable = state.presses || buddies.any { peer.name in it.buddyFor }
     var pairing by remember { mutableStateOf(false) }
     Text(if (peer.online) "${peer.name} · online" else "${peer.name} · offline")
+    if (peer.online && state.platform.isEmpty() && !pressable) Text("Open Xenon on it to use it.") // its Xenon is closed, so it tells nothing
     Row {
-        if (state.presses || buddies.any { peer.name in it.buddyFor }) {
+        if (pressable) {
             TextButton(onClick = { control(peer, call) }) { Text("Control") }
         }
         if (state.platform in listOf("android", "macos")) TextButton(onClick = { watch(peer.name) }) { Text("Watch") } // one not sharing is asked to
@@ -137,6 +139,7 @@ private fun PairDialog(peer: XenonService.Peer, call: Call, close: () -> Unit) {
 
 private fun control(peer: XenonService.Peer, call: Call) {
     call("control", JSONObject().put("target", peer.name)) {
+        if (XenonService.said != null) return@call // it couldn't start, and the words say why: no remote
         XenonService.controlling = peer.name
         if (peer.state.sharing) watch(peer.name)
     }

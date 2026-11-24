@@ -127,8 +127,15 @@ class XenonService : Service(), Host {
                     controlling = null
                     said = "Control ended"
                 }
-                "unwatched" -> if (watching == JSONObject(body).getString("device")) watching = null
+                "unwatched" -> if (watching == JSONObject(body).getString("device")) {
+                    said = said ?: "$watching stopped sharing its screen." // a watch that failed already said why
+                    watching = null
+                }
                 "asked" -> ask(JSONObject(body).getString("device"))
+                "unasked" -> {
+                    askedBy = null
+                    getSystemService(NotificationManager::class.java).cancel(ASKED)
+                }
                 "unshare" -> unshare()
                 "encode" -> sharing?.encode(JSONObject(body).getBoolean("on"))
                 "keyframe" -> sharing?.keyFrame()

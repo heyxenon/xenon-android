@@ -28,6 +28,7 @@ class Tools(context: Context, private val gate: Gate) {
         ListEvents(context),
         ListReminders(context),
         OpenApp(context),
+        PressKey(),
         ReadNotices(context),
         Ring(context),
         RingStop(context),

@@ -6,29 +6,16 @@ import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import bind.Bind
 import bind.Host
 import bind.Xenon
 import dev.xenon.access.Gate
 import dev.xenon.tools.Tools
-import kotlin.concurrent.thread
-import org.json.JSONArray
 import org.json.JSONObject
 
 // XenonApp owns this device's Xenon for as long as the process lives, so the
 // device stays on the network, serves its tools and answers other devices.
 // Running keeps the process alive while no screen is open.
 class XenonApp : Application(), Host {
-    data class Peer(val name: String, val online: Boolean)
-
-    // Network is where this device stands on the network, for a screen to show.
-    data class Network(
-        val error: String? = null,
-        val link: String? = null,
-        val name: String? = null,
-        val peers: List<Peer> = emptyList(),
-    )
-
     private val main = Handler(Looper.getMainLooper())
     val gate = Gate(this)
     private val tools = Tools(this, gate)
@@ -45,7 +32,6 @@ class XenonApp : Application(), Host {
 
     override fun onCreate() {
         super.onCreate()
-        Bind.useInterfaces { interfaces() }
         join()
     }
 
@@ -75,27 +61,16 @@ class XenonApp : Application(), Host {
     // show applies an event to the network and the chat.
     private fun show(topic: String, body: String) {
         when (topic) {
-            "link" -> network = network.copy(link = JSONObject(body).getString("link"))
-            "up" -> network = network.copy(link = null, name = JSONObject(body).getString("Name"))
-            "peers" -> network = network.copy(peers = peers(JSONArray(body)))
             "removed" -> rejoin()
             "step", "done" -> chat.onEvent(topic, body)
+            else -> network = network.after(topic, body)
         }
     }
 
-    // join makes a Xenon from the saved settings and starts it off the main
-    // thread, as joining can wait minutes for a sign-in.
+    // join makes a Xenon from the saved settings and starts it.
     private fun join() {
-        val xenon = Bind.new_(settings(this, tools, pickedModel()).toString(), this)
-        this.xenon = xenon
-        thread { start(xenon) }
-    }
-
-    private fun start(xenon: Xenon) {
-        try {
-            xenon.start()
-        } catch (e: Exception) {
-            main.post { network = network.copy(error = e.message) }
+        xenon = startXenon(settings(this, tools, pickedModel()), this) { error ->
+            main.post { network = network.copy(error = error) }
         }
     }
 
@@ -128,9 +103,4 @@ class XenonApp : Application(), Host {
     private companion object {
         const val PICKED = "model"
     }
-}
-
-private fun peers(list: JSONArray) = List(list.length()) {
-    val peer = list.getJSONObject(it)
-    XenonApp.Peer(peer.getString("Name"), peer.getBoolean("Online"))
 }

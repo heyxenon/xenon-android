@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
                 else -> {
                     Text("This is $name", style = MaterialTheme.typography.titleLarge)
                     for (peer in peers) {
-                        Text(if (peer.online) "${peer.name} · online" else "${peer.name} · offline")
+                        Text("$peer")
                     }
                 }
             }

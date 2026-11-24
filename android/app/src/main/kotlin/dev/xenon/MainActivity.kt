@@ -39,9 +39,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         startForegroundService(Intent(this, XenonService::class.java))
         // Android 13 shows that Xenon is on only once notifications are allowed.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            allowing.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
-        }
+        val notifications = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
+        // Android 17 lets an app reach devices on its own Wi-Fi only once this is
+        // allowed; until then every screen and press goes through the server.
+        val network = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) listOf(Manifest.permission.ACCESS_LOCAL_NETWORK) else emptyList()
+        val asks = (notifications + network).filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (asks.isNotEmpty()) allowing.launch(asks.toTypedArray())
         setContent { MaterialTheme { Screen() } }
     }
 

@@ -3,8 +3,10 @@ package dev.xenon
 import android.Manifest
 import android.app.Activity
 import android.app.NotificationManager
+import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -18,13 +20,18 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import dev.xenon.accessibility.Presser
 import dev.xenon.accessibility.TurnOnPresser
 import dev.xenon.control.PeerRow
 import dev.xenon.control.RemoteScreen
+import dev.xenon.control.closeRemote
 import dev.xenon.screen.ShareSwitch
 import dev.xenon.screen.captureIntent
 import kotlin.concurrent.thread
@@ -69,6 +76,21 @@ class MainActivity : ComponentActivity() {
         super.onPause()
     }
 
+    // Before Android 12 a watched picture goes to the corner when the person leaves.
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && XenonService.watching != null) enterPictureInPictureMode(PictureInPictureParams.Builder().build())
+    }
+
+    // Closing the small picture ends the watch; opening it to full size keeps it.
+    override fun onPictureInPictureModeChanged(corner: Boolean, config: Configuration) {
+        super.onPictureInPictureModeChanged(corner, config)
+        inCorner = corner
+        if (corner) actionBar?.hide() else actionBar?.show()
+        val remote = XenonService.controlling ?: XenonService.watching
+        if (!corner && remote != null && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) closeRemote(remote, ::call)
+    }
+
     /** capture asks the person whether Android may let this phone's screen be watched. */
     fun capture() {
         val asked = XenonService.askedBy != null
@@ -101,7 +123,7 @@ class MainActivity : ComponentActivity() {
         val link = XenonService.link
         val name = XenonService.name
         val remote = XenonService.controlling ?: XenonService.watching
-        Column(Modifier.safeDrawingPadding().padding(24.dp)) {
+        Column(if (inCorner) Modifier else Modifier.safeDrawingPadding().padding(24.dp)) {
             when {
                 error != null -> Text("Couldn't join: $error")
                 link != null -> Button(onClick = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }) {
@@ -116,13 +138,17 @@ class MainActivity : ComponentActivity() {
                     if (Presser.current == null) TurnOnPresser()
                 }
             }
-            XenonService.said?.let { Text(it) }
+            if (!inCorner) XenonService.said?.let { Text(it) }
         }
     }
 
     companion object {
         /** resumed is this screen while it is in front, where Android can ask. */
         var resumed: MainActivity? = null
+            private set
+
+        /** inCorner is true while a watched picture plays small over other apps. */
+        var inCorner by mutableStateOf(false)
             private set
     }
 }

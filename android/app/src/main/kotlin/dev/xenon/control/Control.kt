@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import dev.xenon.MainActivity
 import dev.xenon.XenonService
 import dev.xenon.screen.Picture
 import dev.xenon.screen.touches
@@ -56,15 +57,11 @@ fun PeerRow(peer: XenonService.Peer, call: Call) {
 @Composable
 fun RemoteScreen(device: String, call: Call, modifier: Modifier) {
     val controlling = XenonService.controlling != null
-    val close = {
-        call("release", JSONObject().put("target", device)) {}
-        call("unwatch", JSONObject().put("device", device)) {}
-        XenonService.controlling = null
-        XenonService.watching = null
-    }
+    val close = { closeRemote(device, call) }
     BackHandler(onBack = close)
     Column(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // In the corner, only the picture shows.
+        if (!MainActivity.inCorner) Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (controlling) "Controlling $device" else "Watching $device", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             Button(onClick = close) { Text(if (controlling) "Release" else "Stop watching") }
         }
@@ -76,8 +73,16 @@ fun RemoteScreen(device: String, call: Call, modifier: Modifier) {
                 Text("$device doesn't share its screen. This space stands for it, edge to edge.", textAlign = TextAlign.Center)
             }
         }
-        if (controlling) Typing(device)
+        if (controlling && !MainActivity.inCorner) Typing(device)
     }
+}
+
+/** closeRemote lets go of device and stops watching it. */
+fun closeRemote(device: String, call: Call) {
+    call("release", JSONObject().put("target", device)) {}
+    call("unwatch", JSONObject().put("device", device)) {}
+    XenonService.controlling = null
+    XenonService.watching = null
 }
 
 // Typing types on the device controlled: the field sends what changes in it,

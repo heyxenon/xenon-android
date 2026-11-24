@@ -1,16 +1,22 @@
 package dev.xenon.screen
 
+import android.app.Activity
+import android.app.PictureInPictureParams
 import android.graphics.SurfaceTexture
 import android.media.MediaCodec
 import android.media.MediaFormat
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.util.Rational
 import android.view.Surface
 import android.view.TextureView
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -135,6 +141,11 @@ fun Picture(device: String, controlling: Boolean, call: Call, modifier: Modifier
     var player by remember { mutableStateOf<Player?>(null) }
     val size = player?.size
     val fit = if (size != null) Modifier.aspectRatio(size.width.toFloat() / size.height) else Modifier.fillMaxSize()
+    val activity = LocalActivity.current
+    DisposableEffect(size) {
+        activity?.corner(size, true)
+        onDispose { activity?.corner(size, false) }
+    }
     Box(modifier, contentAlignment = Alignment.Center) {
         // A TextureView, as a SurfaceView on Android 14 kept its first size when
         // the box took the picture's shape, and showed it stretched.
@@ -164,6 +175,16 @@ fun Picture(device: String, controlling: Boolean, call: Call, modifier: Modifier
             }
         }, if (controlling) fit.touches() else fit)
     }
+}
+
+// corner sets how the picture goes small over other apps once the person
+// leaves this one: in its shape, and on its own from Android 12 while on.
+private fun Activity.corner(size: IntSize?, on: Boolean) {
+    val params = PictureInPictureParams.Builder()
+    // Android takes shapes from 1:2.39 to 2.39:1.
+    if (size != null) params.setAspectRatio(Rational(size.width, size.height.coerceIn(size.width * 100 / 239, size.width * 239 / 100)))
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) params.setAutoEnterEnabled(on)
+    setPictureInPictureParams(params.build())
 }
 
 // Moves go at most 10 a second: a buddy takes 80 ms to move an iPhone's

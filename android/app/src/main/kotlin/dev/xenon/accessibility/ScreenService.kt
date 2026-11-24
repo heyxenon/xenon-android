@@ -11,6 +11,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.window.layout.WindowMetricsCalculator
 import dev.xenon.access.Setting
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -74,6 +75,13 @@ class ScreenService : AccessibilityService() {
         return field
     }
 
+    // pixels turns a place given as 0 to 1000 across and down the whole display
+    // into pixels.
+    fun pixels(x: Int, y: Int): PointF {
+        val size = WindowMetricsCalculator.getOrCreate().computeMaximumWindowMetrics(this).bounds
+        return PointF(x * size.width() / SPAN.toFloat(), y * size.height() / SPAN.toFloat())
+    }
+
     // tap touches a place in screen pixels, holding it for millis; a hold
     // shorter than a tap is a tap.
     fun tap(at: PointF, millis: Long = TAP_MS) {
@@ -103,6 +111,7 @@ class ScreenService : AccessibilityService() {
     }
 
     companion object {
+        private const val SPAN = 1_000
         private const val TAP_MS = 50L
         private const val SETTLE_STEP_MS = 120L
         private const val SETTLE_LIMIT_MS = 1_500L

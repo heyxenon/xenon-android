@@ -14,6 +14,14 @@ android {
         versionName = "0.1"
     }
 
+    // llama.cpp's Snapdragon build also runs on the NPU, but needs a recent
+    // Snapdragon: its CPU code uses ARMv8.7 with i8mm.
+    flavorDimensions += "soc"
+    productFlavors {
+        create("generic") { dimension = "soc" }
+        create("snapdragon") { dimension = "soc" }
+    }
+
     buildFeatures { compose = true }
 
     // llama.cpp for local models is loaded by path from nativeLibraryDir.

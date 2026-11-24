@@ -85,12 +85,20 @@ class ScreenService : AccessibilityService() {
     // tap touches a place in screen pixels, holding it for millis; a hold
     // shorter than a tap is a tap.
     fun tap(at: PointF, millis: Long = TAP_MS) {
-        val held = maxOf(millis, TAP_MS)
+        swipe(at, at, maxOf(millis, TAP_MS))
+    }
+
+    // swipe moves one finger in a straight line, in screen pixels.
+    fun swipe(from: PointF, to: PointF, millis: Long = SWIPE_MS) {
+        val gesture = GestureDescription.Builder().addStroke(stroke(from, to, millis)).build()
+        perform(gesture, millis)
+    }
+
+    private fun stroke(from: PointF, to: PointF, millis: Long): StrokeDescription {
         val path = Path()
-        path.moveTo(at.x, at.y)
-        path.lineTo(at.x, at.y) // a stroke needs a line, even one that stays put
-        val gesture = GestureDescription.Builder().addStroke(StrokeDescription(path, 0, held)).build()
-        perform(gesture, held)
+        path.moveTo(from.x, from.y)
+        path.lineTo(to.x, to.y)
+        return StrokeDescription(path, 0, millis)
     }
 
     // perform dispatches a gesture and waits for its fingers to lift.
@@ -113,6 +121,7 @@ class ScreenService : AccessibilityService() {
     companion object {
         private const val SPAN = 1_000
         private const val TAP_MS = 50L
+        private const val SWIPE_MS = 300L
         private const val SETTLE_STEP_MS = 120L
         private const val SETTLE_LIMIT_MS = 1_500L
         private const val GESTURE_WAIT_MS = 2_000L

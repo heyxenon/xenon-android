@@ -110,7 +110,7 @@ class ScreenService : AccessibilityService() {
             Thread.sleep(SETTLE_STEP_MS)
         }
         val screen = settled()
-        if (frontPackage() != packageName) error("“$name” didn't come to the front. Ask the person to click it, then try again.")
+        if (frontPackage() != packageName) error("“$name” didn't come to the front. Ask the person to tap it, then try again.")
         return screen
     }
 

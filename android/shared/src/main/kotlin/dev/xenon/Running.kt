@@ -29,7 +29,7 @@ class Running : Service() {
         val open = PendingIntent.getActivity(this, 0, app, PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Xenon is on")
+            .setContentTitle("xenon is on")
             .setContentIntent(open)
             .build()
     }

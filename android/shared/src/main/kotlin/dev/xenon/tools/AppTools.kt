@@ -37,7 +37,7 @@ abstract class AppTools(private val gate: Gate) {
     // allow answers {} once the access is granted, and otherwise fails as the
     // gate does, having asked the person.
     private fun allow(name: String): JSONObject {
-        val access = accesses[name] ?: error("Xenon can't give access to $name on this device.")
+        val access = accesses[name] ?: error("xenon can't give access to $name on this device.")
         gate.require(listOf(access))
         return JSONObject()
     }

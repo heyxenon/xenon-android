@@ -32,7 +32,7 @@ object Ringer {
     fun start(context: Context, from: String) {
         stop(context)
         play(context)
-        val title = if (from.isEmpty()) "Xenon is ringing" else "$from is ringing this phone"
+        val title = if (from.isEmpty()) "xenon is ringing" else "$from is ringing this phone"
         ringing.value = title
         notify(context, title)
     }

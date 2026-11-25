@@ -5,6 +5,14 @@
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
+    <!-- The home screen is often in front, and the screen tools name it. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
+
     <application android:name=".XenonApp" android:label="Xenon">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>

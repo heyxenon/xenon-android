@@ -67,7 +67,9 @@ class ScreenService : AccessibilityService() {
     }
 
     // settled reads the screen once two reads in a row match, so an action's
-    // result shows rather than the screen mid-change.
+    // result shows rather than the screen mid-change. An empty screen is most
+    // likely one window giving way to the next, so it isn't settled until the
+    // time is up.
     fun settled(): ScreenContent {
         val until = SystemClock.uptimeMillis() + SETTLE_LIMIT_MS
         var shown: ScreenContent
@@ -76,7 +78,8 @@ class ScreenService : AccessibilityService() {
             Thread.sleep(SETTLE_STEP_MS)
             shown = again
             again = read()
-        } while (again != shown && SystemClock.uptimeMillis() < until)
+            val steady = again == shown && again.elements.isNotEmpty()
+        } while (!steady && SystemClock.uptimeMillis() < until)
         return again
     }
 

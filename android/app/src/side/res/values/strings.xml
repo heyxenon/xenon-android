@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="presser">Lets the devices you control this phone from tap, type and swipe here. Xenon doesn\'t collect or share what\'s on your screen.</string>
+    <string name="presser">Lets your other devices tap, type and swipe on this phone, and see its screen when they watch it.</string>
 </resources>

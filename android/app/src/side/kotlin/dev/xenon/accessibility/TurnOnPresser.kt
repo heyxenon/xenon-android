@@ -35,7 +35,7 @@ fun TurnOnPresser() {
             title = { Text("Let your other devices press on this phone?") },
             text = {
                 val next = if (restricted) "Android blocks this for apps not from a store. In Xenon's App info, tap ⋮, then Allow restricted settings." else "On the next screen, turn on Xenon."
-                Text("Xenon taps, types and swipes on this phone when a device you control it from asks. It doesn't collect or share what's on your screen.\n\n$next")
+                Text("Xenon taps, types and swipes on this phone when one of your other devices asks, and shows that device this screen when it watches.\n\n$next")
             },
             confirmButton = {
                 TextButton(onClick = {

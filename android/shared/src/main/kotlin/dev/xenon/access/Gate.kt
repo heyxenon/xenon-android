@@ -49,7 +49,6 @@ class Gate(private val context: Context, private val screen: Class<out Activity>
         val notices = context.getSystemService(NotificationManager::class.java)
         notices.createNotificationChannel(NotificationChannel(CHANNEL, "Access", NotificationManager.IMPORTANCE_DEFAULT))
         val ask = Intent(context, screen)
-            .setAction(ASK)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val notice = Notification.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
@@ -61,7 +60,6 @@ class Gate(private val context: Context, private val screen: Class<out Activity>
     }
 
     companion object {
-        const val ASK = "dev.xenon.access.ASK"
         private const val CHANNEL = "access"
     }
 }

@@ -18,7 +18,6 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.remote.interactions.RemoteActivityHelper
 import dev.xenon.Running
 import dev.xenon.access.Asker
-import dev.xenon.access.Gate
 
 class MainActivity : ComponentActivity() {
     private val gate get() = (application as WatchApp).gate
@@ -29,18 +28,18 @@ class MainActivity : ComponentActivity() {
         startForegroundService(Intent(this, Running::class.java))
         val app = application as WatchApp
         setContent { MaterialTheme { AppScaffold { Screen(app) } } }
-        if (savedInstanceState == null && intent.action == Gate.ASK) asker.ask(gate.missing)
-    }
-
-    // onNewIntent takes a tapped notice while xenon is already open.
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        if (intent.action == Gate.ASK) asker.ask(gate.missing)
     }
 
     override fun onStart() {
         super.onStart()
         gate.asker = asker
+        // Ask for what a tool lacked while xenon was in the background, such as
+        // after the person taps the gate's notice. The watch has no Continue
+        // button, so the gate is done once the person is asked.
+        if (gate.missing.isNotEmpty()) {
+            asker.ask(gate.missing)
+            gate.continued()
+        }
     }
 
     override fun onStop() {

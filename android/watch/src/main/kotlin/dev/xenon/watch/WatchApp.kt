@@ -38,7 +38,9 @@ class WatchApp : Application(), Host {
     // runs on the Go thread that asked.
     override fun event(topic: String, body: String) {
         if (topic == "tool") {
-            xenon.call("result", tools.answer(body))
+            val answer = tools.answer(body)
+            // After a rejoin no call waits for this answer, and Xenon says so.
+            runCatching { xenon.call("result", answer) }
             return
         }
         main.post { show(topic, body) }

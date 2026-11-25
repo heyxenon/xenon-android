@@ -20,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.xenon.access.Asker
-import dev.xenon.access.Gate
 
 class MainActivity : ComponentActivity() {
     private val gate get() = (application as XenonApp).gate
@@ -32,18 +31,14 @@ class MainActivity : ComponentActivity() {
         startForegroundService(Intent(this, Running::class.java))
         val app = application as XenonApp
         setContent { MaterialTheme { Screen(app) } }
-        if (savedInstanceState == null && intent.action == Gate.ASK) asker.ask(gate.missing)
-    }
-
-    // onNewIntent takes a tapped notice while xenon is already open.
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        if (intent.action == Gate.ASK) asker.ask(gate.missing)
     }
 
     override fun onStart() {
         super.onStart()
         gate.asker = asker
+        // Ask for what a tool lacked while xenon was in the background, such as
+        // after the person taps the gate's notice.
+        if (gate.missing.isNotEmpty()) asker.ask(gate.missing)
     }
 
     override fun onStop() {

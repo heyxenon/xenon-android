@@ -10,8 +10,8 @@ import org.json.JSONObject
 // ScreenContent is the app in front and its elements, named e1, e2, … until
 // the next read.
 data class ScreenContent(val inFront: String, val elements: Map<String, Element>) {
-    // Element is one thing on the screen. Its node performs its own actions,
-    // and its centre, in screen pixels, takes gestures.
+    // Element is one thing on the screen. Its node performs its own actions;
+    // centre is where it was when read, in screen pixels.
     data class Element(
         val node: AccessibilityNodeInfo,
         val kind: String,
@@ -35,10 +35,10 @@ data class ScreenContent(val inFront: String, val elements: Map<String, Element>
     // one that contains it.
     fun find(target: String): Element {
         elements[target]?.let { return it }
-        if (target.matches(REF)) error("No element $target on the latest screen. Read the screen again.")
+        if (isRef(target)) error("There is no $target on the latest screen. Read the screen again.")
         return elements.values.firstOrNull { it.label.equals(target, ignoreCase = true) }
             ?: elements.values.firstOrNull { it.label.contains(target, ignoreCase = true) }
-            ?: error("Nothing called $target on the screen.")
+            ?: error("Nothing called “$target” is on the screen.")
     }
 
     fun json(): JSONObject {
@@ -49,6 +49,8 @@ data class ScreenContent(val inFront: String, val elements: Map<String, Element>
     companion object {
         private const val LONGEST_LABEL = 120
         private val REF = Regex("e\\d+")
+
+        fun isRef(text: String) = text.matches(REF)
 
         fun read(root: AccessibilityNodeInfo, inFront: String): ScreenContent {
             val found = mutableListOf<Element>()

@@ -122,6 +122,7 @@ class ScreenService : AccessibilityService() {
 
     // focusedField is the text field that has focus, for typing into it.
     fun focusedField(): AccessibilityNodeInfo {
+        failIfPermissionPrompt()
         val field = findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
         if (field == null || !field.isEditable) error("No text field is focused. Tap one first.")
         return field
@@ -143,7 +144,7 @@ class ScreenService : AccessibilityService() {
     // swipe moves one finger in a straight line, in screen pixels.
     fun swipe(from: PointF, to: PointF, millis: Long = SWIPE_MS) {
         val gesture = GestureDescription.Builder().addStroke(stroke(from, to, millis)).build()
-        perform(gesture, millis)
+        perform(gesture, millis, listOf(from, to))
     }
 
     // pinch moves two fingers across a place, from close together to a quarter
@@ -153,11 +154,13 @@ class ScreenService : AccessibilityService() {
         val far = minOf(minOf(size.width(), size.height()) / 4f, at.x, size.width() - 1 - at.x)
         val start = if (out) PINCH_NEAR else far
         val end = if (out) far else PINCH_NEAR
+        val left = PointF(at.x - start, at.y) to PointF(at.x - end, at.y)
+        val right = PointF(at.x + start, at.y) to PointF(at.x + end, at.y)
         val gesture = GestureDescription.Builder()
-            .addStroke(stroke(PointF(at.x - start, at.y), PointF(at.x - end, at.y), millis))
-            .addStroke(stroke(PointF(at.x + start, at.y), PointF(at.x + end, at.y), millis))
+            .addStroke(stroke(left.first, left.second, millis))
+            .addStroke(stroke(right.first, right.second, millis))
             .build()
-        perform(gesture, millis)
+        perform(gesture, millis, listOf(left.first, left.second, right.first, right.second))
     }
 
     // displaySize is the whole display in pixels, the space gestures are drawn in.
@@ -170,8 +173,44 @@ class ScreenService : AccessibilityService() {
         return StrokeDescription(path, 0, millis)
     }
 
-    // perform dispatches a gesture and waits for its fingers to lift.
-    private fun perform(gesture: GestureDescription, millis: Long) {
+    // failIfPermissionPrompt fails where acting could give xenon more access
+    // than the person gave it: Android's permission dialogs, and in Settings
+    // whatever names xenon. Reading any of them is fine. element and places
+    // are what the action touches.
+    fun failIfPermissionPrompt(element: ScreenContent.Element? = null, places: List<PointF> = emptyList()) {
+        val root = frontRoot() ?: error("No window is in front that xenon can read.")
+        val prompt = when (root.packageName?.toString()) {
+            in PERMISSION_PROMPTS -> true
+            in SETTINGS_APPS -> namesXenon(root, element, places)
+            else -> false
+        }
+        if (prompt) error("That's a permission prompt; the person has to answer it themselves.")
+    }
+
+    // namesXenon is whether a Settings window names xenon, in any case, where
+    // it matters: in its title, in plain text such as a page's heading or a
+    // dialog's question, or in what the action touches. A row of a list has
+    // actions, so xenon's row there stops only taps on that row.
+    private fun namesXenon(root: AccessibilityNodeInfo, element: ScreenContent.Element?, places: List<PointF>): Boolean {
+        val xenon = appName(packageName)
+        if (root.window?.title?.toString()?.contains(xenon, ignoreCase = true) == true) return true
+        val elements = ScreenContent.read(root, "").elements.values
+        // Elements come parents first, so the last that holds a place is innermost.
+        val touched = listOfNotNull(element) + places.mapNotNull { place -> elements.lastOrNull { it.holds(place) } }
+        return elements.any { it.actions.isEmpty() && it.label.contains(xenon, ignoreCase = true) } ||
+            touched.any { it.label.contains(xenon, ignoreCase = true) }
+    }
+
+    private fun ScreenContent.Element.holds(place: PointF): Boolean {
+        val bounds = Rect()
+        node.getBoundsInScreen(bounds)
+        return bounds.contains(place.x.toInt(), place.y.toInt())
+    }
+
+    // perform dispatches a gesture and waits for its fingers to lift. touching
+    // are the places its fingers start and end.
+    private fun perform(gesture: GestureDescription, millis: Long, touching: List<PointF>) {
+        failIfPermissionPrompt(places = touching)
         val done = CompletableFuture<Boolean>()
         val callback = object : GestureResultCallback() {
             override fun onCompleted(description: GestureDescription) {
@@ -197,6 +236,20 @@ class ScreenService : AccessibilityService() {
         private const val WAIT_LIMIT_MS = 15_000L
         private const val APP_START_LIMIT_MS = 5_000L
         private const val GESTURE_WAIT_MS = 2_000L
+
+        // The apps that ask the person for permissions: the permission
+        // controller, the package installer before Android 10, and Xiaomi's own.
+        private val PERMISSION_PROMPTS = setOf(
+            "com.google.android.permissioncontroller",
+            "com.android.permissioncontroller",
+            "com.google.android.packageinstaller",
+            "com.android.packageinstaller",
+            "com.lbe.security.miui",
+        )
+
+        // The apps whose pages switch xenon's access on and off: Settings, and
+        // Xiaomi's App info.
+        private val SETTINGS_APPS = setOf("com.android.settings", "com.miui.securitycenter")
 
         @Volatile private var service: ScreenService? = null
 

@@ -23,6 +23,7 @@ class Tap : Tool {
         // not. An element that has gone, from the screen or with its window,
         // fails rather than touching where it was.
         fun press(screen: ScreenService, target: String, element: ScreenContent.Element) {
+            screen.failIfPermissionPrompt(element = element)
             val node = element.node
             val inFrontWindow = node.windowId == screen.rootInActiveWindow?.windowId
             if (!inFrontWindow || !node.refresh() || !node.isVisibleToUser) error("$target is gone. Read the screen again.")

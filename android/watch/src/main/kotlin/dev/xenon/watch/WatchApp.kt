@@ -21,7 +21,9 @@ import org.json.JSONArray
 class WatchApp : Application(), Host {
     private val main = Handler(Looper.getMainLooper())
     val gate = Gate(this, MainActivity::class.java)
-    private val tools = Tools(this, gate)
+    // Some tools read the app's context as they're made, which it has only
+    // once the app starts.
+    private val tools by lazy { Tools(this, gate) }
     @Volatile private lateinit var xenon: Xenon
 
     var network by mutableStateOf(Network())

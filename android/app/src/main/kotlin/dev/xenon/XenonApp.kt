@@ -17,7 +17,9 @@ import dev.xenon.tools.Tools
 class XenonApp : Application(), Host {
     private val main = Handler(Looper.getMainLooper())
     val gate = Gate(this, MainActivity::class.java)
-    private val tools = Tools(this, gate)
+    // Some tools read the app's context as they're made, which it has only
+    // once the app starts.
+    private val tools by lazy { Tools(this, gate) }
     private val keys by lazy { Keys(this) }
     @Volatile private lateinit var xenon: Xenon
 

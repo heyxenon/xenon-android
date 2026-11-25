@@ -36,6 +36,8 @@ class Gate(private val context: Context, private val screen: Class<out Activity>
             val asker = asker
             if (asker != null) asker.ask(lacking) else notice(lacking)
         }
+        val inFront = lacking.filterIsInstance<InFront>().firstOrNull()
+        if (inFront != null) error(inFront.askToOpen)
         error("Xenon needs ${lacking.what}. Ask the person to allow it, then tap Continue.")
     }
 

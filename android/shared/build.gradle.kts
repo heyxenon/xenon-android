@@ -18,4 +18,5 @@ dependencies {
     implementation("androidx.compose.runtime:runtime")
     implementation("androidx.activity:activity:1.13.0")
     implementation("androidx.core:core:1.18.0")
+    implementation("androidx.lifecycle:lifecycle-process:2.9.4")
 }

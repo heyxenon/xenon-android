@@ -11,6 +11,7 @@ import dev.xenon.tools.calendar.ListReminders
 import dev.xenon.tools.clock.SetAlarm
 import dev.xenon.tools.clock.SetTimer
 import dev.xenon.tools.device.DeviceState
+import dev.xenon.tools.files.filesAccess
 import dev.xenon.tools.notices.ActOnNotice
 import dev.xenon.tools.notices.ReadNotices
 import dev.xenon.tools.ring.Ring
@@ -55,4 +56,6 @@ class Tools(context: Context, gate: Gate) : AppTools(gate) {
         TapAt(),
         Type(),
     )
+
+    override val accesses = mapOf("files" to filesAccess(context))
 }

@@ -19,6 +19,8 @@ abstract class DeviceActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         gate.asker = asker
+        // The gate's notice only leads the person back here.
+        gate.clearNotice()
         // Ask for what a tool lacked while xenon was in the background, such as
         // after the person taps the gate's notice.
         if (gate.missing.isNotEmpty()) asker.ask(gate.missing)

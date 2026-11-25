@@ -16,7 +16,7 @@ import org.json.JSONObject
 
 class ReadNotices(private val context: Context) : Tool {
     override val name = "read_notices"
-    override val needs = listOf(NoticeListener.access)
+    override val needs = listOf(NoticeListener.access(context))
 
     private val kinds = mapOf(
         Notification.CATEGORY_MESSAGE to "message",

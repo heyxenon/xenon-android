@@ -11,7 +11,7 @@ import org.json.JSONObject
 // ListReminders lists the calendar events that alert, as add_reminder adds them.
 class ListReminders(private val context: Context) : Tool {
     override val name = "list_reminders"
-    override val needs = listOf(ReadCalendar)
+    override val needs = CalendarAccess
 
     override fun run(args: JSONObject): JSONObject {
         val limit = args.optInt("limit", 10)

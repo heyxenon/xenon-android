@@ -9,7 +9,7 @@ import org.json.JSONObject
 
 class ListEvents(private val context: Context) : Tool {
     override val name = "list_events"
-    override val needs = listOf(ReadCalendar)
+    override val needs = CalendarAccess
 
     override fun run(args: JSONObject): JSONObject {
         val now = System.currentTimeMillis()

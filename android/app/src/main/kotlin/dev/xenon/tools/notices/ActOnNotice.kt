@@ -11,7 +11,7 @@ import org.json.JSONObject
 
 class ActOnNotice(private val context: Context) : Tool {
     override val name = "act_on_notice"
-    override val needs = listOf(NoticeListener.access)
+    override val needs = listOf(NoticeListener.access(context))
 
     override fun run(args: JSONObject): JSONObject {
         val listener = checkNotNull(NoticeListener.connected)

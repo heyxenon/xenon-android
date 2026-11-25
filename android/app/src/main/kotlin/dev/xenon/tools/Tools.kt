@@ -41,7 +41,7 @@ class Tools(context: Context, gate: Gate) : AppTools(gate) {
         ListApps(context),
         ListEvents(context),
         ListReminders(context),
-        OpenApp(context, startsScreens),
+        OpenApp(context),
         Pinch(),
         PressKey(),
         ReadNotices(context),

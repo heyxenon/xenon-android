@@ -5,6 +5,7 @@ import android.accessibilityservice.GestureDescription
 import android.accessibilityservice.GestureDescription.StrokeDescription
 import android.app.KeyguardManager
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Path
 import android.graphics.PointF
 import android.graphics.Rect
@@ -44,9 +45,25 @@ class ScreenService : AccessibilityService() {
     // read reads the app in front, which becomes the latest screen.
     fun read(): ScreenContent {
         val root = rootInActiveWindow ?: error("The screen can't be read right now. Try again.")
-        val content = ScreenContent.read(root)
+        val content = ScreenContent.read(root, inFront(root))
         latest = content
         return content
+    }
+
+    // inFront names the app in front as the other platforms do: “Window title”
+    // — App, or only the app's name when its window has no title of its own.
+    private fun inFront(root: AccessibilityNodeInfo): String {
+        val name = appName(root.packageName?.toString().orEmpty())
+        val title = root.window?.title?.toString().orEmpty()
+        if (title.isEmpty() || title == name) return name
+        return "“$title” — $name"
+    }
+
+    // appName is the app's name, or its package for one hidden from xenon.
+    private fun appName(app: String): String = try {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(app, 0)).toString()
+    } catch (_: PackageManager.NameNotFoundException) {
+        app
     }
 
     // settled reads the screen once two reads in a row match, so an action's
@@ -67,9 +84,19 @@ class ScreenService : AccessibilityService() {
     fun waitFor(text: String) {
         val until = SystemClock.uptimeMillis() + WAIT_LIMIT_MS
         while (read().elements.values.none { it.label.contains(text, ignoreCase = true) }) {
-            if (SystemClock.uptimeMillis() > until) error("“$text” didn't appear.")
+            if (SystemClock.uptimeMillis() > until) error("“$text” didn't appear within 15 seconds.")
             Thread.sleep(SETTLE_STEP_MS)
         }
+    }
+
+    // shown waits up to 15 seconds for the app to come to the front, then
+    // reads the screen once it settles.
+    fun shown(app: String): ScreenContent {
+        val until = SystemClock.uptimeMillis() + WAIT_LIMIT_MS
+        while (rootInActiveWindow?.packageName?.toString() != app && SystemClock.uptimeMillis() < until) {
+            Thread.sleep(SETTLE_STEP_MS)
+        }
+        return settled()
     }
 
     // element finds a ref or label on the latest screen.
@@ -152,7 +179,7 @@ class ScreenService : AccessibilityService() {
         private const val PINCH_NEAR = 24f
         private const val SETTLE_STEP_MS = 120L
         private const val SETTLE_LIMIT_MS = 1_500L
-        private const val WAIT_LIMIT_MS = 10_000L
+        private const val WAIT_LIMIT_MS = 15_000L
         private const val GESTURE_WAIT_MS = 2_000L
 
         @Volatile private var service: ScreenService? = null

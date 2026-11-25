@@ -9,7 +9,7 @@ import org.json.JSONObject
 
 // ScreenContent is the app in front and its elements, named e1, e2, … until
 // the next read.
-data class ScreenContent(val app: String, val elements: Map<String, Element>) {
+data class ScreenContent(val inFront: String, val elements: Map<String, Element>) {
     // Element is one thing on the screen. Its node performs its own actions,
     // and its centre, in screen pixels, takes gestures.
     data class Element(
@@ -19,7 +19,7 @@ data class ScreenContent(val app: String, val elements: Map<String, Element>) {
         val actions: List<String>,
         val centre: PointF,
     ) {
-        // line describes the element to the model, as e3 Button “Send” tap.
+        // line describes the element to the model, as e3 Button “Send” invoke.
         fun line(ref: String): String {
             val parts = buildList {
                 add(ref)
@@ -43,18 +43,18 @@ data class ScreenContent(val app: String, val elements: Map<String, Element>) {
 
     fun json(): JSONObject {
         val lines = elements.map { (ref, element) -> element.line(ref) }
-        return JSONObject().put("app", app).put("elements", JSONArray(lines))
+        return JSONObject().put("in_front", inFront).put("elements", JSONArray(lines))
     }
 
     companion object {
         private const val LONGEST_LABEL = 120
         private val REF = Regex("e\\d+")
 
-        fun read(root: AccessibilityNodeInfo): ScreenContent {
+        fun read(root: AccessibilityNodeInfo, inFront: String): ScreenContent {
             val found = mutableListOf<Element>()
             collect(root, insideTappable = false, found)
             val named = found.withIndex().associate { (i, element) -> "e${i + 1}" to element }
-            return ScreenContent(root.packageName?.toString().orEmpty(), named)
+            return ScreenContent(inFront, named)
         }
 
         // collect lists the shown nodes a person can act on or read. Text inside
@@ -62,7 +62,7 @@ data class ScreenContent(val app: String, val elements: Map<String, Element>) {
         private fun collect(node: AccessibilityNodeInfo, insideTappable: Boolean, into: MutableList<Element>) {
             val tappable = node.isClickable || node.isLongClickable
             val actions = buildList {
-                if (tappable) add("tap")
+                if (tappable) add("invoke")
                 if (node.isEditable) add("edit")
                 if (node.isScrollable) add("scroll")
             }

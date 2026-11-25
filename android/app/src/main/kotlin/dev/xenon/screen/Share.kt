@@ -140,6 +140,7 @@ class Share(private val context: Context, private val projection: MediaProjectio
 private class Encoder(private val display: VirtualDisplay?, width: Int, height: Int, private val xenon: Xenon) {
     private val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
     private val input: Surface
+    private val sending: Thread
     @Volatile private var on = true
 
     init {
@@ -147,7 +148,7 @@ private class Encoder(private val display: VirtualDisplay?, width: Int, height: 
         input = codec.createInputSurface()
         codec.start()
         display?.surface = input
-        thread {
+        sending = thread {
             try {
                 send()
             } catch (e: IllegalStateException) {
@@ -174,9 +175,12 @@ private class Encoder(private val display: VirtualDisplay?, width: Int, height: 
         input.unlockCanvasAndPost(canvas)
     }
 
+    // stop returns once the last frame went to Go, so the next encoder's
+    // frames never cross this one's.
     fun stop() {
         display?.surface = null
         on = false
+        sending.join()
     }
 
     // send hands Go each frame. The encoder gives SPS and PPS once, first, and

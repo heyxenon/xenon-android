@@ -11,6 +11,8 @@ class Pinch : Tool {
         val screen = ScreenService.ready()
         val at = screen.pixels(args.getInt("x"), args.getInt("y"))
         val out = args.getString("direction") == "out"
+        // points are where the gesture touches: a swipe's ends, a pinch's centre.
+        screen.failIfTapsRow("pinch", listOf(at))
         if (args.has("seconds")) {
             screen.pinch(at, out, (args.getDouble("seconds") * 1000).toLong())
         } else {

@@ -6,9 +6,7 @@ import org.json.JSONObject
 
 class AddEvent(private val context: Context) : Tool {
     override val name = "add_event"
-
-    // Finding a calendar to write to reads the calendar list.
-    override val needs = listOf(ReadCalendar, WriteCalendar)
+    override val needs = CalendarAccess
 
     override fun run(args: JSONObject): JSONObject {
         val title = args.getString("title")

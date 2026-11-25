@@ -32,7 +32,10 @@ class Asker(private val activity: ComponentActivity) {
         if (permissions.isNotEmpty()) {
             request.launch(permissions.toTypedArray())
         } else {
-            stillMissing.filterIsInstance<Setting>().firstOrNull()?.let { activity.startActivity(it.screen) }
+            // Started as a new task, the setting's screen shows in front of any
+            // Settings pages the person left open.
+            val setting = stillMissing.filterIsInstance<Setting>().firstOrNull() ?: return
+            activity.startActivity(Intent(setting.screen).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
 

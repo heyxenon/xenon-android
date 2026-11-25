@@ -11,9 +11,7 @@ import org.json.JSONObject
 // AddReminder adds a reminder as a calendar event that alerts when it starts.
 class AddReminder(private val context: Context) : Tool {
     override val name = "add_reminder"
-
-    // Finding a calendar to write to reads the calendar list.
-    override val needs = listOf(ReadCalendar, WriteCalendar)
+    override val needs = CalendarAccess
 
     override fun run(args: JSONObject): JSONObject {
         val title = args.getString("title")

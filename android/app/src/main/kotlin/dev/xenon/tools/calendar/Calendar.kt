@@ -15,9 +15,12 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 
-// The calendar tools read and write the person's calendar.
-val ReadCalendar = Permission(Manifest.permission.READ_CALENDAR, "your calendar")
-val WriteCalendar = Permission(Manifest.permission.WRITE_CALENDAR, "your calendar")
+// CalendarAccess is what every calendar tool needs. Reading and writing go
+// together, so the person is asked once, not again when xenon first adds an event.
+val CalendarAccess = listOf(
+    Permission(Manifest.permission.READ_CALENDAR, "your calendar"),
+    Permission(Manifest.permission.WRITE_CALENDAR, "your calendar"),
+)
 
 // The calendar tools take and give local times as 2026-11-02 15:30.
 val localTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")

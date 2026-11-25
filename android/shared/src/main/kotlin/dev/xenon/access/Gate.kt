@@ -47,6 +47,10 @@ class Gate(private val context: Context, private val screen: Class<out Activity>
 
     fun continued() {
         missing = emptyList()
+        clearNotice()
+    }
+
+    fun clearNotice() {
         context.getSystemService(NotificationManager::class.java).cancel(Notices.ACCESS)
     }
 

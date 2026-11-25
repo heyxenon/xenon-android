@@ -209,7 +209,11 @@ class Radio(private val context: Context) {
     private fun paired(name: String) = adapter.bondedDevices.firstOrNull { named(it, name) }
 
     // named is true when the device's name has all of name's words, e.g. "S26" in "Galaxy S26 Ultra".
-    private fun named(device: BluetoothDevice, name: String) = words(device.name.orEmpty()).containsAll(words(name))
+    // A blank name matches nothing, not the first bonded device.
+    private fun named(device: BluetoothDevice, name: String): Boolean {
+        val wanted = words(name)
+        return wanted.isNotEmpty() && words(device.name.orEmpty()).containsAll(wanted)
+    }
 
     private fun words(name: String) = name.lowercase().split(Regex("[^\\p{L}\\p{Nd}]+")).filter(String::isNotEmpty)
 

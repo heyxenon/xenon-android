@@ -116,8 +116,7 @@ class ScreenService : AccessibilityService() {
 
     // element finds a ref or label on the latest screen.
     fun element(target: String): ScreenContent.Element {
-        val screen = latest ?: error("Read the screen first.")
-        return screen.find(target)
+        return (latest ?: ScreenContent("", emptyMap())).find(target)
     }
 
     // focusedField is the text field that has focus, for typing into it.

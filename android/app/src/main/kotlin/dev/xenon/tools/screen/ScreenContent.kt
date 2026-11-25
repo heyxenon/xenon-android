@@ -10,9 +10,10 @@ import org.json.JSONObject
 // ScreenContent is the app in front and its elements, named e1, e2, … until
 // the next read.
 data class ScreenContent(val inFront: String, val elements: Map<String, Element>) {
-    // Element is one thing on the screen. Its node performs its own actions;
-    // centre is where it was when read, in screen pixels.
+    // Element is one thing on the screen, named by its ref. Its node performs
+    // its own actions; centre is where it was when read, in screen pixels.
     data class Element(
+        val ref: String,
         val node: AccessibilityNodeInfo,
         val kind: String,
         val label: String,
@@ -20,7 +21,7 @@ data class ScreenContent(val inFront: String, val elements: Map<String, Element>
         val centre: PointF,
     ) {
         // line describes the element to the model, as e3 Button “Send” invoke.
-        fun line(ref: String): String {
+        fun line(): String {
             val parts = buildList {
                 add(ref)
                 add(kind)
@@ -42,7 +43,7 @@ data class ScreenContent(val inFront: String, val elements: Map<String, Element>
     }
 
     fun json(): JSONObject {
-        val lines = elements.map { (ref, element) -> element.line(ref) }
+        val lines = elements.values.map { it.line() }
         return JSONObject().put("in_front", inFront).put("elements", JSONArray(lines))
     }
 
@@ -55,8 +56,7 @@ data class ScreenContent(val inFront: String, val elements: Map<String, Element>
         fun read(root: AccessibilityNodeInfo, inFront: String): ScreenContent {
             val found = mutableListOf<Element>()
             collect(root, insideTappable = false, found)
-            val named = found.withIndex().associate { (i, element) -> "e${i + 1}" to element }
-            return ScreenContent(inFront, named)
+            return ScreenContent(inFront, found.associateBy { it.ref })
         }
 
         // collect lists the shown nodes a person can act on or read. Text inside
@@ -75,7 +75,8 @@ data class ScreenContent(val inFront: String, val elements: Map<String, Element>
                 val kind = node.className?.toString()?.substringAfterLast('.').orEmpty()
                 val bounds = Rect()
                 node.getBoundsInScreen(bounds)
-                into += Element(node, kind, text.take(LONGEST_LABEL), actions, PointF(bounds.exactCenterX(), bounds.exactCenterY()))
+                val ref = "e${into.size + 1}"
+                into += Element(ref, node, kind, text.take(LONGEST_LABEL), actions, PointF(bounds.exactCenterX(), bounds.exactCenterY()))
             }
             for (i in 0 until node.childCount) {
                 val child = node.getChild(i) ?: continue

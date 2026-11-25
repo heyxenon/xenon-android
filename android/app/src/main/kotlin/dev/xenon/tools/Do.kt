@@ -53,7 +53,7 @@ class Do(private val tools: Tools) : Tool {
             return
         }
         if (kind == "tap") {
-            Tap.press(screen, value, tapping ?: screen.element(value))
+            Tap.press(screen, tapping ?: screen.element(value))
             screen.settled()
             return
         }

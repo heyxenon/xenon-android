@@ -1,10 +1,12 @@
 package dev.xenon.tools.calendar
 
+import android.Manifest
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.provider.CalendarContract.Calendars
 import android.provider.CalendarContract.Events
+import dev.xenon.access.Permission
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -12,6 +14,10 @@ import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+
+// The calendar tools read and write the person's calendar.
+val ReadCalendar = Permission(Manifest.permission.READ_CALENDAR, "your calendar")
+val WriteCalendar = Permission(Manifest.permission.WRITE_CALENDAR, "your calendar")
 
 // The calendar tools take and give local times as 2026-11-02 15:30.
 val localTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")

@@ -1,8 +1,6 @@
 package dev.xenon.tools.calendar
 
-import android.Manifest
 import android.content.Context
-import dev.xenon.access.Permission
 import dev.xenon.tools.Tool
 import org.json.JSONObject
 
@@ -10,10 +8,7 @@ class AddEvent(private val context: Context) : Tool {
     override val name = "add_event"
 
     // Finding a calendar to write to reads the calendar list.
-    override val needs = listOf(
-        Permission(Manifest.permission.READ_CALENDAR, "your calendar"),
-        Permission(Manifest.permission.WRITE_CALENDAR, "your calendar"),
-    )
+    override val needs = listOf(ReadCalendar, WriteCalendar)
 
     override fun run(args: JSONObject): JSONObject {
         val title = args.getString("title")

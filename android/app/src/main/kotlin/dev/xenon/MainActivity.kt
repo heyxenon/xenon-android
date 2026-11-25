@@ -3,7 +3,6 @@ package dev.xenon
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,31 +18,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.xenon.access.Asker
 
-class MainActivity : ComponentActivity() {
-    private val gate get() = (application as XenonApp).gate
-
-    private val asker = Asker(this)
-
+class MainActivity : DeviceActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        startForegroundService(Intent(this, Running::class.java))
         val app = application as XenonApp
         setContent { MaterialTheme { Screen(app) } }
-    }
-
-    override fun onStart() {
-        super.onStart()
-        gate.asker = asker
-        // Ask for what a tool lacked while xenon was in the background, such as
-        // after the person taps the gate's notice.
-        if (gate.missing.isNotEmpty()) asker.ask(gate.missing)
-    }
-
-    override fun onStop() {
-        gate.asker = null
-        super.onStop()
     }
 
     @Composable

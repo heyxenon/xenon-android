@@ -71,6 +71,6 @@ private fun interfaces(): String = JSONArray(
             .put("loopback", nic.isLoopback)
             .put("pointToPoint", nic.isPointToPoint)
             .put("multicast", nic.supportsMulticast())
-            .put("addrs", JSONArray(nic.interfaceAddresses.map { "${it.address.hostAddress.substringBefore('%')}/${it.networkPrefixLength}" }))
+            .put("addrs", JSONArray(nic.interfaceAddresses.map { "${it.address.hostAddress.orEmpty().substringBefore('%')}/${it.networkPrefixLength}" }))
     },
 ).toString()

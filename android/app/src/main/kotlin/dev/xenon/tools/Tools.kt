@@ -19,6 +19,7 @@ import dev.xenon.tools.screen.Drag
 import dev.xenon.tools.screen.Pinch
 import dev.xenon.tools.screen.PressKey
 import dev.xenon.tools.screen.Screen
+import dev.xenon.tools.screen.ScreenAccess
 import dev.xenon.tools.screen.Swipe
 import dev.xenon.tools.screen.Tap
 import dev.xenon.tools.screen.TapAt
@@ -26,6 +27,10 @@ import dev.xenon.tools.screen.Type
 
 // Tools are the tools this app offers, one per line in alphabetical order.
 class Tools(context: Context, gate: Gate) : AppTools(gate) {
+    // A running accessibility service lets the app start other apps' screens
+    // from the background.
+    private val startsScreens = ScreenAccess
+
     override val all = listOf(
         ActOnNotice(context),
         AddEvent(context),
@@ -36,15 +41,15 @@ class Tools(context: Context, gate: Gate) : AppTools(gate) {
         ListApps(context),
         ListEvents(context),
         ListReminders(context),
-        OpenApp(context),
+        OpenApp(context, startsScreens),
         Pinch(),
         PressKey(),
         ReadNotices(context),
         Ring(context),
         RingStop(context),
         Screen(),
-        SetAlarm(context),
-        SetTimer(context),
+        SetAlarm(context, startsScreens),
+        SetTimer(context, startsScreens),
         Swipe(),
         Tap(),
         TapAt(),

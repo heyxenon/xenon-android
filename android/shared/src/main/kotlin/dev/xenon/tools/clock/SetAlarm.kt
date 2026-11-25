@@ -3,11 +3,14 @@ package dev.xenon.tools.clock
 import android.content.Context
 import android.content.Intent
 import android.provider.AlarmClock
+import dev.xenon.access.Access
 import dev.xenon.tools.Tool
 import org.json.JSONObject
 
-class SetAlarm(private val context: Context) : Tool {
+// startsScreens is what lets xenon open the clock from the background.
+class SetAlarm(private val context: Context, startsScreens: Access) : Tool {
     override val name = "set_alarm"
+    override val needs = listOf(startsScreens)
 
     override fun run(args: JSONObject): JSONObject {
         val hour = args.getInt("hour")

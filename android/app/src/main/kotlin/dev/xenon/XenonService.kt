@@ -116,7 +116,6 @@ class XenonService : Service(), Host {
                 "up" -> {
                     link = null
                     name = JSONObject(body).getString("Name")
-                    readOwnState()
                 }
                 "peers" -> {
                     val list = JSONArray(body)
@@ -148,11 +147,6 @@ class XenonService : Service(), Host {
                 "step", "done" -> chat?.onEvent(topic, body)
             }
         }
-    }
-
-    /** readOwnState has the screen show this phone's state as the others see it now. */
-    fun readOwnState() {
-        own = State(JSONObject(xenon.call("state", "{}")))
     }
 
     /**
@@ -236,7 +230,6 @@ class XenonService : Service(), Host {
         thread {
             try {
                 xenon.call("share", JSONObject().put("on", on).toString())
-                main.post { readOwnState() }
             } catch (e: Exception) {
                 main.post {
                     said = e.message

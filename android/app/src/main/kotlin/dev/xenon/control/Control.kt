@@ -161,7 +161,7 @@ private fun PairDialog(device: String, call: Call, close: () -> Unit) {
         confirmButton = {
             TextButton(onClick = {
                 close()
-                call("pair", JSONObject().put("device", device).put("bluetooth", bluetooth)) { XenonService.running?.readOwnState() }
+                call("pair", JSONObject().put("device", device).put("bluetooth", bluetooth)) {}
             }, enabled = bluetooth.isNotBlank()) { Text("Pair") }
         },
         dismissButton = { TextButton(onClick = close) { Text("Cancel") } },

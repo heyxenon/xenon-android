@@ -44,11 +44,17 @@ class ScreenService : AccessibilityService() {
 
     // read reads the app in front, which becomes the latest screen.
     fun read(): ScreenContent {
-        val root = rootInActiveWindow ?: error("The screen can't be read right now. Try again.")
+        val root = frontRoot() ?: error("The screen can't be read right now. Try again.")
         val content = ScreenContent.read(root, inFront(root))
         latest = content
         return content
     }
+
+    // frontRoot is the root of the window in front. Android sometimes has no
+    // active window to give, as while windows change, though the window list
+    // still marks the one in front.
+    private fun frontRoot(): AccessibilityNodeInfo? =
+        rootInActiveWindow ?: windows.firstOrNull { it.isActive || it.isFocused }?.root
 
     // inFront names the app in front as the other platforms do: “Window title”
     // — App, or only the app's name when its window has no title of its own.
@@ -60,7 +66,7 @@ class ScreenService : AccessibilityService() {
     }
 
     // frontPackage is the package of the app in front, or "" while none can be read.
-    fun frontPackage(): String = rootInActiveWindow?.packageName?.toString().orEmpty()
+    fun frontPackage(): String = frontRoot()?.packageName?.toString().orEmpty()
 
     // appName is the app's name, or its package for one hidden from xenon.
     fun appName(app: String): String = try {
@@ -95,14 +101,17 @@ class ScreenService : AccessibilityService() {
         }
     }
 
-    // shown waits up to 15 seconds for the app to come to the front, then
-    // reads the screen once it settles.
-    fun shown(app: String): ScreenContent {
-        val until = SystemClock.uptimeMillis() + WAIT_LIMIT_MS
-        while (rootInActiveWindow?.packageName?.toString() != app && SystemClock.uptimeMillis() < until) {
+    // shown waits up to 5 seconds for the app to come to the front, then reads
+    // the screen once it settles. Something else that stays in front, such as
+    // the volume panel, fails it.
+    fun shown(packageName: String, name: String): ScreenContent {
+        val until = SystemClock.uptimeMillis() + APP_START_LIMIT_MS
+        while (frontPackage() != packageName && SystemClock.uptimeMillis() < until) {
             Thread.sleep(SETTLE_STEP_MS)
         }
-        return settled()
+        val screen = settled()
+        if (frontPackage() != packageName) error("“$name” didn't come to the front. Ask the person to click it, then try again.")
+        return screen
     }
 
     // element finds a ref or label on the latest screen.
@@ -186,6 +195,7 @@ class ScreenService : AccessibilityService() {
         private const val SETTLE_STEP_MS = 120L
         private const val SETTLE_LIMIT_MS = 1_500L
         private const val WAIT_LIMIT_MS = 15_000L
+        private const val APP_START_LIMIT_MS = 5_000L
         private const val GESTURE_WAIT_MS = 2_000L
 
         @Volatile private var service: ScreenService? = null

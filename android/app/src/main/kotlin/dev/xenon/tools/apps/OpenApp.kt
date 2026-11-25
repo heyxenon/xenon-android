@@ -15,6 +15,6 @@ class OpenApp(private val context: Context) : Tool {
     override fun run(args: JSONObject): JSONObject {
         val screen = ScreenService.ready()
         val app = context.launch(args.getString("app"))
-        return screen.shown(app.activityInfo.packageName).json()
+        return screen.shown(app.activityInfo.packageName, app.loadLabel(context.packageManager).toString()).json()
     }
 }

@@ -23,14 +23,27 @@ class Do(private val tools: Tools) : Tool {
             val ref = steps.getJSONObject(i).optString("tap")
             if (ScreenContent.isRef(ref)) tapped[i] = screen.element(ref)
         }
+        // The steps are meant for the app in front now, or the one an open_app
+        // step opens. Another app that comes to the front, by the person or by
+        // a step, stops the run before it acts there.
+        var front = screen.frontPackage()
         for (i in 0 until steps.length()) {
+            val now = screen.frontPackage()
+            if (now != front) {
+                val app = if (now.isEmpty()) "another app" else screen.appName(now)
+                return stopped(screen, "Step ${i + 1} stopped: $app came to the front.")
+            }
             val step = steps.getJSONObject(i)
             val kind = step.keys().next()
             val failure = runCatching { take(screen, kind, step.getString(kind), tapped[i]) }.exceptionOrNull()
-            if (failure != null) return screen.settled().json().put("failure", "Step ${i + 1}, $kind: ${failure.message}")
+            if (failure != null) return stopped(screen, "Step ${i + 1}, $kind: ${failure.message}")
+            if (kind == "open_app") front = screen.frontPackage()
         }
         return screen.settled().json()
     }
+
+    // stopped returns the screen as the run left it, with why it stopped.
+    private fun stopped(screen: ScreenService, failure: String): JSONObject = screen.settled().json().put("failure", failure)
 
     // take takes one step. A tap step taps the element its ref named, or else
     // the one its label names now.

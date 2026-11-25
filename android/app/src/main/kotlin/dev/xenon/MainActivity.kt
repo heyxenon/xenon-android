@@ -1,11 +1,18 @@
 package dev.xenon
 
+import android.Manifest
+import android.app.Activity
+import android.app.NotificationManager
+import android.app.PictureInPictureParams
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -15,129 +22,143 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import bind.Bind
-import bind.Host
-import bind.Xenon
-import java.net.NetworkInterface
-import java.time.ZoneId
+import androidx.lifecycle.Lifecycle
+import dev.xenon.accessibility.Presser
+import dev.xenon.accessibility.TurnOnPresser
+import dev.xenon.control.Pairings
+import dev.xenon.control.PeerRow
+import dev.xenon.control.RemoteScreen
+import dev.xenon.control.closeRemote
+import dev.xenon.screen.ShareSwitch
+import dev.xenon.screen.captureIntent
 import kotlin.concurrent.thread
-import org.json.JSONArray
 import org.json.JSONObject
 
-// Xenon lives as long as this screen for now; a service will own it later.
-class MainActivity : ComponentActivity(), Host {
-    private data class Peer(val name: String, val online: Boolean)
+class MainActivity : ComponentActivity() {
+    private val allowing = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
 
-    private lateinit var xenon: Xenon
-    private lateinit var keys: Keys
-    private lateinit var chat: Chat
-    private var error by mutableStateOf<String?>(null)
-    private var link by mutableStateOf<String?>(null)
-    private var name by mutableStateOf<String?>(null)
-    private var peers by mutableStateOf(emptyList<Peer>())
-    private var choosing by mutableStateOf(false)
+    // Whatever the person answers Android goes to Go, so a device waiting to watch hears no as well.
+    private val capturing = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) XenonService.running?.share(result.data!!) else XenonService.running?.refuse()
+        if (XenonService.broughtUp) { // only to answer the ask: back to what was on screen, which is what is watched
+            XenonService.broughtUp = false
+            moveTaskToBack(true)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        keys = Keys(this)
-        val picked = getSharedPreferences("model", MODE_PRIVATE)
-        val provider = picked.getString("provider", null)
-        val key = provider?.let { keys[it] }
-        val settings = JSONObject()
-            .put("dir", filesDir.resolve("network").path)
-            .put("hostname", Build.MODEL.lowercase().replace(' ', '-'))
-            .put("label", Build.MODEL)
-            .put("kind", "phone")
-            .put("platform", "android")
-            .put("zone", ZoneId.systemDefault().id)
-        if (provider != null && key != null) {
-            settings.put("model", JSONObject().put("provider", provider).put("name", picked.getString("name", null)).put("key", key))
-        }
-        choosing = key == null
-        Bind.useInterfaces { interfaces() }
-        xenon = Bind.new_(settings.toString(), this)
-        chat = Chat(xenon)
-        thread {
-            try {
-                xenon.start()
-            } catch (e: Exception) {
-                runOnUiThread { error = e.message }
-            }
-        }
+        startForegroundService(Intent(this, XenonService::class.java))
+        // Android 13 shows that Xenon is on only once notifications are allowed.
+        val notifications = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
+        // Android 17 lets an app reach devices on its own Wi-Fi only once this is
+        // allowed; until then every screen and press goes through the server.
+        val network = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) listOf(Manifest.permission.ACCESS_LOCAL_NETWORK) else emptyList()
+        val asks = (notifications + network).filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (asks.isNotEmpty()) allowing.launch(asks.toTypedArray())
         setContent { MaterialTheme { Screen() } }
     }
 
-    override fun onDestroy() {
-        xenon.stop()
-        super.onDestroy()
+    // Android shows its capture question only over an app in front, so an ask
+    // that came while this one was away waits for it here.
+    override fun onResume() {
+        super.onResume()
+        resumed = this
+        if (XenonService.askedBy != null) capture()
     }
 
-    override fun event(topic: String, body: String) = runOnUiThread {
-        when (topic) {
-            "link" -> link = JSONObject(body).getString("link")
-            "up" -> {
-                link = null
-                name = JSONObject(body).getString("Name")
+    override fun onPause() {
+        resumed = null
+        super.onPause()
+    }
+
+    // Before Android 12 a watched picture goes to the corner when the person leaves.
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && XenonService.watching != null) enterPictureInPictureMode(PictureInPictureParams.Builder().build())
+    }
+
+    // Closing the small picture ends the watch; opening it to full size keeps it.
+    override fun onPictureInPictureModeChanged(corner: Boolean, config: Configuration) {
+        super.onPictureInPictureModeChanged(corner, config)
+        inCorner = corner
+        if (corner) actionBar?.hide() else actionBar?.show()
+        val remote = XenonService.controlling ?: XenonService.watching
+        if (!corner && remote != null && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) closeRemote(remote, ::call)
+    }
+
+    /** capture asks the person whether Android may let this phone's screen be watched. */
+    fun capture() {
+        val asked = XenonService.askedBy != null
+        XenonService.askedBy = null
+        getSystemService(NotificationManager::class.java).cancel(XenonService.ASKED)
+        capturing.launch(captureIntent())
+        if (asked) Presser.current?.share()
+    }
+
+    private fun call(name: String, args: JSONObject, done: () -> Unit) {
+        if (name == "pair" && !bluetoothAllowed()) {
+            allowing.launch(bluetoothPermissions)
+            return
+        }
+        val xenon = XenonService.running?.xenon ?: return
+        XenonService.said = null
+        thread {
+            try {
+                xenon.call(name, args.toString())
+                runOnUiThread(done)
+            } catch (e: Exception) {
+                runOnUiThread { XenonService.said = e.message; done() } // a failed forget still forgets
             }
-            "peers" -> {
-                val list = JSONArray(body)
-                peers = List(list.length()) {
-                    val peer = list.getJSONObject(it)
-                    Peer(peer.getString("Name"), peer.getBoolean("Online"))
-                }
-            }
-            "removed" -> recreate()
-            "step", "done" -> chat.onEvent(topic, body)
         }
     }
 
     @Composable
     private fun Screen() {
-        val error = error
-        val link = link
-        val name = name
-        Column(Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val error = XenonService.error
+        val link = XenonService.link
+        val name = XenonService.name
+        val remote = XenonService.controlling ?: XenonService.watching
+        val chat = XenonService.chat
+        Column(if (inCorner) Modifier else Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when {
                 error != null -> Text("Couldn't join: $error")
                 link != null -> Button(onClick = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }) {
                     Text("Sign in")
                 }
                 name == null -> Text("Joining…")
+                remote != null -> RemoteScreen(remote, ::call, Modifier.weight(1f))
                 else -> {
                     Text("This is $name", style = MaterialTheme.typography.titleLarge)
-                    for (peer in peers) {
-                        Text(if (peer.online) "${peer.name} · online" else "${peer.name} · offline")
-                    }
+                    ShareSwitch(::capture)
+                    for (peer in XenonService.peers) key(peer.name) { PeerRow(peer, ::call) }
+                    Pairings(::call)
+                    if (Presser.current == null) TurnOnPresser()
                 }
             }
-            if (choosing) {
-                ModelPicker(xenon) { provider, model, key ->
-                    keys[provider] = key
-                    getSharedPreferences("model", MODE_PRIVATE).edit().putString("provider", provider).putString("name", model).apply()
-                    recreate() // the model is read at startup
+            if (!inCorner) XenonService.said?.let { Text(it) }
+            if (remote == null && chat != null) {
+                if (XenonService.choosing) {
+                    XenonService.running?.let { ModelPicker(it.xenon, it::pick) }
+                } else {
+                    ChatScreen(chat, Modifier.weight(1f)) { XenonService.choosing = true }
                 }
-            } else {
-                ChatScreen(chat, Modifier.weight(1f)) { choosing = true }
             }
         }
     }
-}
 
-// Android doesn't let Go read the interface list itself, so the app hands it over.
-private fun interfaces(): String = JSONArray(
-    NetworkInterface.getNetworkInterfaces().toList().map { nic ->
-        JSONObject()
-            .put("name", nic.name)
-            .put("index", nic.index)
-            .put("mtu", nic.mtu)
-            .put("up", nic.isUp)
-            .put("loopback", nic.isLoopback)
-            .put("pointToPoint", nic.isPointToPoint)
-            .put("multicast", nic.supportsMulticast())
-            .put("addrs", JSONArray(nic.interfaceAddresses.map { "${it.address.hostAddress.substringBefore('%')}/${it.networkPrefixLength}" }))
-    },
-).toString()
+    companion object {
+        /** resumed is this screen while it is in front, where Android can ask. */
+        var resumed: MainActivity? = null
+            private set
+
+        /** inCorner is true while a watched picture plays small over other apps. */
+        var inCorner by mutableStateOf(false)
+            private set
+    }
+}

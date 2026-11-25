@@ -18,8 +18,14 @@ class Permission(val name: String, what: String) : Access(what) {
 }
 
 // Setting is access only the Settings app grants, like an accessibility
-// service; screen is where the person switches it on.
-class Setting(val screen: Intent, what: String, private val on: (Context) -> Boolean) : Access(what) {
+// service; screen is where the person switches it on. hint tells the model
+// anything more the person may need to know.
+class Setting(
+    val screen: Intent,
+    what: String,
+    val hint: String = "",
+    private val on: (Context) -> Boolean,
+) : Access(what) {
     override fun granted(context: Context) = on(context)
 }
 

@@ -38,7 +38,11 @@ class Gate(private val context: Context, private val screen: Class<out Activity>
         }
         val inFront = lacking.filterIsInstance<InFront>().firstOrNull()
         if (inFront != null) error(inFront.askToOpen)
-        error("Xenon needs ${lacking.what}. Ask the person to allow it, then tap Continue.")
+        var reason = "Xenon needs ${lacking.what}."
+        for (setting in lacking.filterIsInstance<Setting>()) {
+            if (setting.hint.isNotEmpty()) reason += " ${setting.hint}"
+        }
+        error("$reason Ask the person to allow it, then tap Continue.")
     }
 
     fun continued() {

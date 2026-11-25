@@ -1,9 +1,7 @@
 package dev.xenon.tools.calendar
 
-import android.Manifest
 import android.content.Context
 import android.provider.CalendarContract.Instances
-import dev.xenon.access.Permission
 import dev.xenon.tools.Tool
 import java.time.Duration
 import org.json.JSONArray
@@ -11,7 +9,7 @@ import org.json.JSONObject
 
 class ListEvents(private val context: Context) : Tool {
     override val name = "list_events"
-    override val needs = listOf(Permission(Manifest.permission.READ_CALENDAR, "your calendar"))
+    override val needs = listOf(ReadCalendar)
 
     override fun run(args: JSONObject): JSONObject {
         val now = System.currentTimeMillis()

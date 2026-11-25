@@ -6,18 +6,13 @@ import android.content.pm.PackageManager
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import dev.xenon.tools.Tool
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import dev.xenon.tools.calendar.localTime
 import org.json.JSONArray
 import org.json.JSONObject
 
 class ReadNotices(private val context: Context) : Tool {
     override val name = "read_notices"
     override val needs = listOf(NoticeListener.access)
-
-    // Times read as the calendar tools give them, 2026-11-02 15:30.
-    private val timeFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
     private val kinds = mapOf(
         Notification.CATEGORY_MESSAGE to "message",
@@ -59,7 +54,7 @@ class ReadNotices(private val context: Context) : Tool {
             .put("text", notice.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty())
             .put("kind", kind)
             .put("can_reply", canReply)
-            .put("when", timeFormat.format(Instant.ofEpochMilli(sbn.postTime).atZone(ZoneId.systemDefault())))
+            .put("when", localTime(sbn.postTime))
     }
 
     // appName is the app's name. Apps outside the launcher stay hidden from

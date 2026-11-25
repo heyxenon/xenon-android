@@ -3,7 +3,6 @@ package dev.xenon.watch
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -16,35 +15,20 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.remote.interactions.RemoteActivityHelper
-import dev.xenon.Running
-import dev.xenon.access.Asker
+import dev.xenon.DeviceActivity
 
-class MainActivity : ComponentActivity() {
-    private val gate get() = (application as WatchApp).gate
-    private val asker = Asker(this)
-
+class MainActivity : DeviceActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        startForegroundService(Intent(this, Running::class.java))
         val app = application as WatchApp
         setContent { MaterialTheme { AppScaffold { Screen(app) } } }
     }
 
+    // The watch has no Continue button, so the gate is done once DeviceActivity
+    // has asked the person.
     override fun onStart() {
         super.onStart()
-        gate.asker = asker
-        // Ask for what a tool lacked while xenon was in the background, such as
-        // after the person taps the gate's notice. The watch has no Continue
-        // button, so the gate is done once the person is asked.
-        if (gate.missing.isNotEmpty()) {
-            asker.ask(gate.missing)
-            gate.continued()
-        }
-    }
-
-    override fun onStop() {
-        gate.asker = null
-        super.onStop()
+        (application as WatchApp).gate.continued()
     }
 
     @Composable

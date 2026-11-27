@@ -18,9 +18,9 @@ class WatchApp : DeviceApp() {
 
     // The watch has no Bluetooth to lend, presses nothing for the others and
     // watches no screens, so Go never asks it to.
-    override fun radio(op: String): Unit = throw Exception("no Bluetooth here yet")
+    override fun radio(op: String): Unit = throw Exception("This device can't be a Bluetooth keyboard.")
 
-    override fun press(input: String): Unit = throw Exception("can't press on this device yet")
+    override fun press(input: String): Unit = throw Exception("xenon can't press on this device.")
 
     override fun frame(device: String, frame: ByteArray) = Unit
 }

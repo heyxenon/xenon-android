@@ -50,7 +50,7 @@ class XenonApp : DeviceApp() {
             json.getBoolean("presses"),
             json.getBoolean("buddy"),
             json.optJSONArray("buddyFor")?.let { list -> List(list.length()) { list.getString(it) } }.orEmpty(), // null when none
-            json.getBoolean("sharing"),
+            json.optBoolean("sharing"), // Go doesn't send it: any device can be watched
         )
     }
 

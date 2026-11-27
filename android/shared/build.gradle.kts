@@ -25,16 +25,18 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-process:2.9.4")
 }
 
-// common/generate writes the look, icons, logo and font from common/ before each build; they
+// common/generate writes the look, icons, words, logo and font from common/ before each build; they
 // aren't checked in. Gradle skips it when nothing it reads has changed.
 val generate = tasks.register<Exec>("generate") {
     workingDir = file("../../common/generate")
     commandLine("go", "run", ".")
     inputs.dir("../../common")
-    outputs.file("src/main/kotlin/dev/xenon/design/Look.kt")
+    outputs.files("src/main/kotlin/dev/xenon/design/Look.kt", "src/main/kotlin/dev/xenon/design/Words.kt")
     outputs.files("src/main/res/values/colors.xml", "src/main/res/values-night/colors.xml")
     outputs.files(fileTree("src/main/res/drawable") { include("icon_*.xml", "ic_*.xml") })
     outputs.files("src/main/res/mipmap-anydpi/ic_launcher.xml", "src/main/res/values/ic_launcher_background.xml")
     outputs.files("src/main/res/font/inter.ttf", "src/main/res/raw/inter_ofl.txt")
+    outputs.files(fileTree("src/main/res") { include("values*/words.xml") }, "src/main/res/xml/locales_config.xml")
+    outputs.file("src/debug/res/values-en-rXA/words.xml")
 }
 tasks.named("preBuild") { dependsOn(generate) }

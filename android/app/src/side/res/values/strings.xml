@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="presser">Lets your other devices tap, type and swipe on this phone, and see its screen when they watch it.</string>
+    <string name="accessibility_description">Lets xenon read what is on your screen, and tap, swipe and type when you ask it to. It also lets your other devices tap, type and swipe on this phone, and see its screen when they watch it.</string>
 </resources>

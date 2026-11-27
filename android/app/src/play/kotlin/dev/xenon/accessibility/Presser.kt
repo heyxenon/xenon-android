@@ -1,10 +1,9 @@
 package dev.xenon.accessibility
 
+import android.accessibilityservice.AccessibilityService
 import androidx.compose.runtime.Composable
 
-// Presser is never on in the Play build, as Play allows Accessibility mainly
-// for tools that help people with disabilities: this phone doesn't press on
-// itself there, and the others press on it through a Bluetooth buddy.
+// Play allows Accessibility mainly for tools that help people with disabilities, so the Play build has no remote control.
 class Presser private constructor() {
     fun press(input: String) = Unit
 
@@ -12,6 +11,10 @@ class Presser private constructor() {
 
     companion object {
         val current: Presser? = null
+
+        fun on(service: AccessibilityService) = Unit
+
+        fun off() = Unit
     }
 }
 

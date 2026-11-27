@@ -15,6 +15,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.window.layout.WindowMetricsCalculator
 import dev.xenon.access.Setting
+import dev.xenon.accessibility.Presser
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
@@ -22,19 +23,21 @@ import java.util.concurrent.TimeUnit
 val ScreenAccess = Setting(
     Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
     "screen control",
-    hint = "In Accessibility settings it's called xenon tools. On a sideloaded build, Settings may block it until the person taps Allow restricted settings in xenon's App info.",
+    hint = "Turn on xenon in this phone's Accessibility settings. On a sideloaded build, Settings may block it until the person taps Allow restricted settings in xenon's App info.",
 ) { ScreenService.running }
 
-// ScreenService reads the screen and touches it for the screen tools.
+// ScreenService serves the screen tools and remote control, so Accessibility settings list xenon once.
 class ScreenService : AccessibilityService() {
     @Volatile private var latest: ScreenContent? = null
 
     override fun onServiceConnected() {
         service = this
+        Presser.on(this)
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         service = null
+        Presser.off()
         return super.onUnbind(intent)
     }
 

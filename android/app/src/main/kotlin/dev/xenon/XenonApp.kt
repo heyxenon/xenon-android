@@ -99,7 +99,7 @@ class XenonApp : DeviceApp() {
 
     override fun radio(op: String) = bluetooth.run(op)
 
-    override fun press(input: String) = Presser.current?.press(input) ?: throw Exception("Turn on xenon remote control in this phone's Accessibility settings.")
+    override fun press(input: String) = Presser.current?.press(input) ?: throw Exception("Turn on xenon in this phone's Accessibility settings.")
 
     override fun frame(device: String, frame: ByteArray) {
         if (device == watching) player?.play(frame)

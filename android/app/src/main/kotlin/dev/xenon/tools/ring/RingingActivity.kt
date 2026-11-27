@@ -30,8 +30,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.xenon.design.Look.Space
 import dev.xenon.design.Mark
-import dev.xenon.design.Space
 import dev.xenon.design.XenonTheme
 import dev.xenon.shared.R
 
@@ -72,7 +72,7 @@ private fun Ringing(title: String, stop: () -> Unit) {
         )
         Spacer(Modifier.weight(1f))
         Button(onClick = stop, Modifier.fillMaxWidth().height(64.dp)) {
-            Text(stringResource(R.string.stop), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.common_stop), style = MaterialTheme.typography.titleMedium)
         }
     }
 }

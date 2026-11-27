@@ -81,11 +81,43 @@ class XenonApp : DeviceApp() {
     // Kept here so the chats outlive a rejoin.
     val chats = Chats(::call, gate) { network.name }
 
+    val accounts = Accounts(::call)
+
     val hasModel get() = pickedModel() != null
+
+    private val start by lazy { getSharedPreferences(START, MODE_PRIVATE) }
+
+    // Onboarding shows once: who answers and the network, then what xenon may use.
+    var welcomed by mutableStateOf(false)
+        private set
+    var permissionsAsked by mutableStateOf(false)
+        private set
+
+    // The person's yes to showing this screen to their devices; Android still asks for each share.
+    var showsScreen by mutableStateOf(false)
+        private set
+
+    fun welcome() {
+        start.edit().putBoolean("welcomed", true).apply()
+        welcomed = true
+    }
+
+    fun askedPermissions() {
+        start.edit().putBoolean("permissions", true).apply()
+        permissionsAsked = true
+    }
+
+    fun showScreen() {
+        start.edit().putBoolean("shows_screen", true).apply()
+        showsScreen = true
+    }
 
     override fun onCreate() {
         app = this
         bluetooth = Radio(this) // before joining, as Go may ask for it once on the network
+        welcomed = start.getBoolean("welcomed", false)
+        permissionsAsked = start.getBoolean("permissions", false)
+        showsScreen = start.getBoolean("shows_screen", false)
         super.onCreate()
     }
 
@@ -121,6 +153,7 @@ class XenonApp : DeviceApp() {
 
     override fun show(topic: String, body: String) {
         if (topic in Chats.TOPICS) return chats.onEvent(topic, body)
+        if (topic == "account") return accounts.onEvent(body)
         super.show(topic, body)
         when (topic) {
             "peers" -> {
@@ -160,23 +193,25 @@ class XenonApp : DeviceApp() {
         super.rejoin()
     }
 
-    // useModel saves the model and rejoins, since Xenon reads it only at startup.
+    // useModel saves the model and rejoins, since Xenon reads it only at
+    // startup. An account's model, such as ChatGPT's, has no key.
     fun useModel(model: Model) {
-        keys[model.provider] = model.key
+        if (model.key.isNotEmpty()) keys[model.provider] = model.key
         getSharedPreferences(PICKED, MODE_PRIVATE).edit()
             .putString("provider", model.provider)
             .putString("name", model.name)
+            .putBoolean("keyless", model.key.isEmpty())
             .apply()
         rejoin()
     }
 
     // pickedModel is the model picked last, or null if none was or its key
     // can't be read.
-    private fun pickedModel(): Model? {
+    fun pickedModel(): Model? {
         val picked = getSharedPreferences(PICKED, MODE_PRIVATE)
         val provider = picked.getString("provider", null) ?: return null
         val name = picked.getString("name", null) ?: return null
-        val key = keys[provider] ?: return null
+        val key = if (picked.getBoolean("keyless", false)) "" else keys[provider] ?: return null
         return Model(provider, name, key)
     }
 
@@ -209,6 +244,7 @@ class XenonApp : DeviceApp() {
     // With Presser on, xenon may come to the front by itself and Presser
     // answers, so nobody needs to be here.
     private fun ask(device: String) {
+        if (!showsScreen) return refuse()
         askedBy = device
         MainActivity.resumed?.capture() ?: if (Presser.current != null) {
             broughtUp = true
@@ -277,6 +313,7 @@ class XenonApp : DeviceApp() {
 
     companion object {
         private const val PICKED = "model"
+        private const val START = "start"
 
         /** app is this app, for the screens and services that control and share through it. */
         lateinit var app: XenonApp

@@ -6,6 +6,8 @@ import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
@@ -17,8 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import dev.xenon.R
-import dev.xenon.shared.R as SharedR
+import dev.xenon.design.Look.Space
+import dev.xenon.shared.R
 
 /** TurnOnPresser asks to turn on Presser, saying first what it does, as Play asks of an accessibility service. */
 @Composable
@@ -28,15 +30,17 @@ fun TurnOnPresser() {
     var restricted by remember { mutableStateOf(context.installedFromFile()) }
     ListItem(
         headlineContent = { Text(stringResource(R.string.presser_turn_on_line)) },
-        trailingContent = { TextButton(onClick = { asking = true }) { Text(stringResource(SharedR.string.permission_turn_on)) } },
+        trailingContent = { TextButton(onClick = { asking = true }) { Text(stringResource(R.string.common_turn_on)) } },
     )
     if (asking) {
         AlertDialog(
             onDismissRequest = { asking = false },
             title = { Text(stringResource(R.string.presser_turn_on_title)) },
             text = {
-                val next = stringResource(if (restricted) R.string.presser_restricted else R.string.presser_next)
-                Text(stringResource(R.string.presser_turn_on_text) + "\n\n" + next)
+                Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
+                    Text(stringResource(R.string.presser_turn_on_text))
+                    Text(stringResource(if (restricted) R.string.presser_restricted else R.string.presser_next))
+                }
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -47,9 +51,9 @@ fun TurnOnPresser() {
                     } else {
                         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                     }
-                }) { Text(stringResource(if (restricted) R.string.presser_open_app_info else R.string.presser_open_settings)) }
+                }) { Text(stringResource(if (restricted) R.string.presser_open_app_info else R.string.common_open_settings)) }
             },
-            dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.presser_not_now)) } },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.common_not_now)) } },
         )
     }
 }

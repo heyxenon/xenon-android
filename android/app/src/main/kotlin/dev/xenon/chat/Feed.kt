@@ -16,10 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -54,8 +52,10 @@ import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.rememberMarkdownState
+import dev.xenon.design.Look
+import dev.xenon.design.Look.Space
 import dev.xenon.design.Mark
-import dev.xenon.design.Space
+import dev.xenon.design.landsTheSplash
 import dev.xenon.shared.R
 import kotlinx.coroutines.delay
 import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
@@ -88,20 +88,24 @@ fun Feed(chats: Chats, unqueue: (Queued) -> Unit, modifier: Modifier) {
     }
 }
 
+// With nothing to answer, it says so and offers the model page.
 @Composable
-fun EmptyChat(modifier: Modifier) {
+fun EmptyChat(modifier: Modifier, chooseModel: (() -> Unit)?) {
     Column(
         modifier.padding(Space.xl),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Mark(64.dp)
+        Mark(64.dp, Modifier.landsTheSplash())
         Text(
-            stringResource(R.string.chat_empty),
+            stringResource(if (chooseModel == null) R.string.chat_empty else R.string.model_nothing_answers),
             Modifier.padding(top = Space.l),
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
         )
+        if (chooseModel != null) {
+            Button(onClick = chooseModel, Modifier.padding(top = Space.l)) { Text(stringResource(R.string.model_choose_who)) }
+        }
     }
 }
 
@@ -114,7 +118,7 @@ fun OpenFailed(why: String, retry: () -> Unit, modifier: Modifier) {
     ) {
         Text(stringResource(R.string.chat_open_failed), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Text(why, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        TextButton(onClick = retry) { Text(stringResource(R.string.try_again)) }
+        TextButton(onClick = retry) { Text(stringResource(R.string.common_try_again)) }
     }
 }
 
@@ -221,7 +225,7 @@ private fun Waiting(message: Queued, sentHere: Boolean, unqueue: (Queued) -> Uni
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(caption, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             IconButton(onClick = { unqueue(message) }) {
-                Icon(Icons.Filled.Close, stringResource(R.string.chat_unqueue, message.text), Modifier.size(18.dp))
+                Icon(painterResource(R.drawable.icon_close), stringResource(R.string.chat_unqueue, message.text), Modifier.size(18.dp))
             }
         }
     }
@@ -241,7 +245,7 @@ private fun Work(parts: List<Part>) {
             horizontalArrangement = Arrangement.spacedBy(Space.xs),
         ) {
             Text(summary, style = MaterialTheme.typography.bodyMedium, color = quiet)
-            Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null, Modifier.size(18.dp), tint = quiet)
+            Icon(painterResource(if (open) R.drawable.icon_chevron_up else R.drawable.icon_chevron_down), null, Modifier.size(18.dp), tint = quiet)
         }
         if (open) {
             for (part in parts) {
@@ -336,4 +340,4 @@ private fun toolName(tool: String) = tool.replace('_', ' ').replaceFirstChar { i
 
 private val MarkdownMarks = Regex("[*`#>]")
 
-private val Bubble = RoundedCornerShape(20.dp)
+private val Bubble = RoundedCornerShape(Look.Radius.bubble)

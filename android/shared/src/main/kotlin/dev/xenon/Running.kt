@@ -49,7 +49,7 @@ class Running : Service() {
         val open = PendingIntent.getActivity(this, 0, app, PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(getString(R.string.running))
+            .setContentTitle(getString(R.string.running_title))
             .setContentText(getString(R.string.running_why))
             .setContentIntent(open)
             .build()

@@ -1,5 +1,6 @@
 package dev.xenon.chat
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -14,12 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.Assistant
-import androidx.compose.material.icons.outlined.Devices
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.PanTool
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -36,7 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -45,8 +40,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.xenon.Page
+import dev.xenon.design.Look.Space
 import dev.xenon.design.Mark
-import dev.xenon.design.Space
 import dev.xenon.shared.R
 
 @Composable
@@ -65,13 +60,13 @@ fun ChatDrawer(
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
             }
             FilledTonalButton(onClick = { openChat(null) }, Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.Add, null, Modifier.size(18.dp))
+                Icon(painterResource(R.drawable.icon_add), null, Modifier.size(18.dp))
                 Text(stringResource(R.string.chat_new), Modifier.padding(start = Space.s))
             }
-            PageItem(Icons.Outlined.Devices, stringResource(R.string.devices_title)) { open(Page.Devices) }
-            PageItem(Icons.Outlined.Memory, stringResource(R.string.model_model)) { open(Page.Model) }
-            PageItem(Icons.Outlined.PanTool, stringResource(R.string.permissions_title)) { open(Page.Permissions) }
-            if (chooseAssistant != null) PageItem(Icons.Outlined.Assistant, stringResource(R.string.assistant_choose), chooseAssistant)
+            PageItem(R.drawable.icon_devices, stringResource(R.string.devices_title)) { open(Page.Devices) }
+            PageItem(R.drawable.icon_model, stringResource(R.string.model_label)) { open(Page.Model) }
+            PageItem(R.drawable.icon_permissions, stringResource(R.string.permissions_title)) { open(Page.Permissions) }
+            if (chooseAssistant != null) PageItem(R.drawable.icon_assistant, stringResource(R.string.assistant_choose), chooseAssistant)
             Text(
                 stringResource(R.string.chat_list),
                 Modifier.padding(start = Space.l, top = Space.l, bottom = Space.xs).semantics { heading() },
@@ -91,12 +86,12 @@ fun ChatDrawer(
 }
 
 @Composable
-private fun PageItem(icon: ImageVector, title: String, onClick: () -> Unit) {
+private fun PageItem(@DrawableRes icon: Int, title: String, onClick: () -> Unit) {
     NavigationDrawerItem(
         label = { Text(title) },
         selected = false,
         onClick = onClick,
-        icon = { Icon(icon, null) },
+        icon = { Icon(painterResource(icon), null) },
     )
 }
 

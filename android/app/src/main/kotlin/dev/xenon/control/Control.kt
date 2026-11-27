@@ -30,7 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import dev.xenon.Heading
 import dev.xenon.MainActivity
 import dev.xenon.XenonApp
-import dev.xenon.design.Space
+import dev.xenon.design.Look.Space
 import dev.xenon.screen.Picture
 import dev.xenon.screen.touches
 import dev.xenon.shared.R
@@ -48,7 +48,7 @@ fun PeerActions(device: String, call: Call) {
     // Its xenon is closed, so it tells nothing.
     if (peer.online && state.platform.isEmpty() && !pressable) Text(stringResource(R.string.control_open_xenon))
     Row {
-        if (pressable) TextButton(onClick = { control(peer, call) }) { Text(stringResource(R.string.control_control)) }
+        if (pressable) TextButton(onClick = { control(peer, call) }) { Text(stringResource(R.string.control_take)) }
         // One not sharing is asked to.
         if (state.platform in listOf("android", "macos")) TextButton(onClick = { watch(device) }) { Text(stringResource(R.string.control_watch)) }
     }
@@ -58,8 +58,8 @@ fun PeerActions(device: String, call: Call) {
 @Composable
 fun Pairings(call: Call) {
     val view = XenonApp.control
-    Section(stringResource(R.string.control_controls_this), view.controlling, buddy = true, call)
-    Section(stringResource(R.string.control_this_controls), view.controlled, buddy = false, call)
+    Section(stringResource(R.string.control_controls_this_phone), view.controlling, buddy = true, call)
+    Section(stringResource(R.string.control_this_phone_controls), view.controlled, buddy = false, call)
     if (view.hint.isNotEmpty()) Text(view.hint, Modifier.padding(horizontal = Space.l), color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
@@ -87,7 +87,7 @@ private fun Pairing(row: XenonApp.ControlRow, buddy: Boolean, call: Call) {
     var pairing by remember { mutableStateOf(false) }
     val busy = when {
         row.busy.isEmpty() -> null
-        buddy -> stringResource(R.string.control_busy_through, row.busy)
+        buddy -> stringResource(R.string.control_busy_through_phone, row.busy)
         else -> stringResource(R.string.control_busy, row.busy)
     }
     ListItem(
@@ -168,7 +168,7 @@ private fun Typing(device: String) {
             typed = now
         }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.control_type_on, device)) })
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-            TextButton(onClick = { key("back") }) { Text(stringResource(R.string.back)) }
+            TextButton(onClick = { key("back") }) { Text(stringResource(R.string.common_back)) }
             TextButton(onClick = { key("home") }) { Text(stringResource(R.string.control_home)) }
             TextButton(onClick = {
                 key("enter")
@@ -203,7 +203,7 @@ private fun PairDialog(device: String, call: Call, close: () -> Unit) {
                 call("pair", JSONObject().put("device", device).put("bluetooth", bluetooth)) {}
             }, enabled = bluetooth.isNotBlank()) { Text(stringResource(R.string.control_pair)) }
         },
-        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
 

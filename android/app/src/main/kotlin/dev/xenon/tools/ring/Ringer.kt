@@ -31,7 +31,7 @@ object Ringer {
     fun start(context: Context, from: String) {
         stop(context)
         play(context)
-        val title = context.getString(R.string.ringing_for, from.ifEmpty { context.getString(R.string.ringing_another) })
+        val title = if (from.isEmpty()) context.getString(R.string.ring_ringing_unknown) else context.getString(R.string.ring_ringing_for, from)
         ringing.value = title
         notify(context, title)
     }
@@ -87,7 +87,7 @@ object Ringer {
             .setFullScreenIntent(screen, true)
             .setContentIntent(screen)
             .setDeleteIntent(stop)
-            .addAction(Notification.Action.Builder(null, context.getString(R.string.stop), stop).build())
+            .addAction(Notification.Action.Builder(null, context.getString(R.string.common_stop), stop).build())
             .build()
         notices.notify(Notices.RINGING, notice)
     }

@@ -73,7 +73,7 @@ class Gate(private val context: Context, private val screen: Class<out Activity>
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val notice = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(context.getString(R.string.access_needed, lacking.what))
+            .setContentTitle(context.getString(lacking.needs))
             .setContentText(context.getString(R.string.access_tap))
             .setContentIntent(PendingIntent.getActivity(context, 0, ask, PendingIntent.FLAG_IMMUTABLE))
             .setAutoCancel(true)
@@ -88,3 +88,6 @@ class Gate(private val context: Context, private val screen: Class<out Activity>
 
 // Names the list for the person, as in "your calendar and notifications".
 val List<Access>.what get() = map { it.what }.distinct().joinToString(" and ")
+
+// The person's sentence for what the list lacks, or a general one when it lacks several kinds.
+val List<Access>.needs get() = map { it.needs }.distinct().singleOrNull() ?: R.string.access_needs

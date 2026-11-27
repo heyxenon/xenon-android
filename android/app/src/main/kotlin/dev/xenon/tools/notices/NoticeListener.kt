@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import dev.xenon.access.Setting
+import dev.xenon.shared.R
 
 // NoticeListener lets the notice tools read and act on other apps' notices,
 // once the person allows it in Settings, Notification read, reply & control.
@@ -37,7 +38,7 @@ class NoticeListener : NotificationListenerService() {
             } else {
                 Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
             }
-            return Setting(screen, "your notifications") { connected != null }
+            return Setting(screen, "your notifications", needs = R.string.access_needs_notices) { connected != null }
         }
     }
 }

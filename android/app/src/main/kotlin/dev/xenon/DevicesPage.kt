@@ -3,7 +3,6 @@ package dev.xenon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -11,15 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DesktopWindows
-import androidx.compose.material.icons.outlined.Devices
-import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.Laptop
-import androidx.compose.material.icons.outlined.Smartphone
-import androidx.compose.material.icons.outlined.Tablet
-import androidx.compose.material.icons.outlined.Tv
-import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -34,15 +24,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.xenon.design.Look.Space
 import dev.xenon.design.PageScaffold
-import dev.xenon.design.Space
+import dev.xenon.design.XenonTheme
 import dev.xenon.shared.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -99,7 +89,7 @@ private fun PeerRow(peer: Peer, actions: @Composable (Peer) -> Unit) {
         headlineContent = { Text(peer.label) },
         supportingContent = {
             Column {
-                Text(stringResource(if (peer.online) R.string.peer_online else R.string.peer_offline))
+                Text(stringResource(if (peer.online) R.string.devices_status_online else R.string.devices_status_offline))
                 actions(peer)
             }
         },
@@ -131,7 +121,7 @@ private fun LeaveNetwork(alone: Boolean, leave: suspend (anyway: Boolean) -> Uni
     }
     ListItem(
         headlineContent = {
-            Text(stringResource(if (leaving) R.string.leave_leaving else R.string.leave), color = MaterialTheme.colorScheme.error)
+            Text(stringResource(if (leaving) R.string.leave_leaving else R.string.leave_network), color = MaterialTheme.colorScheme.error)
         },
         supportingContent = { Text(stringResource(R.string.leave_about)) },
         modifier = Modifier.padding(top = Space.l).clickable(enabled = !leaving, role = Role.Button) { asking = true },
@@ -139,10 +129,10 @@ private fun LeaveNetwork(alone: Boolean, leave: suspend (anyway: Boolean) -> Uni
     if (asking) {
         AlertDialog(
             onDismissRequest = { asking = false },
-            title = { Text(stringResource(R.string.leave_title)) },
+            title = { Text(stringResource(R.string.leave_ask)) },
             text = { Text(stringResource(if (alone) R.string.leave_alone else R.string.leave_kept)) },
-            confirmButton = { TextButton(onClick = { go(anyway = alone) }) { Text(stringResource(R.string.leave_yes)) } },
-            dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) } },
+            confirmButton = { TextButton(onClick = { go(anyway = alone) }) { Text(stringResource(R.string.common_leave)) } },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
     refused?.let { why ->
@@ -151,38 +141,30 @@ private fun LeaveNetwork(alone: Boolean, leave: suspend (anyway: Boolean) -> Uni
             title = { Text(stringResource(R.string.leave_couldnt)) },
             text = { Text(stringResource(R.string.leave_couldnt_why, why)) },
             confirmButton = { TextButton(onClick = { go(anyway = true) }) { Text(stringResource(R.string.leave_anyway)) } },
-            dismissButton = { TextButton(onClick = { refused = null }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { TextButton(onClick = { refused = null }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 }
 
 @Composable
 private fun DeviceBadge(kind: String, online: Boolean) {
-    val ring = when {
-        !online -> MaterialTheme.colorScheme.outline
-        isSystemInDarkTheme() -> DarkOnline
-        else -> LightOnline
-    }
+    val ring = if (online) XenonTheme.colors.ok else MaterialTheme.colorScheme.outline
     Box(
         Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).border(2.dp, ring, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         val tint = if (online) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-        Icon(kindIcon(kind), contentDescription = null, Modifier.size(20.dp), tint = tint)
+        Icon(painterResource(kindIcon(kind)), contentDescription = null, Modifier.size(20.dp), tint = tint)
     }
 }
 
-private fun kindIcon(kind: String): ImageVector = when (kind) {
-    "phone" -> Icons.Outlined.Smartphone
-    "tablet" -> Icons.Outlined.Tablet
-    "watch" -> Icons.Outlined.Watch
-    "tv" -> Icons.Outlined.Tv
-    "laptop" -> Icons.Outlined.Laptop
-    "desktop" -> Icons.Outlined.DesktopWindows
-    "server" -> Icons.Outlined.Dns
-    else -> Icons.Outlined.Devices
+private fun kindIcon(kind: String) = when (kind) {
+    "phone" -> R.drawable.icon_phone
+    "tablet" -> R.drawable.icon_tablet
+    "watch" -> R.drawable.icon_watch
+    "tv" -> R.drawable.icon_tv
+    "laptop" -> R.drawable.icon_laptop
+    "desktop" -> R.drawable.icon_desktop
+    "server" -> R.drawable.icon_server
+    else -> R.drawable.icon_devices
 }
-
-// The same online green as the Apple apps.
-private val LightOnline = Color(0xFF008542)
-private val DarkOnline = Color(0xFF2AB463)

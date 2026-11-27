@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -28,12 +26,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import dev.xenon.design.Space
+import dev.xenon.design.Look.Space
 import dev.xenon.shared.R
 
 @Composable
@@ -46,8 +45,9 @@ fun Composer(
     stop: () -> Unit,
     focusInput: Boolean,
     onFocused: () -> Unit,
+    answers: Boolean,
 ) {
-    val sendable = text.isNotBlank() && !sending
+    val sendable = text.isNotBlank() && !sending && answers
     val box = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(focusInput) {
@@ -62,7 +62,7 @@ fun Composer(
         text,
         onText,
         Modifier.fillMaxWidth().padding(horizontal = Space.m, vertical = Space.s).focusRequester(box),
-        placeholder = { Text(stringResource(R.string.chat_ask)) },
+        placeholder = { Text(stringResource(if (answers) R.string.chat_ask else R.string.model_choose_who)) },
         trailingIcon = {
             Row {
                 if (running) StopButton(stop)
@@ -91,14 +91,14 @@ private fun Sending() {
 @Composable
 private fun SendButton(send: () -> Unit, enabled: Boolean) {
     FilledIconButton(onClick = send, enabled = enabled) {
-        Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.chat_send), Modifier.size(20.dp))
+        Icon(painterResource(R.drawable.icon_send), stringResource(R.string.chat_send), Modifier.size(20.dp))
     }
 }
 
 // Material's core icons have no stop square.
 @Composable
 private fun StopButton(stop: () -> Unit) {
-    val label = stringResource(R.string.stop)
+    val label = stringResource(R.string.common_stop)
     FilledIconButton(onClick = stop, Modifier.semantics { contentDescription = label }) {
         Box(Modifier.size(12.dp).clip(RoundedCornerShape(2.dp)).background(LocalContentColor.current))
     }

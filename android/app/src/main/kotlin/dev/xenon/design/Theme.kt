@@ -6,106 +6,60 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import dev.xenon.R
 
 @Composable
 fun XenonTheme(content: @Composable () -> Unit) {
-    val colors = if (isSystemInDarkTheme()) Night else Day
-    MaterialTheme(colorScheme = colors, typography = InterTypography, content = content)
+    val dark = isSystemInDarkTheme()
+    MaterialTheme(colorScheme = schemeOf(if (dark) Look.dark else Look.light, dark), typography = InterTypography, content = content)
 }
 
-object Space {
-    val xs = 4.dp
-    val s = 8.dp
-    val m = 12.dp
-    val l = 16.dp
-    val xl = 24.dp
-    val xxl = 32.dp
+object XenonTheme {
+    // The look's colours for roles Material has no slot for, such as ok.
+    val colors: Look.Colors
+        @Composable get() = if (isSystemInDarkTheme()) Look.dark else Look.light
 }
 
-private val Day = lightColorScheme(
-    primary = Color(0xFF2B2E33),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFEFF0F3),
-    onPrimaryContainer = Color(0xFF292B31),
-    secondary = Color(0xFF2B2E33),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0x17292B30),
-    onSecondaryContainer = Color(0xFF292B31),
-    tertiary = Color(0xFF265BC4),
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFF265BC4),
-    onTertiaryContainer = Color(0xFFFFFFFF),
-    background = Color(0xFFFAFCFF),
-    onBackground = Color(0xFF292B31),
-    surface = Color(0xFFFAFCFF),
-    onSurface = Color(0xFF292B31),
-    surfaceVariant = Color(0xFFEFF0F3),
-    onSurfaceVariant = Color(0xFF60636A),
-    surfaceTint = Color(0xFFFAFCFF),
-    inverseSurface = Color(0xFF1E1F23),
-    inverseOnSurface = Color(0xFFE8E9ED),
-    inversePrimary = Color(0xFF90B7FF),
-    error = Color(0xFFDD2729),
-    onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFFEBE8),
-    onErrorContainer = Color(0xFF580004),
-    // Dark enough for field borders to reach 3:1 against the canvas.
-    outline = Color(0xFF8A8C90),
-    outlineVariant = Color(0xFFDFE1E3),
-    surfaceBright = Color(0xFFFFFFFF),
-    surfaceDim = Color(0xFFE3E5E9),
-    surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFFFFFFF),
-    surfaceContainer = Color(0xFFFFFFFF),
-    surfaceContainerHigh = Color(0xFFEFF0F3),
-    surfaceContainerHighest = Color(0xFFE3E5E9),
-)
-
-private val Night = darkColorScheme(
-    primary = Color(0xFFE8E9ED),
-    onPrimary = Color(0xFF0E0F12),
-    primaryContainer = Color(0xFF1E1F23),
-    onPrimaryContainer = Color(0xFFE8E9ED),
-    secondary = Color(0xFFE8E9ED),
-    onSecondary = Color(0xFF0E0F12),
-    secondaryContainer = Color(0x1AFFFFFF),
-    onSecondaryContainer = Color(0xFFE8E9ED),
-    tertiary = Color(0xFF90B7FF),
-    onTertiary = Color(0xFF131518),
-    tertiaryContainer = Color(0xFF1E3A6B),
-    onTertiaryContainer = Color(0xFFDCE8FF),
-    background = Color(0xFF0E0F12),
-    onBackground = Color(0xFFE8E9ED),
-    surface = Color(0xFF0E0F12),
-    onSurface = Color(0xFFE8E9ED),
-    surfaceVariant = Color(0xFF1E1F23),
-    onSurfaceVariant = Color(0xFFB6B7BA),
-    surfaceTint = Color(0xFF0E0F12),
-    inverseSurface = Color(0xFFE8E9ED),
-    inverseOnSurface = Color(0xFF292B31),
-    inversePrimary = Color(0xFF265BC4),
-    error = Color(0xFFF3413C),
-    onError = Color(0xFF0F1216),
-    errorContainer = Color(0xFF34120F),
-    onErrorContainer = Color(0xFFFFE2DE),
-    // Light enough for field borders to reach 3:1 against the canvas.
-    outline = Color(0xFF76787D),
-    outlineVariant = Color(0xFF2C2E33),
-    surfaceBright = Color(0xFF2B2D33),
-    surfaceDim = Color(0xFF0E0F12),
-    surfaceContainerLowest = Color(0xFF17181C),
-    surfaceContainerLow = Color(0xFF17181C),
-    surfaceContainer = Color(0xFF17181C),
-    surfaceContainerHigh = Color(0xFF1E1F23),
-    surfaceContainerHighest = Color(0xFF2B2D33),
-)
+private fun schemeOf(look: Look.Colors, dark: Boolean) = with(look) {
+    (if (dark) darkColorScheme() else lightColorScheme()).copy(
+        primary = strong,
+        onPrimary = onStrong,
+        primaryContainer = container,
+        onPrimaryContainer = ink,
+        secondary = strong,
+        onSecondary = onStrong,
+        secondaryContainer = tonal,
+        onSecondaryContainer = ink,
+        tertiary = link,
+        onTertiary = onLink,
+        tertiaryContainer = bubble,
+        onTertiaryContainer = onBubble,
+        background = canvas,
+        onBackground = ink,
+        surface = canvas,
+        onSurface = ink,
+        surfaceVariant = container,
+        onSurfaceVariant = quiet,
+        surfaceTint = canvas,
+        error = fail,
+        onError = onFail,
+        errorContainer = failContainer,
+        onErrorContainer = onFailContainer,
+        outline = outline,
+        outlineVariant = rule,
+        surfaceBright = if (dark) raised else card,
+        surfaceDim = if (dark) canvas else raised,
+        surfaceContainerLowest = card,
+        surfaceContainerLow = card,
+        surfaceContainer = card,
+        surfaceContainerHigh = container,
+        surfaceContainerHighest = raised,
+    )
+}
 
 // One variable font file serves every weight; its licence is in res/raw/inter_ofl.txt.
 private val Inter = FontFamily(

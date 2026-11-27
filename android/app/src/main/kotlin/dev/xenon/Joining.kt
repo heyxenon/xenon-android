@@ -29,8 +29,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.xenon.design.Look.Space
 import dev.xenon.design.Mark
-import dev.xenon.design.Space
+import dev.xenon.design.landsTheSplash
 import dev.xenon.shared.R
 
 // Signing in happens in the browser, so once it opens the screen says it waits for it.
@@ -39,8 +40,8 @@ fun SignIn(link: String) {
     val browser = LocalUriHandler.current
     var opened by rememberSaveable { mutableStateOf(false) }
     Opening {
-        Text(stringResource(R.string.sign_in_what), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Text(stringResource(R.string.sign_in_how), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.join_about_phone), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.join_how), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Button(
             onClick = {
                 browser.openUri(link)
@@ -48,7 +49,7 @@ fun SignIn(link: String) {
             },
             Modifier.padding(top = Space.s),
         ) { Text(stringResource(R.string.join_sign_in)) }
-        if (opened) Busy(stringResource(R.string.sign_in_waiting))
+        if (opened) Busy(stringResource(R.string.join_waiting))
     }
 }
 
@@ -62,12 +63,12 @@ fun JoinFailed(error: String, tryAgain: () -> Unit) {
     Opening {
         Text(stringResource(R.string.join_couldnt), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Text(error, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        Button(onClick = tryAgain, Modifier.padding(top = Space.s)) { Text(stringResource(R.string.try_again)) }
+        Button(onClick = tryAgain, Modifier.padding(top = Space.s)) { Text(stringResource(R.string.common_try_again)) }
     }
 }
 
 @Composable
-private fun Opening(content: @Composable ColumnScope.() -> Unit) {
+fun Opening(content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.xl),
         verticalArrangement = Arrangement.Center,
@@ -78,14 +79,14 @@ private fun Opening(content: @Composable ColumnScope.() -> Unit) {
             verticalArrangement = Arrangement.spacedBy(Space.l),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Mark(72.dp, Modifier.padding(bottom = Space.s))
+            Mark(72.dp, Modifier.padding(bottom = Space.s).landsTheSplash())
             content()
         }
     }
 }
 
 @Composable
-private fun Busy(words: String) {
+fun Busy(words: String) {
     Row(
         Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,

@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.xenon.DeviceApp
+import dev.xenon.Keys
 import dev.xenon.access.Gate
 import dev.xenon.joinSettings
 import dev.xenon.shared.R
@@ -17,6 +18,8 @@ class WatchApp : DeviceApp() {
     // Some tools read the app's context as they're made, which it has only
     // once the app starts.
     override val tools by lazy { Tools(this, gate) }
+
+    private val keys by lazy { Keys(this) }
 
     // True from the network removing this watch until it joins again.
     var removed by mutableStateOf(false)
@@ -35,9 +38,12 @@ class WatchApp : DeviceApp() {
     // The watch has no model of its own, so it signs in to no accounts.
     override fun openURL(url: String): Unit = throw Exception(getString(R.string.account_sign_in_on_phone))
 
-    override fun secret(name: String) = ""
+    // Secrets such as the watch's network identity stay on the watch.
+    override fun secret(name: String) = keys[name].orEmpty()
 
-    override fun setSecret(name: String, secret: String): Unit = throw Exception(getString(R.string.account_sign_in_on_phone))
+    override fun setSecret(name: String, secret: String) {
+        keys[name] = secret
+    }
 
     override fun show(topic: String, body: String) {
         if (topic == "removed") removed = true

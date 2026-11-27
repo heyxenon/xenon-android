@@ -1,9 +1,11 @@
-package dev.xenon.tools.screen
+package dev.xenon.tools.screen.guard
 
 import android.graphics.PointF
 import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
+import dev.xenon.tools.screen.ScreenService
+import dev.xenon.tools.screen.read.ScreenContent
 
 // Android takes fingers that stay on one tappable row of a list that only
 // scrolls up and down as a tap on that row, however they move on it, so a

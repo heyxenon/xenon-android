@@ -1,6 +1,8 @@
-package dev.xenon.tools.screen
+package dev.xenon.tools.screen.touch
 
 import dev.xenon.tools.Tool
+import dev.xenon.tools.screen.ScreenAccess
+import dev.xenon.tools.screen.ScreenService
 import org.json.JSONObject
 
 class Drag : Tool {
@@ -13,11 +15,9 @@ class Drag : Tool {
         val to = screen.pixels(args.getInt("to_x"), args.getInt("to_y"))
         // A drag that doesn't move is a tap.
         if (from == to) error("A drag needs two different points.")
-        if (args.has("seconds")) {
-            screen.swipe(from, to, (args.getDouble("seconds") * 1000).toLong())
-        } else {
-            screen.swipe(from, to)
-        }
+        val millis = if (args.has("seconds")) (args.getDouble("seconds") * 1000).toLong() else ScreenService.SWIPE_MS
+        screen.cursor.drag(from, to, millis)
+        screen.swipe(from, to, millis)
         return screen.settled().json()
     }
 }

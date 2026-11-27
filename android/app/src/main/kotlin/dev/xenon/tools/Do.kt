@@ -1,9 +1,9 @@
 package dev.xenon.tools
 
 import dev.xenon.tools.screen.ScreenAccess
-import dev.xenon.tools.screen.ScreenContent
 import dev.xenon.tools.screen.ScreenService
-import dev.xenon.tools.screen.Tap
+import dev.xenon.tools.screen.read.ScreenContent
+import dev.xenon.tools.screen.touch.Tap
 import org.json.JSONObject
 
 // Each step but wait_for is the tool of the same name, given its one argument.

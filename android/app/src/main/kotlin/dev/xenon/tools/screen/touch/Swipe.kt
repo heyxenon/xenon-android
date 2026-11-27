@@ -1,6 +1,9 @@
-package dev.xenon.tools.screen
+package dev.xenon.tools.screen.touch
 
 import dev.xenon.tools.Tool
+import dev.xenon.tools.screen.ScreenAccess
+import dev.xenon.tools.screen.ScreenService
+import dev.xenon.tools.screen.guard.failIfTapsRow
 import org.json.JSONObject
 
 class Swipe : Tool {
@@ -20,6 +23,7 @@ class Swipe : Tool {
             else -> error("direction is up, down, left or right.")
         }
         if (direction == "left" || direction == "right") screen.failIfTapsRow("sideways swipe", listOf(from, to))
+        screen.cursor.drag(from, to, ScreenService.SWIPE_MS)
         screen.swipe(from, to)
         return screen.settled().json()
     }

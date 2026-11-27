@@ -1,4 +1,4 @@
-package dev.xenon.tools.screen
+package dev.xenon.tools.screen.read
 
 import android.graphics.PointF
 import android.graphics.Rect
@@ -6,6 +6,14 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import org.json.JSONArray
 import org.json.JSONObject
+
+// centreNow is where a node's middle is on the screen now, which may differ
+// from its element's centre when the screen was read.
+fun AccessibilityNodeInfo.centreNow(): PointF {
+    val bounds = Rect()
+    getBoundsInScreen(bounds)
+    return PointF(bounds.exactCenterX(), bounds.exactCenterY())
+}
 
 // ScreenContent is the app in front and its elements, named e1, e2, … until
 // the next read.

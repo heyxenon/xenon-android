@@ -1,9 +1,12 @@
-package dev.xenon.tools.screen
+package dev.xenon.tools.screen.touch
 
-import android.graphics.PointF
-import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 import dev.xenon.tools.Tool
+import dev.xenon.tools.screen.ScreenAccess
+import dev.xenon.tools.screen.ScreenService
+import dev.xenon.tools.screen.guard.failIfPermissionPrompt
+import dev.xenon.tools.screen.read.ScreenContent
+import dev.xenon.tools.screen.read.centreNow
 import org.json.JSONObject
 
 class Tap : Tool {
@@ -26,12 +29,10 @@ class Tap : Tool {
             val node = element.node
             val inFrontWindow = node.windowId == screen.rootInActiveWindow?.windowId
             if (!inFrontWindow || !node.refresh() || !node.isVisibleToUser) error("${element.ref} is gone. Read the screen again.")
+            val centre = node.centreNow()
+            screen.cursor.tap(centre)
             val clicked = node.isClickable && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            if (!clicked) {
-                val bounds = Rect()
-                node.getBoundsInScreen(bounds)
-                screen.tap(PointF(bounds.exactCenterX(), bounds.exactCenterY()))
-            }
+            if (!clicked) screen.tap(centre)
         }
     }
 }

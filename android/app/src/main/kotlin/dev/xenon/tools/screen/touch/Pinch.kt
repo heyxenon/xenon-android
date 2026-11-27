@@ -1,6 +1,9 @@
-package dev.xenon.tools.screen
+package dev.xenon.tools.screen.touch
 
 import dev.xenon.tools.Tool
+import dev.xenon.tools.screen.ScreenAccess
+import dev.xenon.tools.screen.ScreenService
+import dev.xenon.tools.screen.guard.failIfTapsRow
 import org.json.JSONObject
 
 class Pinch : Tool {
@@ -13,11 +16,9 @@ class Pinch : Tool {
         val out = args.getString("direction") == "out"
         // points are where the gesture touches: a swipe's ends, a pinch's centre.
         screen.failIfTapsRow("pinch", listOf(at))
-        if (args.has("seconds")) {
-            screen.pinch(at, out, (args.getDouble("seconds") * 1000).toLong())
-        } else {
-            screen.pinch(at, out)
-        }
+        val millis = if (args.has("seconds")) (args.getDouble("seconds") * 1000).toLong() else ScreenService.SWIPE_MS
+        screen.cursor.pinch(at, out, millis)
+        screen.pinch(at, out, millis)
         return screen.settled().json()
     }
 }

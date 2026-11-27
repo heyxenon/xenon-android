@@ -16,6 +16,9 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.window.layout.WindowMetricsCalculator
 import dev.xenon.access.Setting
 import dev.xenon.accessibility.Presser
+import dev.xenon.tools.screen.cursor.Cursor
+import dev.xenon.tools.screen.guard.failIfPermissionPrompt
+import dev.xenon.tools.screen.read.ScreenContent
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
@@ -60,7 +63,7 @@ class ScreenService : AccessibilityService() {
     // frontRoot is the root of the window in front. Android sometimes has no
     // active window to give, as while windows change, though the window list
     // still marks the one in front.
-    private fun frontRoot(): AccessibilityNodeInfo? =
+    internal fun frontRoot(): AccessibilityNodeInfo? =
         rootInActiveWindow ?: windows.firstOrNull { it.isActive || it.isFocused }?.root
 
     // inFront names the app in front as the other platforms do: “Window title”
@@ -154,6 +157,9 @@ class ScreenService : AccessibilityService() {
         return PointF(x * size.width() / SPAN.toFloat(), y * size.height() / SPAN.toFloat())
     }
 
+    // cursor shows the person where the screen tools act.
+    val cursor by lazy { Cursor(this) }
+
     // tap touches a place in screen pixels, holding it for millis; a hold
     // shorter than a tap is a tap.
     fun tap(at: PointF, millis: Long = TAP_MS) {
@@ -192,40 +198,6 @@ class ScreenService : AccessibilityService() {
         return StrokeDescription(path, 0, millis)
     }
 
-    // failIfPermissionPrompt fails where acting could give xenon more access
-    // than the person gave it: Android's permission dialogs, and in Settings
-    // whatever names xenon. Reading any of them is fine. element and places
-    // are what the action touches.
-    fun failIfPermissionPrompt(element: ScreenContent.Element? = null, places: List<PointF> = emptyList()) {
-        val root = frontRoot() ?: error("No window is in front that xenon can read.")
-        val prompt = when (root.packageName?.toString()) {
-            in PERMISSION_PROMPTS -> true
-            in SETTINGS_APPS -> namesXenon(root, element, places)
-            else -> false
-        }
-        if (prompt) error("That's a permission prompt; the person has to answer it themselves.")
-    }
-
-    // namesXenon is whether a Settings window names xenon, in any case, where
-    // it matters: in its title, in plain text such as a page's heading or a
-    // dialog's question, or in what the action touches. A row of a list has
-    // actions, so xenon's row there stops only taps on that row.
-    private fun namesXenon(root: AccessibilityNodeInfo, element: ScreenContent.Element?, places: List<PointF>): Boolean {
-        val xenon = appName(packageName)
-        if (root.window?.title?.toString()?.contains(xenon, ignoreCase = true) == true) return true
-        val elements = ScreenContent.read(root, "").elements.values
-        // Elements come parents first, so the last that holds a place is innermost.
-        val touched = listOfNotNull(element) + places.mapNotNull { place -> elements.lastOrNull { it.holds(place) } }
-        return elements.any { it.actions.isEmpty() && it.label.contains(xenon, ignoreCase = true) } ||
-            touched.any { it.label.contains(xenon, ignoreCase = true) }
-    }
-
-    private fun ScreenContent.Element.holds(place: PointF): Boolean {
-        val bounds = Rect()
-        node.getBoundsInScreen(bounds)
-        return bounds.contains(place.x.toInt(), place.y.toInt())
-    }
-
     // perform dispatches a gesture and waits for its fingers to lift. touching
     // are the places its fingers start and end.
     private fun perform(gesture: GestureDescription, millis: Long, touching: List<PointF>) {
@@ -248,7 +220,7 @@ class ScreenService : AccessibilityService() {
     companion object {
         private const val SPAN = 1_000
         private const val TAP_MS = 50L
-        private const val SWIPE_MS = 300L
+        internal const val SWIPE_MS = 300L
         private const val PINCH_NEAR = 24f
         private const val SETTLE_STEP_MS = 120L
         private const val SETTLE_LIMIT_MS = 3_000L
@@ -256,20 +228,6 @@ class ScreenService : AccessibilityService() {
         private const val WAIT_LIMIT_MS = 15_000L
         private const val APP_START_LIMIT_MS = 5_000L
         private const val GESTURE_WAIT_MS = 2_000L
-
-        // The apps that ask the person for permissions: the permission
-        // controller, the package installer before Android 10, and Xiaomi's own.
-        private val PERMISSION_PROMPTS = setOf(
-            "com.google.android.permissioncontroller",
-            "com.android.permissioncontroller",
-            "com.google.android.packageinstaller",
-            "com.android.packageinstaller",
-            "com.lbe.security.miui",
-        )
-
-        // The apps whose pages switch xenon's access on and off: Settings, and
-        // Xiaomi's App info.
-        private val SETTINGS_APPS = setOf("com.android.settings", "com.miui.securitycenter")
 
         @Volatile private var service: ScreenService? = null
 

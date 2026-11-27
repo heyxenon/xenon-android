@@ -16,15 +16,15 @@ import dev.xenon.tools.notices.ActOnNotice
 import dev.xenon.tools.notices.ReadNotices
 import dev.xenon.tools.ring.Ring
 import dev.xenon.tools.ring.RingStop
-import dev.xenon.tools.screen.Drag
-import dev.xenon.tools.screen.Pinch
-import dev.xenon.tools.screen.PressKey
-import dev.xenon.tools.screen.Screen
 import dev.xenon.tools.screen.ScreenAccess
-import dev.xenon.tools.screen.Swipe
-import dev.xenon.tools.screen.Tap
-import dev.xenon.tools.screen.TapAt
-import dev.xenon.tools.screen.Type
+import dev.xenon.tools.screen.keys.PressKey
+import dev.xenon.tools.screen.keys.Type
+import dev.xenon.tools.screen.read.Screen
+import dev.xenon.tools.screen.touch.Drag
+import dev.xenon.tools.screen.touch.Pinch
+import dev.xenon.tools.screen.touch.Swipe
+import dev.xenon.tools.screen.touch.Tap
+import dev.xenon.tools.screen.touch.TapAt
 
 // Tools are the tools this app offers, one per line in alphabetical order.
 class Tools(context: Context, gate: Gate) : AppTools(gate) {

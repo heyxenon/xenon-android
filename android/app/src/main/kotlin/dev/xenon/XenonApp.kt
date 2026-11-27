@@ -81,6 +81,7 @@ class XenonApp : DeviceApp() {
     override val tools by lazy { Tools(this, gate) }
 
     private val keys by lazy { Keys(this) }
+    private val blockStore by lazy { BlockStore(this) }
     private lateinit var bluetooth: Radio
     private var sharing: Shared? = null
     private val pressing = Executors.newSingleThreadExecutor()
@@ -168,10 +169,13 @@ class XenonApp : DeviceApp() {
         }
     }
 
-    override fun secret(name: String) = keys[name].orEmpty()
+    // The network identity is in Block Store too, so a reinstall joins as the
+    // same device; Go asks for it from its own thread, before it joins.
+    override fun secret(name: String) = keys[name] ?: if (name == NETWORK_STATE) blockStore[name].orEmpty() else ""
 
     override fun setSecret(name: String, secret: String) {
         keys[name] = secret
+        if (name == NETWORK_STATE) blockStore[name] = secret
     }
 
     override fun show(topic: String, body: String) {
@@ -427,6 +431,7 @@ class XenonApp : DeviceApp() {
     companion object {
         private const val PICKED = "model"
         private const val START = "start"
+        private const val NETWORK_STATE = "network.state"
         private const val STOP_CONTROL = "stop_control"
         private const val STOP_SHOWING = "stop_showing"
 

@@ -49,5 +49,6 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.core:core:1.18.0")
     implementation("androidx.window:window:1.5.1")
+    implementation("com.google.android.gms:play-services-auth-blockstore:16.4.0")
     implementation("com.google.crypto.tink:tink-android:1.24.0")
 }

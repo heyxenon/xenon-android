@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.res.Configuration
-import android.icu.text.ListFormatter
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -15,21 +14,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,7 +23,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -47,21 +32,20 @@ import androidx.lifecycle.Lifecycle
 import dev.xenon.accessibility.Presser
 import dev.xenon.chat.ChatScreen
 import dev.xenon.design.Look
-import dev.xenon.design.Look.Space
+import dev.xenon.design.Said
 import dev.xenon.design.XenonTheme
 import dev.xenon.design.said
+import dev.xenon.devices.Asks
 import dev.xenon.devices.DevicesPage
 import dev.xenon.devices.Pairings
 import dev.xenon.devices.PeerActions
-import dev.xenon.devices.RemoteScreen
-import dev.xenon.devices.Said
-import dev.xenon.devices.closeRemote
+import dev.xenon.devices.Shown
 import dev.xenon.firstrun.FirstRun
 import dev.xenon.firstrun.JoinFailed
 import dev.xenon.firstrun.Joining
 import dev.xenon.firstrun.SignIn
 import dev.xenon.firstrun.landingSpot
-import dev.xenon.model.ModelScreen
+import dev.xenon.model.ModelPage
 import dev.xenon.model.Status
 import dev.xenon.model.whoAnswers
 import dev.xenon.permissions.Allowance
@@ -69,6 +53,8 @@ import dev.xenon.permissions.PermissionsPage
 import dev.xenon.permissions.allowances
 import dev.xenon.shared.R
 import dev.xenon.sharing.captureIntent
+import dev.xenon.watch.WatchView
+import dev.xenon.watch.closeWatch
 import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -171,7 +157,7 @@ class MainActivity : DeviceActivity() {
         super.onPictureInPictureModeChanged(corner, config)
         inCorner = corner
         val remote = XenonApp.controlling ?: XenonApp.watching
-        if (!corner && remote != null && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) closeRemote(remote, ::call)
+        if (!corner && remote != null && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) closeWatch(remote, ::call)
     }
 
     /** capture asks the person whether Android may let this phone's screen be watched; Presser answers it when on. */
@@ -221,69 +207,10 @@ class MainActivity : DeviceActivity() {
             error != null -> JoinFailed(error, app::rejoin)
             link != null -> SignIn(link)
             name == null -> Joining()
-            remote != null -> RemoteScreen(remote, ::call, Modifier.fillMaxSize())
+            remote != null -> WatchView(remote, ::call, Modifier.fillMaxSize())
             else -> Shown(app) { Joined(app) }
         }
-        Asks(app)
-    }
-
-    // Asks are the questions other devices and the model wait on.
-    @Composable
-    private fun Asks(app: XenonApp) {
-        val device = XenonApp.controlAsked
-        if (device != null) {
-            val answer = { allow: Boolean ->
-                app.answerControl(allow)
-                answered()
-            }
-            AlertDialog(
-                onDismissRequest = {},
-                title = { Text(stringResource(R.string.control_asked_phone, device)) },
-                text = { Text(stringResource(R.string.control_asked_about)) },
-                confirmButton = { TextButton({ answer(true) }) { Text(stringResource(R.string.common_allow)) } },
-                dismissButton = { TextButton({ answer(false) }) { Text(stringResource(R.string.common_dont_allow)) } },
-            )
-        }
-        if (XenonApp.screenAsked) {
-            val answer = { allow: Boolean ->
-                XenonApp.screenAsked = false
-                if (allow) app.allowScreen()
-            }
-            AlertDialog(
-                onDismissRequest = { answer(false) },
-                title = { Text(stringResource(R.string.share_allow_phone)) },
-                confirmButton = { TextButton({ answer(true) }) { Text(stringResource(R.string.common_allow)) } },
-                dismissButton = { TextButton({ answer(false) }) { Text(stringResource(R.string.common_dont_allow)) } },
-            )
-        }
-    }
-
-    // Shown puts who controls or watches this phone above content, each with its Stop.
-    @Composable
-    private fun Shown(app: XenonApp, content: @Composable () -> Unit) {
-        val by = XenonApp.own.controlledBy
-        val watchers = XenonApp.watchers
-        if (by.isEmpty() && watchers.isEmpty()) return content()
-        Column(Modifier.fillMaxSize()) {
-            Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
-                Column(Modifier.statusBarsPadding()) {
-                    if (by.isNotEmpty()) Shown(stringResource(R.string.control_controlled_by, by), stringResource(R.string.common_stop), app::stopControl)
-                    if (watchers.isNotEmpty()) {
-                        val devices = ListFormatter.getInstance().format(watchers)
-                        Shown(stringResource(R.string.share_showing_phone, devices), stringResource(R.string.share_stop_showing), app::stopShowing)
-                    }
-                }
-            }
-            Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.statusBars)) { content() }
-        }
-    }
-
-    @Composable
-    private fun Shown(text: String, stop: String, onStop: () -> Unit) {
-        Row(Modifier.fillMaxWidth().padding(start = Space.l, end = Space.s), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            TextButton(onStop) { Text(stop) }
-        }
+        Asks(app, ::answered)
     }
 
     @Composable
@@ -302,7 +229,7 @@ class MainActivity : DeviceActivity() {
                 answers = app.answers,
                 status = app.status?.let { said(it) },
             ) { page = it }
-            Page.Model -> ModelScreen(app::call, whoAnswers(app), back = toChat, Status(app.status, app.modelFailed), app::savedKey) { model ->
+            Page.Model -> ModelPage(app::call, whoAnswers(app), back = toChat, Status(app.status, app.modelFailed), app::savedKey) { model ->
                 app.useModel(model)
                 page = Page.Chat
             }
@@ -322,7 +249,7 @@ class MainActivity : DeviceActivity() {
     private fun Welcome(app: XenonApp) {
         var otherWays by rememberSaveable { mutableStateOf(false) }
         if (otherWays) {
-            ModelScreen(app::call, saved = null, back = { otherWays = false }) { model ->
+            ModelPage(app::call, saved = null, back = { otherWays = false }) { model ->
                 app.useModel(model)
                 app.welcome()
             }

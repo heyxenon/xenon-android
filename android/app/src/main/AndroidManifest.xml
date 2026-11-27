@@ -65,6 +65,7 @@
             android:taskAffinity=""
             android:turnScreenOn="true" />
         <receiver android:name=".tools.ring.Ringer$Stop" android:exported="false" />
+        <receiver android:name=".XenonApp$Stop" android:exported="false" />
         <service
             android:name=".tools.screen.ScreenService"
             android:exported="false"

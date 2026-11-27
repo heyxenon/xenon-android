@@ -28,13 +28,13 @@ import dev.xenon.XenonApp
 import dev.xenon.shared.R
 import kotlin.concurrent.thread
 import kotlin.math.roundToInt
+import org.json.JSONObject
 
-// What a shared screen is tuned by.
-private const val BIT_RATE = 4_000_000
+// What a shared screen is tuned by; Go picks the bitrate and the largest size watchers show.
 private const val FRAME_RATE = 30
 private const val KEY_FRAME_SECONDS = 2 // at least this often, so a watcher that lost the picture gets it back
 private const val REPEAT_AFTER_US = 100_000L // a still screen repeats its last frame, so a new watcher gets one
-private const val LONGEST_PX = 1280f // enough to see by, light to send
+private val LONGEST_PX = listOf(2560, 1920, 1280, 960, 640)
 private const val OUTPUT_WAIT_US = 100_000L // the encoder's wait for a frame: short, so stop is noticed soon
 private const val SHOT_EVERY_MS = 340L // Android takes an Accessibility screenshot at most every 333 ms
 
@@ -49,9 +49,15 @@ fun Context.captureIntent(): Intent {
     }
 }
 
-/** Shared is this phone's screen while it is shared: from Android's capture (Share) or Presser's screenshots (Shots). */
+/** Encoding is what Go asks the encoder for: bits a second, and the long side of the largest picture a watcher shows, or 0. */
+data class Encoding(val bitrate: Int, val size: Int) {
+    constructor(json: JSONObject) : this(json.getInt("bitrate"), json.optInt("size"))
+}
+
+/** Shared is this phone's screen while it is captured: from Android's capture (Share) or Presser's screenshots (Shots). */
 interface Shared {
-    fun encode(on: Boolean)
+    /** encode starts the encoder, retunes it, or stops it with null. */
+    fun encode(want: Encoding?)
     fun keyFrame()
     fun stop()
     fun release()
@@ -60,9 +66,9 @@ interface Shared {
 // Share is this phone's screen while the person shares it. Android 14 lets a
 // grant make one virtual display, so the display lasts the whole share, turns
 // with the phone, and an encoder draws from it only while Go asks for frames.
-class Share(private val context: Context, private val projection: MediaProjection, private val xenon: Xenon) : Shared {
+class Share(private val context: Context, private val projection: MediaProjection, private val xenon: Xenon, private var want: Encoding) : Shared {
     private val displays = context.getSystemService(DisplayManager::class.java)
-    private var size = context.sharedSize()
+    private var size = context.sharedSize(want.size)
     private val display = projection.createVirtualDisplay(
         "xenon", size.width, size.height, context.resources.displayMetrics.densityDpi,
         DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, null, null, null,
@@ -71,7 +77,7 @@ class Share(private val context: Context, private val projection: MediaProjectio
 
     private val turned = object : DisplayManager.DisplayListener {
         override fun onDisplayChanged(id: Int) {
-            if (id == Display.DEFAULT_DISPLAY) resize()
+            if (id == Display.DEFAULT_DISPLAY) turnedTo()
         }
 
         override fun onDisplayAdded(id: Int) = Unit
@@ -81,17 +87,23 @@ class Share(private val context: Context, private val projection: MediaProjectio
 
     init {
         displays.registerDisplayListener(turned, null) // on this thread, the main one, where Go's asks come too
+        encode(want)
     }
 
-    /** encode starts or stops encoding the screen, as Go asks while anyone watches. An encoder that can't start ends the share. */
-    override fun encode(on: Boolean) {
-        encoder?.stop()
-        encoder = try {
-            if (on) Encoder(display, size.width, size.height, xenon) else null
+    // An encoder that can't start ends the capture.
+    override fun encode(want: Encoding?) {
+        if (want != null) this.want = want
+        val running = encoder
+        if (want != null && running != null && context.sharedSize(want.size) == size) return running.retune(want.bitrate)
+        running?.stop()
+        encoder = null
+        if (want == null) return
+        try {
+            resize()
+            encoder = Encoder(display, size.width, size.height, want.bitrate, xenon)
         } catch (e: Exception) {
             XenonApp.said = context.getString(R.string.share_failed)
             stop()
-            null
         }
     }
 
@@ -106,31 +118,33 @@ class Share(private val context: Context, private val projection: MediaProjectio
     /** release lets go of the encoder and the display once the projection stopped. */
     override fun release() {
         displays.unregisterDisplayListener(turned)
-        encode(false)
+        encode(null)
         display.release()
     }
 
-    // resize fits the display to the screen once the phone turns, and starts
-    // the encoder again at that size.
+    // turnedTo starts the encoder again at the new size once the phone turns.
+    private fun turnedTo() {
+        if (context.sharedSize(want.size) != size && encoder != null) encode(want)
+    }
+
     private fun resize() {
-        val now = context.sharedSize()
+        val now = context.sharedSize(want.size)
         if (now == size) return
         size = now
         display.resize(size.width, size.height, context.resources.displayMetrics.densityDpi)
-        if (encoder != null) encode(true)
     }
 }
 
 // Encoder sends Go what display shows, or what is drawn on it without one, as
 // H.264 in Annex B, from a thread of its own until stop.
-private class Encoder(private val display: VirtualDisplay?, width: Int, height: Int, private val xenon: Xenon) {
+private class Encoder(private val display: VirtualDisplay?, width: Int, height: Int, bitrate: Int, private val xenon: Xenon) {
     private val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
     private val input: Surface
     private val sending: Thread
     @Volatile private var on = true
 
     init {
-        codec.configure(format(width, height), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+        codec.configure(format(width, height, bitrate), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         input = codec.createInputSurface()
         codec.start()
         display?.surface = input
@@ -152,6 +166,10 @@ private class Encoder(private val display: VirtualDisplay?, width: Int, height: 
         // frame would wait for the next change: drawing the screen again gives one.
         display?.surface = null
         display?.surface = input
+    }
+
+    fun retune(bitrate: Int) {
+        runCatching { codec.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bitrate) }) }
     }
 
     /** draw makes picture, scaled to fit, the next frame. */
@@ -192,11 +210,11 @@ private class Encoder(private val display: VirtualDisplay?, width: Int, height: 
 
 // format is H.264 as the network offers it to watchers (profile-level-id
 // 42e01f): constrained baseline, each frame out as soon as it is in.
-private fun format(width: Int, height: Int) = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
+private fun format(width: Int, height: Int, bitrate: Int) = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
     setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
     setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileConstrainedBaseline)
     setInteger(MediaFormat.KEY_LEVEL, MediaCodecInfo.CodecProfileLevel.AVCLevel31)
-    setInteger(MediaFormat.KEY_BIT_RATE, BIT_RATE)
+    setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
     setInteger(MediaFormat.KEY_FRAME_RATE, FRAME_RATE)
     setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, KEY_FRAME_SECONDS)
     setInteger(MediaFormat.KEY_PRIORITY, 0) // realtime
@@ -205,11 +223,14 @@ private fun format(width: Int, height: Int) = MediaFormat.createVideoFormat(Medi
     setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, REPEAT_AFTER_US)
 }
 
-// sharedSize is the screen as it is turned now, scaled to be enough to see by
-// and light to send.
-private fun Context.sharedSize(): Size {
+// sharedSize is the screen as it is turned now, scaled to the largest step
+// that fits both the screen and wanted, the largest picture a watcher shows.
+private fun Context.sharedSize(wanted: Int): Size {
     val (width, height) = realSize()
-    val scale = minOf(1f, LONGEST_PX / maxOf(width, height))
+    val longest = maxOf(width, height)
+    val fits = if (wanted > 0) minOf(longest, wanted) else longest
+    val step = LONGEST_PX.firstOrNull { it <= fits } ?: LONGEST_PX.last()
+    val scale = minOf(1f, step.toFloat() / longest)
     return Size(aligned(width * scale), aligned(height * scale))
 }
 
@@ -220,14 +241,22 @@ private fun aligned(pixels: Float) = (pixels / 16).roundToInt() * 16
 // capture question can't be answered: Android takes one at most every 333 ms,
 // so watchers see about 3 changes a second, through the same encoder.
 @RequiresApi(Build.VERSION_CODES.R)
-class Shots(private val presser: AccessibilityService, private val xenon: Xenon, private val stopped: () -> Unit) : Shared {
+class Shots(private val presser: AccessibilityService, private val xenon: Xenon, private var want: Encoding, private val stopped: () -> Unit) : Shared {
     private val main = Handler(Looper.getMainLooper())
-    private var size = presser.sharedSize()
+    private var size = presser.sharedSize(want.size)
     private var encoder: Encoder? = null
 
-    override fun encode(on: Boolean) {
-        encoder?.stop()
-        encoder = if (on) Encoder(null, size.width, size.height, xenon) else null
+    init {
+        encode(want)
+    }
+
+    override fun encode(want: Encoding?) {
+        if (want != null) this.want = want
+        val running = encoder
+        if (want != null && running != null && presser.sharedSize(want.size) == size) return running.retune(want.bitrate)
+        running?.stop()
+        size = presser.sharedSize(this.want.size)
+        encoder = want?.let { Encoder(null, size.width, size.height, it.bitrate, xenon) }
         encoder?.let(::shoot)
     }
 
@@ -238,7 +267,7 @@ class Shots(private val presser: AccessibilityService, private val xenon: Xenon,
 
     override fun stop() = stopped()
 
-    override fun release() = encode(false)
+    override fun release() = encode(null)
 
     // shoot draws a screenshot into encoder, and the next one SHOT_EVERY_MS after
     // this one began, until another encoder takes over or none is wanted.
@@ -249,10 +278,7 @@ class Shots(private val presser: AccessibilityService, private val xenon: Xenon,
         presser.takeScreenshot(Display.DEFAULT_DISPLAY, presser.mainExecutor, object : AccessibilityService.TakeScreenshotCallback {
             override fun onSuccess(shot: AccessibilityService.ScreenshotResult) {
                 shot.hardwareBuffer.use { buffer ->
-                    if ((buffer.width > buffer.height) != (size.width > size.height)) { // the phone turned
-                        size = presser.sharedSize()
-                        return encode(true)
-                    }
+                    if ((buffer.width > buffer.height) != (size.width > size.height)) return encode(want) // the phone turned
                     Bitmap.wrapHardwareBuffer(buffer, shot.colorSpace)?.let { if (encoder === into) runCatching { into.draw(it) } }
                 }
                 main.postAtTime(next, began + SHOT_EVERY_MS)

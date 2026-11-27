@@ -157,8 +157,10 @@ fun Picture(device: String, controlling: Boolean, call: Call, modifier: Modifier
 
                     override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
                         surface = Surface(texture).also { player = Player(it).also { p -> XenonApp.player = p } }
-                        // A new surface starts from a key frame, and a new watch asks for one.
-                        call("watch", JSONObject().put("device", device)) {}
+                        // A new surface starts from a key frame, and a new watch asks for one;
+                        // a watch Go opened for a tool already does.
+                        if (XenonApp.openedByTool == device) XenonApp.openedByTool = null
+                        else call("watch", JSONObject().put("device", device).put("size", context.realSize().let { maxOf(it.first, it.second) })) {}
                     }
 
                     override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) = Unit

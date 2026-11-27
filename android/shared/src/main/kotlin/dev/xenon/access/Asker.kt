@@ -22,15 +22,18 @@ class Asker(private val activity: ComponentActivity) {
         }
     }
 
-    // ask shows the permission dialog for what's still lacking, or else opens
-    // the first setting's screen. The dialog asks for notifications too, as the
+    // ask shows the permission dialog for what's still lacking, or else asks
+    // xenon's own question, or else opens the first setting's screen. The dialog asks for notifications too, as the
     // gate's notice needs them on Android 13 and later.
     fun ask(missing: List<Access>) {
         val stillMissing = missing.filterNot { it.granted(activity) }
         if (stillMissing.isEmpty()) return
         val permissions = stillMissing.filterIsInstance<Permission>().map { it.name } + missingNotifications()
+        val question = stillMissing.filterIsInstance<Question>().firstOrNull()
         if (permissions.isNotEmpty()) {
             request.launch(permissions.toTypedArray())
+        } else if (question != null) {
+            question.ask()
         } else {
             // Started as a new task, the setting's screen shows in front of any
             // Settings pages the person left open.

@@ -43,8 +43,12 @@ class ScreenService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     // read reads the app in front, which becomes the latest screen.
-    fun read(): ScreenContent {
-        val root = frontRoot() ?: error("The screen can't be read right now. Try again.")
+    fun read(): ScreenContent = readOrNull() ?: error("No window is in front that xenon can read.")
+
+    // readOrNull is read, or null while no window is in front, as between two
+    // windows.
+    private fun readOrNull(): ScreenContent? {
+        val root = frontRoot() ?: return null
         val content = ScreenContent.read(root, inFront(root))
         latest = content
         return content
@@ -75,30 +79,43 @@ class ScreenService : AccessibilityService() {
         app
     }
 
-    // settled reads the screen once two reads in a row match, so an action's
-    // result shows rather than the screen mid-change. An empty screen is most
-    // likely one window giving way to the next, so it isn't settled until the
-    // time is up.
+    // settled reads the screen until it has stayed the same for a moment, so
+    // an action's result shows rather than the screen before it: a tap that
+    // opens another app leaves the old screen up for a few hundred
+    // milliseconds. An empty screen is most likely one window giving way to
+    // the next, so it never counts as settled.
     fun settled(): ScreenContent {
         val until = SystemClock.uptimeMillis() + SETTLE_LIMIT_MS
-        var shown: ScreenContent
-        var again = read()
-        do {
+        var shown: ScreenContent? = null
+        var steadySince = SystemClock.uptimeMillis()
+        while (SystemClock.uptimeMillis() < until) {
+            // Between two windows there may be none to read, which is a change too.
+            val again = readOrNull()
+            if (again == null || again != shown || again.elements.isEmpty()) {
+                shown = again
+                steadySince = SystemClock.uptimeMillis()
+            } else if (SystemClock.uptimeMillis() - steadySince >= STEADY_MS) {
+                return again
+            }
             Thread.sleep(SETTLE_STEP_MS)
-            shown = again
-            again = read()
-            val steady = again == shown && again.elements.isNotEmpty()
-        } while (!steady && SystemClock.uptimeMillis() < until)
-        return again
+        }
+        return shown ?: read()
     }
 
     // waitFor reads the screen until an element's label holds the text.
     fun waitFor(text: String) {
         val until = SystemClock.uptimeMillis() + WAIT_LIMIT_MS
-        while (read().elements.values.none { it.label.contains(text, ignoreCase = true) }) {
+        while (!shows(text)) {
             if (SystemClock.uptimeMillis() > until) error("“$text” didn't appear within 15 seconds.")
             Thread.sleep(SETTLE_STEP_MS)
         }
+    }
+
+    // shows is whether an element's label holds the text. While no window can
+    // be read, as between two windows, it doesn't yet.
+    private fun shows(text: String): Boolean {
+        val screen = readOrNull() ?: return false
+        return screen.elements.values.any { it.label.contains(text, ignoreCase = true) }
     }
 
     // shown waits up to 5 seconds for the app to come to the front, then reads
@@ -231,7 +248,8 @@ class ScreenService : AccessibilityService() {
         private const val SWIPE_MS = 300L
         private const val PINCH_NEAR = 24f
         private const val SETTLE_STEP_MS = 120L
-        private const val SETTLE_LIMIT_MS = 1_500L
+        private const val SETTLE_LIMIT_MS = 3_000L
+        private const val STEADY_MS = 600L
         private const val WAIT_LIMIT_MS = 15_000L
         private const val APP_START_LIMIT_MS = 5_000L
         private const val GESTURE_WAIT_MS = 2_000L

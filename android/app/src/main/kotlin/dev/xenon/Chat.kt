@@ -148,8 +148,8 @@ fun ModelPicker(call: (name: String, args: String) -> String, onPicked: (provide
     var quants by remember { mutableStateOf(listOf<String>()) }
     var failure by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    suspend fun find(call: String, args: JSONObject): List<String> = try {
-        val found = JSONArray(withContext(Dispatchers.IO) { xenon.call(call, args.toString()) })
+    suspend fun find(name: String, args: JSONObject): List<String> = try {
+        val found = JSONArray(withContext(Dispatchers.IO) { call(name, args.toString()) })
         failure = null
         List(found.length()) { found.getString(it) }
     } catch (e: CancellationException) {

@@ -1,12 +1,15 @@
 package dev.xenon.control
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -19,31 +22,35 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import dev.xenon.Heading
 import dev.xenon.MainActivity
 import dev.xenon.XenonApp
+import dev.xenon.design.Space
 import dev.xenon.screen.Picture
 import dev.xenon.screen.touches
+import dev.xenon.shared.R
 import org.json.JSONObject
 
 /** Call runs one of Go's calls off the UI thread, then done on it. */
 typealias Call = (name: String, args: JSONObject, done: () -> Unit) -> Unit
 
-/** PeerRow shows a device on the network and what this phone can do with it. */
 @Composable
-fun PeerRow(peer: XenonApp.Peer, call: Call) {
-    val own = XenonApp.own
+fun PeerActions(device: String, call: Call) {
+    val peer = XenonApp.peers.find { it.name == device } ?: return
     val state = peer.state
-    val buddies = XenonApp.peers.filter { it.online }.map { it.state } + own
-    val pressable = state.presses || buddies.any { peer.name in it.buddyFor }
-    Text(if (peer.online) "${peer.name} · online" else "${peer.name} · offline")
-    if (peer.online && state.platform.isEmpty() && !pressable) Text("Open xenon on it to use it.") // its xenon is closed, so it tells nothing
+    val buddies = XenonApp.peers.filter { it.online }.map { it.state } + XenonApp.own
+    val pressable = state.presses || buddies.any { device in it.buddyFor }
+    // Its xenon is closed, so it tells nothing.
+    if (peer.online && state.platform.isEmpty() && !pressable) Text(stringResource(R.string.control_open_xenon))
     Row {
-        if (pressable) {
-            TextButton(onClick = { control(peer, call) }) { Text("Control") }
-        }
-        if (state.platform in listOf("android", "macos")) TextButton(onClick = { watch(peer.name) }) { Text("Watch") } // one not sharing is asked to
+        if (pressable) TextButton(onClick = { control(peer, call) }) { Text(stringResource(R.string.control_control)) }
+        // One not sharing is asked to.
+        if (state.platform in listOf("android", "macos")) TextButton(onClick = { watch(device) }) { Text(stringResource(R.string.control_watch)) }
     }
 }
 
@@ -51,15 +58,25 @@ fun PeerRow(peer: XenonApp.Peer, call: Call) {
 @Composable
 fun Pairings(call: Call) {
     val view = XenonApp.control
-    Section("Controls this phone", view.controlling, buddy = true, call)
-    Section("This phone controls", view.controlled, buddy = false, call)
-    if (view.hint.isNotEmpty()) Text(view.hint)
+    Section(stringResource(R.string.control_controls_this), view.controlling, buddy = true, call)
+    Section(stringResource(R.string.control_this_controls), view.controlled, buddy = false, call)
+    if (view.hint.isNotEmpty()) Text(view.hint, Modifier.padding(horizontal = Space.l), color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+fun Said(modifier: Modifier = Modifier) {
+    val said = XenonApp.said ?: return
+    Text(
+        said,
+        modifier.padding(horizontal = Space.l, vertical = Space.s).semantics { liveRegion = LiveRegionMode.Polite },
+        color = MaterialTheme.colorScheme.error,
+    )
 }
 
 @Composable
 private fun Section(title: String, rows: List<XenonApp.ControlRow>, buddy: Boolean, call: Call) {
     if (rows.isEmpty()) return
-    Text(title, style = MaterialTheme.typography.titleMedium)
+    Heading(title)
     for (row in rows) key(row.device) { Pairing(row, buddy, call) }
 }
 
@@ -68,17 +85,30 @@ private fun Section(title: String, rows: List<XenonApp.ControlRow>, buddy: Boole
 @Composable
 private fun Pairing(row: XenonApp.ControlRow, buddy: Boolean, call: Call) {
     var pairing by remember { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(row.device, color = if (row.online) Color.Unspecified else Color.Gray)
-        if (row.paired) {
-            Text(" · Paired")
-            // A buddy forgets this phone itself, so it has to be online to.
-            if (!buddy || row.online) TextButton(onClick = { call("forget", about(row, buddy)) {} }) { Text("Forget") }
-        } else if (row.online && !buddy) { // only an iPhone or iPad is offered buddies
-            TextButton(onClick = { pairing = true }) { Text("Pair") }
-        }
+    val busy = when {
+        row.busy.isEmpty() -> null
+        buddy -> stringResource(R.string.control_busy_through, row.busy)
+        else -> stringResource(R.string.control_busy, row.busy)
     }
-    if (row.busy.isNotEmpty()) Text(if (buddy) "${row.busy} is controlling this phone through it" else "${row.busy} is controlling it")
+    ListItem(
+        headlineContent = {
+            Text(row.device, color = if (row.online) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+        },
+        supportingContent = {
+            Column {
+                if (row.paired) Text(stringResource(R.string.control_paired))
+                busy?.let { Text(it) }
+            }
+        },
+        trailingContent = {
+            when {
+                // A buddy forgets this phone itself, so it has to be online to.
+                row.paired && (!buddy || row.online) -> TextButton(onClick = { call("forget", about(row, buddy)) {} }) { Text(stringResource(R.string.control_forget)) }
+                // Only an iPhone or iPad is offered buddies.
+                !row.paired && row.online && !buddy -> TextButton(onClick = { pairing = true }) { Text(stringResource(R.string.control_pair)) }
+            }
+        },
+    )
     if (pairing) PairDialog(row.device, call) { pairing = false }
 }
 
@@ -94,16 +124,23 @@ fun RemoteScreen(device: String, call: Call, modifier: Modifier) {
     BackHandler(onBack = close)
     Column(modifier) {
         // In the corner, only the picture shows.
-        if (!MainActivity.inCorner) Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (controlling) "Controlling $device" else "Watching $device", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            Button(onClick = close) { Text(if (controlling) "Release" else "Stop watching") }
+        if (!MainActivity.inCorner) {
+            Row(Modifier.padding(horizontal = Space.l, vertical = Space.s), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(if (controlling) R.string.control_controlling else R.string.control_watching, device),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Button(onClick = close) { Text(stringResource(if (controlling) R.string.control_release else R.string.control_stop_watching)) }
+            }
+            Said()
         }
         val space = Modifier.weight(1f).fillMaxWidth()
         if (XenonApp.watching != null) {
             Picture(device, controlling, call, space)
         } else {
-            Box(space.touches(), contentAlignment = Alignment.Center) {
-                Text("$device doesn't share its screen. This space stands for it, edge to edge.", textAlign = TextAlign.Center)
+            Box(space.touches().padding(Space.xl), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.control_no_picture, device), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (controlling && !MainActivity.inCorner) Typing(device)
@@ -123,19 +160,21 @@ fun closeRemote(device: String, call: Call) {
 @Composable
 private fun Typing(device: String) {
     var typed by remember { mutableStateOf("") }
-    OutlinedTextField(typed, { now ->
-        val same = typed.commonPrefixWith(now).length
-        repeat(typed.codePointCount(same, typed.length)) { key("backspace") }
-        if (now.length > same) XenonApp.app.send(JSONObject().put("text", now.substring(same)))
-        typed = now
-    }, Modifier.fillMaxWidth(), placeholder = { Text("Type on $device") })
-    Row {
-        TextButton(onClick = { key("back") }) { Text("Back") }
-        TextButton(onClick = { key("home") }) { Text("Home") }
-        TextButton(onClick = {
-            key("enter")
-            typed = ""
-        }) { Text("Enter") }
+    Column(Modifier.padding(horizontal = Space.l, vertical = Space.s)) {
+        OutlinedTextField(typed, { now ->
+            val same = typed.commonPrefixWith(now).length
+            repeat(typed.codePointCount(same, typed.length)) { key("backspace") }
+            if (now.length > same) XenonApp.app.send(JSONObject().put("text", now.substring(same)))
+            typed = now
+        }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.control_type_on, device)) })
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            TextButton(onClick = { key("back") }) { Text(stringResource(R.string.back)) }
+            TextButton(onClick = { key("home") }) { Text(stringResource(R.string.control_home)) }
+            TextButton(onClick = {
+                key("enter")
+                typed = ""
+            }) { Text(stringResource(R.string.control_enter)) }
+        }
     }
 }
 
@@ -151,20 +190,20 @@ private fun PairDialog(device: String, call: Call, close: () -> Unit) {
     var bluetooth by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = close,
-        title = { Text("Be $device's keyboard") },
+        title = { Text(stringResource(R.string.pair_title, device)) },
         text = {
-            Column {
-                Text("On $device, open Settings, then Bluetooth, and keep it open until it asks to pair.")
-                OutlinedTextField(bluetooth, { bluetooth = it }, label = { Text("Its Bluetooth name") })
+            Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
+                Text(stringResource(R.string.pair_how, device))
+                OutlinedTextField(bluetooth, { bluetooth = it }, label = { Text(stringResource(R.string.pair_name)) })
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 close()
                 call("pair", JSONObject().put("device", device).put("bluetooth", bluetooth)) {}
-            }, enabled = bluetooth.isNotBlank()) { Text("Pair") }
+            }, enabled = bluetooth.isNotBlank()) { Text(stringResource(R.string.control_pair)) }
         },
-        dismissButton = { TextButton(onClick = close) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

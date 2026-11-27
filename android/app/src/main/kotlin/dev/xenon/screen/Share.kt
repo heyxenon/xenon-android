@@ -23,24 +23,31 @@ import android.util.Size
 import android.view.Display
 import android.view.Surface
 import androidx.annotation.RequiresApi
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import bind.Xenon
 import dev.xenon.XenonApp
+import dev.xenon.shared.R
 import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 
 /** ShareSwitch shares this phone's screen once the person lets Android capture it, through capture. */
 @Composable
 fun ShareSwitch(capture: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Share this screen", Modifier.weight(1f))
-        Switch(XenonApp.own.sharing, { on -> if (on) capture() else XenonApp.app.unshare() })
-    }
+    val sharing = XenonApp.own.sharing
+    val turn = { on: Boolean -> if (on) capture() else XenonApp.app.unshare() }
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.share_screen)) },
+        supportingContent = { Text(stringResource(R.string.share_screen_about)) },
+        trailingContent = { Switch(sharing, null) },
+        modifier = Modifier.toggleable(sharing, role = Role.Switch, onValueChange = turn),
+    )
 }
 
 // What a shared screen is tuned by.
@@ -103,7 +110,7 @@ class Share(private val context: Context, private val projection: MediaProjectio
         encoder = try {
             if (on) Encoder(display, size.width, size.height, xenon) else null
         } catch (e: Exception) {
-            XenonApp.said = "This phone couldn't send its screen, so sharing stopped."
+            XenonApp.said = context.getString(R.string.share_failed)
             stop()
             null
         }

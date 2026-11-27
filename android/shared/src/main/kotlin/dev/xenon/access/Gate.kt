@@ -68,12 +68,13 @@ class Gate(private val context: Context, private val screen: Class<out Activity>
     // notice leads the person back into xenon, which asks.
     private fun notice(lacking: List<Access>) {
         val notices = context.getSystemService(NotificationManager::class.java)
-        notices.createNotificationChannel(NotificationChannel(CHANNEL, "Access", NotificationManager.IMPORTANCE_DEFAULT))
+        notices.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.access_channel), NotificationManager.IMPORTANCE_DEFAULT))
         val ask = Intent(context, screen)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val notice = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("xenon needs ${lacking.what}")
+            .setContentTitle(context.getString(R.string.access_needed, lacking.what))
+            .setContentText(context.getString(R.string.access_tap))
             .setContentIntent(PendingIntent.getActivity(context, 0, ask, PendingIntent.FLAG_IMMUTABLE))
             .setAutoCancel(true)
             .build()
@@ -85,4 +86,5 @@ class Gate(private val context: Context, private val screen: Class<out Activity>
     }
 }
 
-private val List<Access>.what get() = map { it.what }.distinct().joinToString(" and ")
+// Names the list for the person, as in "your calendar and notifications".
+val List<Access>.what get() = map { it.what }.distinct().joinToString(" and ")

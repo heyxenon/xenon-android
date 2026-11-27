@@ -11,9 +11,8 @@ import kotlin.concurrent.thread
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Peer(val name: String, val online: Boolean) {
-    override fun toString() = if (online) "$name · online" else "$name · offline"
-}
+// label is what the device calls itself, such as "Gokul's Mac".
+data class Peer(val name: String, val online: Boolean, val label: String = name, val kind: String = "")
 
 // Network is where this device stands on the network, for a screen to show.
 data class Network(
@@ -49,15 +48,27 @@ fun startXenon(settings: JSONObject, host: Host, failed: (String?) -> Unit): Xen
         try {
             xenon.start()
         } catch (e: Exception) {
-            failed(e.message)
+            // An error with no message still has to show, or joining seems to go on.
+            failed(e.message ?: e.toString())
         }
     }
     return xenon
 }
 
+// A device tells its label and kind only while online, so its system stands in for its kind.
 private fun peersOf(list: JSONArray) = List(list.length()) {
     val peer = list.getJSONObject(it)
-    Peer(peer.getString("Name"), peer.getBoolean("Online"))
+    val name = peer.getString("Name")
+    val state = peer.optJSONObject("State") ?: JSONObject()
+    val kind = state.optString("kind").ifEmpty { kindOf(peer.optString("OS")) }
+    Peer(name, peer.getBoolean("Online"), state.optString("label").ifEmpty { name }, kind)
+}
+
+private fun kindOf(os: String) = when (os) {
+    "android", "iOS" -> "phone"
+    "macOS" -> "laptop"
+    "windows", "linux" -> "desktop"
+    else -> ""
 }
 
 // Android doesn't let Go read the interface list itself, so the app hands it over.

@@ -8,38 +8,36 @@ import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import dev.xenon.accessibility.Presser
 import dev.xenon.accessibility.TurnOnPresser
+import dev.xenon.chat.ChatScreen
 import dev.xenon.control.Pairings
-import dev.xenon.control.PeerRow
+import dev.xenon.control.PeerActions
 import dev.xenon.control.RemoteScreen
+import dev.xenon.control.Said
 import dev.xenon.control.closeRemote
+import dev.xenon.design.XenonTheme
 import dev.xenon.screen.ShareSwitch
 import dev.xenon.screen.captureIntent
 import kotlin.concurrent.thread
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 class MainActivity : DeviceActivity() {
@@ -62,6 +60,7 @@ class MainActivity : DeviceActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         val app = application as XenonApp
         // Android 13 shows that xenon is on only once notifications are allowed.
         val notifications = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
@@ -72,7 +71,11 @@ class MainActivity : DeviceActivity() {
         if (asks.isNotEmpty()) allowing.launch(asks.toTypedArray())
         // A saved state means the screen was only rebuilt, not opened again.
         if (savedInstanceState == null) openedBy(intent)
-        setContent { MaterialTheme { Screen(app) } }
+        setContent {
+            XenonTheme {
+                Surface(Modifier.fillMaxSize()) { Screen(app) }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -105,7 +108,6 @@ class MainActivity : DeviceActivity() {
     override fun onPictureInPictureModeChanged(corner: Boolean, config: Configuration) {
         super.onPictureInPictureModeChanged(corner, config)
         inCorner = corner
-        if (corner) actionBar?.hide() else actionBar?.show()
         val remote = XenonApp.controlling ?: XenonApp.watching
         if (!corner && remote != null && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) closeRemote(remote, ::call)
     }
@@ -156,38 +158,49 @@ class MainActivity : DeviceActivity() {
     private fun Screen(app: XenonApp) {
         val (error, link, name) = app.network
         val remote = XenonApp.controlling ?: XenonApp.watching
-        var choosing by remember { mutableStateOf(!app.hasModel) }
-        Column(if (inCorner) Modifier else Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            when {
-                error != null -> Text("Couldn't join: $error")
-                link != null -> Button(onClick = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }) {
-                    Text("Sign in")
-                }
-                name == null -> Text("Joining…")
-                remote != null -> RemoteScreen(remote, ::call, Modifier.weight(1f))
-                else -> {
-                    Text("This is $name", style = MaterialTheme.typography.titleLarge)
-                    ShareSwitch(::capture)
-                    for (peer in XenonApp.peers) key(peer.name) { PeerRow(peer, ::call) }
-                    Pairings(::call)
-                    if (Presser.current == null) TurnOnPresser()
-                }
-            }
-            if (!inCorner) XenonApp.said?.let { Text(it) }
-            if (remote == null) {
-                if (!isAssistant) {
-                    TextButton(onClick = ::chooseAssistant) { Text("Choose xenon as your digital assistant app") }
-                }
-                if (choosing) {
-                    ModelPicker(app::call) { provider, model, key ->
-                        app.useModel(Model(provider, model, key))
-                        choosing = false
-                    }
-                } else {
-                    ChatScreen(app.chat, app.gate, focusInput = assisted, onFocused = { assisted = false }, modifier = Modifier.weight(1f)) { choosing = true }
-                }
-            }
+        when {
+            error != null -> JoinFailed(error, app::rejoin)
+            link != null -> SignIn(link)
+            name == null -> Joining()
+            remote != null -> RemoteScreen(remote, ::call, if (inCorner) Modifier.fillMaxSize() else Modifier.fillMaxSize().safeDrawingPadding())
+            else -> Joined(app)
         }
+    }
+
+    @Composable
+    private fun Joined(app: XenonApp) {
+        var page by rememberSaveable { mutableStateOf(if (app.hasModel) Page.Chat else Page.Model) }
+        val toChat = { page = Page.Chat }
+        when (page) {
+            Page.Chat -> ChatScreen(
+                app.chats,
+                app.gate,
+                focusInput = assisted,
+                onFocused = { assisted = false },
+                chooseAssistant = if (isAssistant) null else ::chooseAssistant,
+            ) { page = it }
+            Page.Model -> ModelScreen(app::call, back = toChat.takeIf { app.hasModel }) { model ->
+                app.useModel(model)
+                page = Page.Chat
+            }
+            Page.Devices -> DevicesPage(
+                app.network,
+                leave = { anyway -> leave(app, anyway) },
+                back = toChat,
+                peerActions = { peer -> PeerActions(peer.name, ::call) },
+                pairings = { Pairings(::call) },
+            ) {
+                ShareSwitch(::capture)
+                if (Presser.current == null) TurnOnPresser()
+                Said()
+            }
+            Page.Permissions -> PermissionsPage({ app.gate.asker?.ask(it) }, toChat)
+        }
+    }
+
+    private suspend fun leave(app: XenonApp, anyway: Boolean) {
+        withContext(Dispatchers.IO) { app.leave(anyway) }
+        app.chats.show(null)
     }
 
     companion object {
@@ -200,3 +213,5 @@ class MainActivity : DeviceActivity() {
             private set
     }
 }
+
+enum class Page { Chat, Model, Devices, Permissions }

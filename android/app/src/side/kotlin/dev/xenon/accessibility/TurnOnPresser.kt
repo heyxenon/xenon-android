@@ -6,9 +6,8 @@ import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -16,8 +15,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import dev.xenon.R
+import dev.xenon.shared.R as SharedR
 
 /** TurnOnPresser asks to turn on Presser, saying first what it does, as Play asks of an accessibility service. */
 @Composable
@@ -25,17 +26,17 @@ fun TurnOnPresser() {
     val context = LocalContext.current
     var asking by remember { mutableStateOf(false) }
     var restricted by remember { mutableStateOf(context.installedFromFile()) }
-    Row {
-        Text("Let your other devices press on this phone", Modifier.weight(1f))
-        Button(onClick = { asking = true }) { Text("Turn on") }
-    }
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.presser_turn_on_line)) },
+        trailingContent = { TextButton(onClick = { asking = true }) { Text(stringResource(SharedR.string.permission_turn_on)) } },
+    )
     if (asking) {
         AlertDialog(
             onDismissRequest = { asking = false },
-            title = { Text("Let your other devices press on this phone?") },
+            title = { Text(stringResource(R.string.presser_turn_on_title)) },
             text = {
-                val next = if (restricted) "Android blocks this for apps not from a store. In xenon's App info, tap ⋮, then Allow restricted settings." else "On the next screen, turn on xenon."
-                Text("xenon taps, types and swipes on this phone when one of your other devices asks, and shows that device this screen when it watches.\n\n$next")
+                val next = stringResource(if (restricted) R.string.presser_restricted else R.string.presser_next)
+                Text(stringResource(R.string.presser_turn_on_text) + "\n\n" + next)
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -46,9 +47,9 @@ fun TurnOnPresser() {
                     } else {
                         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                     }
-                }) { Text(if (restricted) "Open App info" else "Open settings") }
+                }) { Text(stringResource(if (restricted) R.string.presser_open_app_info else R.string.presser_open_settings)) }
             },
-            dismissButton = { TextButton(onClick = { asking = false }) { Text("Not now") } },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.presser_not_now)) } },
         )
     }
 }

@@ -43,13 +43,14 @@ class Running : Service() {
 
     // notification is the ongoing notice Android requires while the service runs.
     private fun notification(): Notification {
-        val channel = NotificationChannel(CHANNEL, "Running in the background", NotificationManager.IMPORTANCE_LOW)
+        val channel = NotificationChannel(CHANNEL, getString(R.string.running_channel), NotificationManager.IMPORTANCE_LOW)
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         val app = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)
         val open = PendingIntent.getActivity(this, 0, app, PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("xenon is on")
+            .setContentTitle(getString(R.string.running))
+            .setContentText(getString(R.string.running_why))
             .setContentIntent(open)
             .build()
     }

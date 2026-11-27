@@ -63,10 +63,8 @@ abstract class DeviceApp : Application(), Host {
         }
     }
 
-    // rejoin swaps in a fresh Xenon, after a settings change or this device's
-    // removal. Stopping the old one can take seconds, as it lets go of what it
-    // controls, so it stops off the main thread and the new one joins after.
-    protected open fun rejoin() {
+    // Stopping the old Go side can take seconds, as it lets go of what it controls, so it stops off the main thread.
+    open fun rejoin() {
         val old = xenon
         thread {
             old.stop()
@@ -75,6 +73,12 @@ abstract class DeviceApp : Application(), Host {
                 join()
             }
         }
+    }
+
+    // It can take a minute, so call it off the main thread; when it throws, the device stays on the network.
+    fun leave(anyway: Boolean) {
+        call("leave", JSONObject().put("anyway", anyway).toString())
+        main.post { rejoin() }
     }
 
     private fun join() {

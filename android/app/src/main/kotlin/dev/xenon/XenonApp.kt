@@ -20,11 +20,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.xenon.access.Gate
 import dev.xenon.accessibility.Presser
+import dev.xenon.chat.Chats
 import dev.xenon.control.Radio
 import dev.xenon.screen.Player
 import dev.xenon.screen.Share
 import dev.xenon.screen.Shared
 import dev.xenon.screen.Shots
+import dev.xenon.shared.R
 import dev.xenon.tools.Tools
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
@@ -76,8 +78,8 @@ class XenonApp : DeviceApp() {
     private var sharing: Shared? = null
     private val pressing = Executors.newSingleThreadExecutor()
 
-    // chat is the one chat; it outlives a rejoin.
-    val chat = Chat(::call)
+    // Kept here so the chats outlive a rejoin.
+    val chats = Chats(::call, gate) { network.name }
 
     val hasModel get() = pickedModel() != null
 
@@ -118,9 +120,9 @@ class XenonApp : DeviceApp() {
     }
 
     override fun show(topic: String, body: String) {
+        if (topic in Chats.TOPICS) return chats.onEvent(topic, body)
         super.show(topic, body)
         when (topic) {
-            "step", "done" -> chat.onEvent(topic, body)
             "peers" -> {
                 val list = JSONArray(body)
                 peers = List(list.length()) {
@@ -133,10 +135,10 @@ class XenonApp : DeviceApp() {
             // Only news when the other side ended it: Release already closed the remote.
             "released" -> if (controlling == JSONObject(body).getString("target")) {
                 controlling = null
-                said = "Control ended"
+                said = getString(R.string.control_ended)
             }
             "unwatched" -> if (watching == JSONObject(body).getString("device")) {
-                said = said ?: "$watching stopped sharing its screen." // a watch that failed already said why
+                said = said ?: getString(R.string.control_watch_ended, watching) // a watch that failed already said why
                 watching = null
             }
             "asked" -> ask(JSONObject(body).getString("device"))
@@ -213,11 +215,11 @@ class XenonApp : DeviceApp() {
             startActivity(packageManager.getLaunchIntentForPackage(packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } else {
             getSystemService(NotificationManager::class.java).apply {
-                createNotificationChannel(NotificationChannel("asks", "Asks to watch", NotificationManager.IMPORTANCE_HIGH))
+                createNotificationChannel(NotificationChannel("asks", getString(R.string.asks_channel), NotificationManager.IMPORTANCE_HIGH))
                 notify(Notices.ASKED, Notification.Builder(this@XenonApp, "asks")
-                    .setContentTitle("$device wants to see this screen")
-                    .setContentText("Tap to share it.")
-                    .setSmallIcon(android.R.drawable.presence_video_online)
+                    .setContentTitle(getString(R.string.asks_title, device))
+                    .setContentText(getString(R.string.asks_text))
+                    .setSmallIcon(R.drawable.ic_notification)
                     .setContentIntent(PendingIntent.getActivity(this@XenonApp, 0, packageManager.getLaunchIntentForPackage(packageName)!!, PendingIntent.FLAG_IMMUTABLE))
                     .setAutoCancel(true)
                     .build())

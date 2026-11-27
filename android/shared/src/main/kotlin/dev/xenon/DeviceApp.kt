@@ -16,8 +16,11 @@ import org.json.JSONObject
 // device stays on the network and serves its tools. Running keeps the process
 // alive while no screen is open.
 abstract class DeviceApp : Application(), Host {
-    private val main = Handler(Looper.getMainLooper())
-    @Volatile private lateinit var xenon: Xenon
+    protected val main = Handler(Looper.getMainLooper())
+
+    // xenon is this device's Go side; a rejoin swaps in a fresh one.
+    @Volatile protected lateinit var xenon: Xenon
+        private set
 
     // gate checks what the app's tools need; the app's screen asks through it.
     abstract val gate: Gate
@@ -61,7 +64,7 @@ abstract class DeviceApp : Application(), Host {
 
     // rejoin swaps in a fresh Xenon, after a settings change or this device's
     // removal.
-    protected fun rejoin() {
+    protected open fun rejoin() {
         xenon.stop()
         network = Network()
         join()

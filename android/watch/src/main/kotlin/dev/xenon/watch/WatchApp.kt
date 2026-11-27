@@ -15,4 +15,12 @@ class WatchApp : DeviceApp() {
     override val tools by lazy { Tools(this, gate) }
 
     override fun deviceSettings() = joinSettings("watch", "wearos").put("tools", JSONArray(tools.names))
+
+    // The watch has no Bluetooth to lend, presses nothing for the others and
+    // watches no screens, so Go never asks it to.
+    override fun radio(op: String): Unit = throw Exception("no Bluetooth here yet")
+
+    override fun press(input: String): Unit = throw Exception("can't press on this device yet")
+
+    override fun frame(device: String, frame: ByteArray) = Unit
 }

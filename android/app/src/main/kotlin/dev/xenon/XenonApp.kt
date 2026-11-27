@@ -1,11 +1,69 @@
 package dev.xenon
 
+import android.Manifest
+import android.accessibilityservice.AccessibilityService
+import android.app.Activity
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.xenon.access.Gate
+import dev.xenon.accessibility.Presser
+import dev.xenon.control.Radio
+import dev.xenon.screen.Player
+import dev.xenon.screen.Share
+import dev.xenon.screen.Shared
+import dev.xenon.screen.Shots
 import dev.xenon.tools.Tools
+import java.util.concurrent.Executors
+import kotlin.concurrent.thread
+import org.json.JSONArray
+import org.json.JSONObject
 
 // XenonApp is the phone's DeviceApp. It also answers the person's chat with
-// the model they picked.
+// the model they picked, lends this phone to the other devices to control,
+// and shares its screen with those that watch it.
 class XenonApp : DeviceApp() {
+    data class Peer(val name: String, val online: Boolean, val state: State)
+
+    // State is what a device tells the others about itself, as far as this
+    // app reads it; a device that tells nothing can do nothing.
+    data class State(
+        val platform: String = "",
+        val presses: Boolean = false,
+        val buddy: Boolean = false,
+        val buddyFor: List<String> = emptyList(),
+        val sharing: Boolean = false,
+    ) {
+        constructor(json: JSONObject) : this(
+            json.getString("platform"),
+            json.getBoolean("presses"),
+            json.getBoolean("buddy"),
+            json.optJSONArray("buddyFor")?.let { list -> List(list.length()) { list.getString(it) } }.orEmpty(), // null when none
+            json.getBoolean("sharing"),
+        )
+    }
+
+    /** ControlView is who controls this phone and what it controls, each through a pairing. */
+    data class ControlView(val controlling: List<ControlRow> = emptyList(), val controlled: List<ControlRow> = emptyList(), val hint: String = "") {
+        constructor(json: JSONObject) : this(rows(json.optJSONArray("controlling")), rows(json.optJSONArray("controlled")), json.getString("hint"))
+    }
+
+    /** ControlRow is a device in a ControlView; busy is the device controlling through its pairing now, or "". */
+    data class ControlRow(val device: String, val online: Boolean, val paired: Boolean, val busy: String) {
+        constructor(json: JSONObject) : this(json.getString("device"), json.getBoolean("online"), json.getBoolean("paired"), json.getString("busy"))
+    }
+
     override val gate = Gate(this, MainActivity::class.java)
 
     // Some tools read the app's context as they're made, which it has only
@@ -13,20 +71,73 @@ class XenonApp : DeviceApp() {
     override val tools by lazy { Tools(this, gate) }
 
     private val keys by lazy { Keys(this) }
+    private lateinit var bluetooth: Radio
+    private var sharing: Shared? = null
+    private val pressing = Executors.newSingleThreadExecutor()
 
     // chat is the one chat; it outlives a rejoin.
     val chat = Chat(::call)
 
     val hasModel get() = pickedModel() != null
 
+    override fun onCreate() {
+        app = this
+        bluetooth = Radio(this) // before joining, as Go may ask for it once on the network
+        super.onCreate()
+        announce()
+    }
+
     override fun deviceSettings() = settings(this, tools, pickedModel())
 
+    override fun radio(op: String) = bluetooth.run(op)
+
+    override fun press(input: String) = Presser.current?.press(input) ?: throw Exception("Turn on xenon in this phone's Accessibility settings.")
+
+    override fun frame(device: String, frame: ByteArray) {
+        if (device == watching) player?.play(frame)
+    }
+
     override fun show(topic: String, body: String) {
-        if (topic == "step" || topic == "done") {
-            chat.onEvent(topic, body)
-        } else {
-            super.show(topic, body)
+        super.show(topic, body)
+        when (topic) {
+            "step", "done" -> chat.onEvent(topic, body)
+            "peers" -> {
+                val list = JSONArray(body)
+                peers = List(list.length()) {
+                    val peer = list.getJSONObject(it)
+                    Peer(peer.getString("Name"), peer.getBoolean("Online"), State(peer.getJSONObject("State")))
+                }
+            }
+            "state" -> own = State(JSONObject(body))
+            "control" -> control = ControlView(JSONObject(body))
+            // Only news when the other side ended it: Release already closed the remote.
+            "released" -> if (controlling == JSONObject(body).getString("target")) {
+                controlling = null
+                said = "Control ended"
+            }
+            "unwatched" -> if (watching == JSONObject(body).getString("device")) {
+                said = said ?: "$watching stopped sharing its screen." // a watch that failed already said why
+                watching = null
+            }
+            "asked" -> ask(JSONObject(body).getString("device"))
+            "unasked" -> {
+                askedBy = null
+                getSystemService(NotificationManager::class.java).cancel(Notices.ASKED)
+            }
+            "unshare" -> unshare()
+            "encode" -> sharing?.encode(JSONObject(body).getBoolean("on"))
+            "keyframe" -> sharing?.keyFrame()
         }
+    }
+
+    // rejoin also ends control and sharing, which the old Xenon held, and
+    // tells the new one what this phone can do.
+    override fun rejoin() {
+        controlling = null
+        watching = null
+        unshare()
+        super.rejoin()
+        announce()
     }
 
     // useModel saves the model and rejoins, since Xenon reads it only at startup.
@@ -49,7 +160,134 @@ class XenonApp : DeviceApp() {
         return Model(provider, name, key)
     }
 
-    private companion object {
-        const val PICKED = "model"
+    /**
+     * send presses input on the device this phone controls, e.g. {"text":"hi"}.
+     * Inputs go in order from one thread; a failed one is dropped, and control
+     * ending shows on its own.
+     */
+    fun send(input: JSONObject) {
+        val target = controlling ?: return
+        pressing.execute { runCatching { xenon.call("press", input.put("target", target).toString()) } }
+    }
+
+    /** share shares this phone's screen with the person's grant, until unshare or Android stops it. */
+    fun share(grant: Intent) {
+        // Android 14 gives the projection only to a service already in the foreground for it.
+        val running = Running.current ?: return refuse()
+        running.foreground(ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        val projection = getSystemService(MediaProjectionManager::class.java).getMediaProjection(Activity.RESULT_OK, grant)!!
+        // Android 14 wants it before the display. It also hears Stop in Android's own controls.
+        projection.registerCallback(object : MediaProjection.Callback() {
+            override fun onStop() = unshared()
+        }, main)
+        sharing = Share(this, projection, xenon)
+        tellSharing(true)
+    }
+
+    // ask has the person here decide whether device may watch this screen:
+    // at once while xenon is in front, else once they tap the notification.
+    // With Presser on, xenon may come to the front by itself and Presser
+    // answers, so nobody needs to be here.
+    private fun ask(device: String) {
+        askedBy = device
+        MainActivity.resumed?.capture() ?: if (Presser.current != null) {
+            broughtUp = true
+            startActivity(packageManager.getLaunchIntentForPackage(packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } else {
+            getSystemService(NotificationManager::class.java).apply {
+                createNotificationChannel(NotificationChannel("asks", "Asks to watch", NotificationManager.IMPORTANCE_HIGH))
+                notify(Notices.ASKED, Notification.Builder(this@XenonApp, "asks")
+                    .setContentTitle("$device wants to see this screen")
+                    .setContentText("Tap to share it.")
+                    .setSmallIcon(android.R.drawable.presence_video_online)
+                    .setContentIntent(PendingIntent.getActivity(this@XenonApp, 0, packageManager.getLaunchIntentForPackage(packageName)!!, PendingIntent.FLAG_IMMUTABLE))
+                    .setAutoCancel(true)
+                    .build())
+            }
+        }
+    }
+
+    /**
+     * shareShots shares this phone's screen from Presser's screenshots, about
+     * 3 a second, when Android's capture question can't be answered.
+     */
+    fun shareShots(presser: AccessibilityService) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return refuse()
+        sharing = Shots(presser, xenon, ::unshared)
+        tellSharing(true)
+    }
+
+    /** refuse tells the device waiting to watch that the person didn't share, unless shots share already. */
+    fun refuse() {
+        if (sharing == null) tellSharing(false)
+    }
+
+    /** unshare stops sharing this phone's screen. */
+    fun unshare() {
+        sharing?.stop()
+    }
+
+    // unshared ends the share once Android stopped the projection.
+    private fun unshared() {
+        sharing?.release()
+        sharing = null
+        Running.current?.foreground(0)
+        tellSharing(false)
+    }
+
+    // tellSharing tells the other devices whether this screen can be watched
+    // now, off the main thread: turning it off closes every watch.
+    private fun tellSharing(on: Boolean) {
+        thread {
+            try {
+                xenon.call("share", JSONObject().put("on", on).toString())
+            } catch (e: Exception) {
+                main.post {
+                    said = e.message
+                    sharing?.stop() // so the screen is never captured while the switch shows off
+                }
+            }
+        }
+    }
+
+    /** announce tells the other devices what this phone can do for control. */
+    fun announce() {
+        val bluetooth = packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH)
+        xenon.setBuddy(bluetooth && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) // Bluetooth keyboards came in Android 9
+        xenon.setPresses(Presser.current != null)
+    }
+
+    companion object {
+        private const val PICKED = "model"
+
+        /** app is this app, for the screens and services that control and share through it. */
+        lateinit var app: XenonApp
+            private set
+
+        // What the screen shows of control and sharing, changed on the main thread.
+        var peers by mutableStateOf(emptyList<Peer>())
+        var own by mutableStateOf(State())
+        var control by mutableStateOf(ControlView())
+        var controlling by mutableStateOf<String?>(null)
+        var watching by mutableStateOf<String?>(null)
+        var said by mutableStateOf<String?>(null)
+        var askedBy: String? = null // a device waiting for the person to share this screen
+        var broughtUp = false // xenon came to the front by itself to answer an ask
+
+        /** player shows the watched screen while the remote is open; Go's threads feed it frames. */
+        @Volatile var player: Player? = null
     }
 }
+
+/** bluetoothPermissions are what Android asks the person before this phone finds and pairs with a device: Nearby devices from Android 12, location before it. */
+val bluetoothPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
+} else {
+    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+}
+
+/** bluetoothAllowed is true once the person allows bluetoothPermissions. */
+fun Context.bluetoothAllowed() = bluetoothPermissions.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+
+// rows reads a ControlView's list, null when it has none.
+private fun rows(list: JSONArray?) = List(list?.length() ?: 0) { XenonApp.ControlRow(list!!.getJSONObject(it)) }

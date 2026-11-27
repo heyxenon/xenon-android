@@ -14,12 +14,32 @@ import dev.xenon.shared.R
 // Running keeps the app's process, and with it the app's Xenon, alive while no
 // screen is open.
 class Running : Service() {
+    private var extra = 0
+
+    override fun onCreate() {
+        super.onCreate()
+        current = this
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        ServiceCompat.startForeground(this, Notices.RUNNING, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        foreground(extra)
         return START_STICKY
     }
 
+    override fun onDestroy() {
+        current = null
+        super.onDestroy()
+    }
+
     override fun onBind(intent: Intent): IBinder? = null
+
+    // foreground keeps the service in the foreground for extra too, a type the
+    // app declares for it as well, such as the phone's screen capture. A start
+    // keeps the extra, until the next call.
+    fun foreground(extra: Int) {
+        this.extra = extra
+        ServiceCompat.startForeground(this, Notices.RUNNING, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or extra)
+    }
 
     // notification is the ongoing notice Android requires while the service runs.
     private fun notification(): Notification {
@@ -34,7 +54,11 @@ class Running : Service() {
             .build()
     }
 
-    private companion object {
-        const val CHANNEL = "running"
+    companion object {
+        private const val CHANNEL = "running"
+
+        // current is the service while it runs, set on the main thread.
+        var current: Running? = null
+            private set
     }
 }

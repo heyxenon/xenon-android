@@ -3,6 +3,7 @@ package dev.xenon.watch
 import dev.xenon.DeviceApp
 import dev.xenon.access.Gate
 import dev.xenon.joinSettings
+import dev.xenon.shared.R
 import dev.xenon.tools.Tools
 import org.json.JSONArray
 
@@ -23,4 +24,11 @@ class WatchApp : DeviceApp() {
     override fun press(input: String): Unit = throw Exception("xenon can't press on this device.")
 
     override fun frame(device: String, frame: ByteArray) = Unit
+
+    // The watch has no model of its own, so it signs in to no accounts.
+    override fun openURL(url: String): Unit = throw Exception(getString(R.string.account_sign_in_on_phone))
+
+    override fun secret(name: String) = ""
+
+    override fun setSecret(name: String, secret: String): Unit = throw Exception(getString(R.string.account_sign_in_on_phone))
 }

@@ -1,9 +1,13 @@
-package dev.xenon.tools.screen
+package dev.xenon.tools.screen.touch
 
 import android.graphics.PointF
 import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 import dev.xenon.tools.Tool
+import dev.xenon.tools.screen.ScreenAccess
+import dev.xenon.tools.screen.ScreenService
+import dev.xenon.tools.screen.guard.failIfPermissionPrompt
+import dev.xenon.tools.screen.read.ScreenContent
 import org.json.JSONObject
 
 class Tap : Tool {

@@ -1,4 +1,4 @@
-package dev.xenon.tools.screen
+package dev.xenon.tools.screen.read
 
 import android.accessibilityservice.AccessibilityService.ScreenshotResult
 import android.accessibilityservice.AccessibilityService.TakeScreenshotCallback
@@ -7,6 +7,7 @@ import android.os.Build
 import android.util.Base64
 import android.view.Display
 import androidx.annotation.RequiresApi
+import dev.xenon.tools.screen.ScreenService
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit

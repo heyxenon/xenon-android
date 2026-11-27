@@ -1,4 +1,4 @@
-package dev.xenon.tools.screen
+package dev.xenon.tools.screen.read
 
 import android.graphics.PointF
 import android.graphics.Rect

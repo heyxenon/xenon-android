@@ -1,6 +1,9 @@
-package dev.xenon.tools.screen
+package dev.xenon.tools.screen.touch
 
 import dev.xenon.tools.Tool
+import dev.xenon.tools.screen.ScreenAccess
+import dev.xenon.tools.screen.ScreenService
+import dev.xenon.tools.screen.guard.failIfTapsRow
 import org.json.JSONObject
 
 class Swipe : Tool {

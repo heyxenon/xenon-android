@@ -7,7 +7,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 
 // Access is something a tool can't run without. what names it for the
-// person, as in "Xenon needs your calendar".
+// person, as in "xenon needs your calendar".
 sealed class Access(val what: String) {
     abstract fun granted(context: Context): Boolean
 }

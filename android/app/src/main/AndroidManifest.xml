@@ -15,7 +15,7 @@
         </intent>
     </queries>
 
-    <application android:name=".XenonApp" android:icon="@mipmap/ic_launcher" android:label="Xenon">
+    <application android:name=".XenonApp" android:icon="@mipmap/ic_launcher" android:label="xenon">
         <!-- singleTop: opening xenon again while it's in front, as the
              assistant does, reuses the screen rather than stacking another. -->
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">

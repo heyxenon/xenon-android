@@ -14,7 +14,7 @@ import dev.xenon.tools.sensors.Steps
 // Tools are the tools this watch offers, one per line in alphabetical order.
 class Tools(context: Context, gate: Gate) : AppTools(gate) {
     // Android lets the app start other apps' screens only while it's in front.
-    private val startsScreens = InFront("Open Xenon on the watch, then tap Continue.")
+    private val startsScreens = InFront("Open xenon on the watch, then tap Continue.")
 
     override val all = listOf(
         DeviceState(context),

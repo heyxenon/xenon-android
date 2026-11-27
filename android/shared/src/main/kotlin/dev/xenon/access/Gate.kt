@@ -49,7 +49,7 @@ class Gate(private val context: Context, private val screen: Class<out Activity>
         }
         val inFront = lacking.filterIsInstance<InFront>().firstOrNull()
         if (inFront != null) error(inFront.askToOpen)
-        var reason = "Xenon needs ${lacking.what}."
+        var reason = "xenon needs ${lacking.what}."
         for (setting in lacking.filterIsInstance<Setting>()) {
             if (setting.hint.isNotEmpty()) reason += " ${setting.hint}"
         }
@@ -73,7 +73,7 @@ class Gate(private val context: Context, private val screen: Class<out Activity>
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val notice = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Xenon needs ${lacking.what}")
+            .setContentTitle("xenon needs ${lacking.what}")
             .setContentIntent(PendingIntent.getActivity(context, 0, ask, PendingIntent.FLAG_IMMUTABLE))
             .setAutoCancel(true)
             .build()

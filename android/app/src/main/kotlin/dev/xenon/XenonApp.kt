@@ -26,6 +26,7 @@ import dev.xenon.accessibility.Presser
 import dev.xenon.chat.Chats
 import dev.xenon.devices.Radio
 import dev.xenon.model.Accounts
+import dev.xenon.model.Sources
 import dev.xenon.shared.R
 import dev.xenon.sharing.Encoding
 import dev.xenon.sharing.Share
@@ -90,6 +91,7 @@ class XenonApp : DeviceApp() {
     val chats = Chats(::call, gate) { network.name }
 
     val accounts = Accounts(::call)
+    val sources = Sources(::call)
 
     // Who answers, as the person last chose: this phone's own model, the
     // device it thinks on, both, or neither.
@@ -101,11 +103,8 @@ class XenonApp : DeviceApp() {
     val hasModel get() = model != null
     val answers get() = model != null || thinkingOn != null
 
-    // status is Go's word for who answers, such as model.loading, or null when all is well;
-    // modelFailed is why the model last chosen couldn't be used.
+    // status is Go's word for who answers, such as model.loading, or null when all is well.
     var status by mutableStateOf<String?>(null)
-        private set
-    var modelFailed by mutableStateOf<String?>(null)
         private set
 
     // The providers' names for people, such as "Anthropic", by their IDs.
@@ -180,6 +179,7 @@ class XenonApp : DeviceApp() {
 
     override fun show(topic: String, body: String) {
         if (topic in Chats.TOPICS) return chats.onEvent(topic, body)
+        if (topic == "sources") return sources.onEvent(body)
         if (topic == "account") {
             accounts.onEvent(body)
             val account = JSONObject(body)
@@ -196,7 +196,6 @@ class XenonApp : DeviceApp() {
                 }
             }
             "status" -> status = body.takeIf { JSONObject(it).has("word") }
-            "model" -> modelFailed = JSONObject(body).optString("error").ifEmpty { null }
             "up" -> MainActivity.shown?.closeSignIn()
             "state" -> {
                 own = State(JSONObject(body))

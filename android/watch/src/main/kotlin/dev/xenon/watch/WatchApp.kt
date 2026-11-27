@@ -1,5 +1,8 @@
 package dev.xenon.watch
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.xenon.DeviceApp
 import dev.xenon.access.Gate
 import dev.xenon.joinSettings
@@ -14,6 +17,10 @@ class WatchApp : DeviceApp() {
     // Some tools read the app's context as they're made, which it has only
     // once the app starts.
     override val tools by lazy { Tools(this, gate) }
+
+    // True from the network removing this watch until it joins again.
+    var removed by mutableStateOf(false)
+        private set
 
     override fun deviceSettings() = joinSettings("watch", "wearos").put("tools", JSONArray(tools.names))
 
@@ -31,4 +38,16 @@ class WatchApp : DeviceApp() {
     override fun secret(name: String) = ""
 
     override fun setSecret(name: String, secret: String): Unit = throw Exception(getString(R.string.account_sign_in_on_phone))
+
+    override fun show(topic: String, body: String) {
+        if (topic == "removed") removed = true
+        if (topic == "up") removed = false
+        super.show(topic, body)
+    }
+
+    // Call it on the main thread.
+    fun tryAgain() {
+        removed = false
+        rejoin()
+    }
 }

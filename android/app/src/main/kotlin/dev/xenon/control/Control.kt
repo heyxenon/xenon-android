@@ -42,16 +42,8 @@ typealias Call = (name: String, args: JSONObject, done: () -> Unit) -> Unit
 @Composable
 fun PeerActions(device: String, call: Call) {
     val peer = XenonApp.peers.find { it.name == device } ?: return
-    val state = peer.state
-    val buddies = XenonApp.peers.filter { it.online }.map { it.state } + XenonApp.own
-    val pressable = state.presses || buddies.any { device in it.buddyFor }
-    // Its xenon is closed, so it tells nothing.
-    if (peer.online && state.platform.isEmpty() && !pressable) Text(stringResource(R.string.control_open_xenon))
-    Row {
-        if (pressable) TextButton(onClick = { control(peer, call) }) { Text(stringResource(R.string.control_take)) }
-        // One not sharing is asked to.
-        if (state.platform in listOf("android", "macos")) TextButton(onClick = { watch(device) }) { Text(stringResource(R.string.control_watch)) }
-    }
+    if (!peer.online || !(peer.state.sharing || pressable(peer))) return
+    TextButton(onClick = { control(peer, call) }) { Text(stringResource(R.string.control_take)) }
 }
 
 /** Pairings show who controls this phone and what it controls, each through a Bluetooth pairing. */
@@ -207,11 +199,18 @@ private fun PairDialog(device: String, call: Call, close: () -> Unit) {
     )
 }
 
+// A device can be pressed on itself, or through a buddy online that pairs with it.
+private fun pressable(peer: XenonApp.Peer): Boolean {
+    val buddies = XenonApp.peers.filter { it.online }.map { it.state } + XenonApp.own
+    return peer.state.presses || buddies.any { peer.name in it.buddyFor }
+}
+
+// control opens the device's screen and takes control, which the person
+// there is asked first; refused, it stays watch-only and says why.
 private fun control(peer: XenonApp.Peer, call: Call) {
+    if (peer.state.sharing) watch(peer.name)
     call("control", JSONObject().put("target", peer.name)) {
-        if (XenonApp.said != null) return@call // it couldn't start, and the words say why: no remote
-        XenonApp.controlling = peer.name
-        if (peer.state.sharing) watch(peer.name)
+        if (XenonApp.said == null) XenonApp.controlling = peer.name
     }
 }
 

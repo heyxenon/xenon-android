@@ -56,6 +56,7 @@ import dev.xenon.design.Look
 import dev.xenon.design.Look.Space
 import dev.xenon.design.Mark
 import dev.xenon.design.landsTheSplash
+import dev.xenon.design.said
 import dev.xenon.shared.R
 import kotlinx.coroutines.delay
 import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
@@ -117,7 +118,7 @@ fun OpenFailed(why: String, retry: () -> Unit, modifier: Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(stringResource(R.string.chat_open_failed), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        Text(why, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(said(why), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         TextButton(onClick = retry) { Text(stringResource(R.string.common_try_again)) }
     }
 }
@@ -324,7 +325,7 @@ private fun AnnounceReply(chat: String?, running: Boolean, history: List<Entry>)
 
 @Composable
 private fun ended(turn: Turn, stoppedReplyLast: Boolean): String? = when (turn.state) {
-    Turn.FAILED -> stringResource(R.string.chat_failed, turn.error)
+    Turn.FAILED -> stringResource(R.string.chat_failed, said(turn.error))
     Turn.STOPPED -> if (stoppedReplyLast) null else stringResource(R.string.chat_stopped)
     Turn.AWAY -> stringResource(R.string.chat_away, turn.device)
     else -> null

@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
@@ -48,7 +49,7 @@ import dev.xenon.shared.R
 fun ChatDrawer(
     chats: Chats,
     openChat: (String?) -> Unit,
-    chooseAssistant: (() -> Unit)?,
+    version: String,
     open: (Page) -> Unit,
     rename: (Chat) -> Unit,
     delete: (Chat) -> Unit,
@@ -63,10 +64,6 @@ fun ChatDrawer(
                 Icon(painterResource(R.drawable.icon_add), null, Modifier.size(18.dp))
                 Text(stringResource(R.string.chat_new), Modifier.padding(start = Space.s))
             }
-            PageItem(R.drawable.icon_devices, stringResource(R.string.devices_title)) { open(Page.Devices) }
-            PageItem(R.drawable.icon_model, stringResource(R.string.model_label)) { open(Page.Model) }
-            PageItem(R.drawable.icon_permissions, stringResource(R.string.permissions_title)) { open(Page.Permissions) }
-            if (chooseAssistant != null) PageItem(R.drawable.icon_assistant, stringResource(R.string.assistant_choose), chooseAssistant)
             Text(
                 stringResource(R.string.chat_list),
                 Modifier.padding(start = Space.l, top = Space.l, bottom = Space.xs).semantics { heading() },
@@ -81,6 +78,17 @@ fun ChatDrawer(
                     item { Text(stringResource(R.string.chat_none), Modifier.padding(Space.l), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
+            // The settings stay at the bottom, however many chats scroll above them.
+            HorizontalDivider(Modifier.padding(vertical = Space.s))
+            PageItem(R.drawable.icon_devices, stringResource(R.string.devices_title)) { open(Page.Devices) }
+            PageItem(R.drawable.icon_model, stringResource(R.string.model_label)) { open(Page.Model) }
+            PageItem(R.drawable.icon_permissions, stringResource(R.string.permissions_title)) { open(Page.Permissions) }
+            Text(
+                version,
+                Modifier.padding(start = Space.l, top = Space.xs, bottom = Space.l),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

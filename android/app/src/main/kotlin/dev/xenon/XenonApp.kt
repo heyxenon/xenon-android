@@ -30,6 +30,8 @@ import dev.xenon.shared.R
 import dev.xenon.tools.Tools
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -83,7 +85,19 @@ class XenonApp : DeviceApp() {
 
     val accounts = Accounts(::call)
 
-    val hasModel get() = pickedModel() != null
+    // Who answers, as the person last chose: this phone's own model, the
+    // device it thinks on, both, or neither.
+    var model by mutableStateOf<Model?>(null)
+        private set
+    var thinkingOn by mutableStateOf<String?>(null)
+        private set
+
+    val hasModel get() = model != null
+    val answers get() = model != null || thinkingOn != null
+
+    // The providers' names for people, such as "Anthropic", by their IDs.
+    var providerNames by mutableStateOf(emptyMap<String, String>())
+        private set
 
     private val start by lazy { getSharedPreferences(START, MODE_PRIVATE) }
 
@@ -118,6 +132,8 @@ class XenonApp : DeviceApp() {
         welcomed = start.getBoolean("welcomed", false)
         permissionsAsked = start.getBoolean("permissions", false)
         showsScreen = start.getBoolean("shows_screen", false)
+        model = pickedModel()
+        thinkingOn = getSharedPreferences(PICKED, MODE_PRIVATE).getString("think_on", null)
         super.onCreate()
     }
 
@@ -126,7 +142,7 @@ class XenonApp : DeviceApp() {
     // on itself while Presser is on.
     override fun deviceSettings(): JSONObject {
         val buddy = packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
-        return settings(this, tools, pickedModel())
+        return settings(this, tools, pickedModel(), getSharedPreferences(PICKED, MODE_PRIVATE).getString("think_on", null))
             .put("buddy", buddy)
             .put("touch", buddy) // a buddy is a touchscreen too
             .put("presses", Presser.current != null)
@@ -193,16 +209,31 @@ class XenonApp : DeviceApp() {
         super.rejoin()
     }
 
-    // useModel saves the model and rejoins, since Xenon reads it only at
-    // startup. An account's model, such as ChatGPT's, has no key.
-    fun useModel(model: Model) {
+    // useModel has the phone answer with model from now on, which Go takes
+    // without a restart; it throws when the model can't be used. An
+    // account's model, such as ChatGPT's, has no key.
+    suspend fun useModel(model: Model) {
+        withContext(Dispatchers.IO) { call("model", who(model, thinkingOn).toString()) }
         if (model.key.isNotEmpty()) keys[model.provider] = model.key
         getSharedPreferences(PICKED, MODE_PRIVATE).edit()
             .putString("provider", model.provider)
             .putString("name", model.name)
+            .putString("provider_name", model.providerName)
             .putBoolean("keyless", model.key.isEmpty())
             .apply()
-        rejoin()
+        this.model = model
+    }
+
+    // thinkOn has device answer the chats this phone would, keeping the phone's own model for later.
+    suspend fun thinkOn(device: String?) {
+        withContext(Dispatchers.IO) { call("model", who(model, device).toString()) }
+        getSharedPreferences(PICKED, MODE_PRIVATE).edit().putString("think_on", device).apply()
+        thinkingOn = device
+    }
+
+    suspend fun loadProviderNames() {
+        val listed = JSONArray(withContext(Dispatchers.IO) { call("models", "{}") })
+        providerNames = List(listed.length()) { listed.getJSONObject(it) }.associate { it.getString("id") to it.getString("name") }
     }
 
     // pickedModel is the model picked last, or null if none was or its key
@@ -212,7 +243,7 @@ class XenonApp : DeviceApp() {
         val provider = picked.getString("provider", null) ?: return null
         val name = picked.getString("name", null) ?: return null
         val key = if (picked.getBoolean("keyless", false)) "" else keys[provider] ?: return null
-        return Model(provider, name, key)
+        return Model(provider, name, key, picked.getString("provider_name", null) ?: provider)
     }
 
     /**

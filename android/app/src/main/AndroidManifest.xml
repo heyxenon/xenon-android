@@ -60,7 +60,6 @@
         <service
             android:name=".tools.screen.ScreenService"
             android:exported="false"
-            android:label="@string/screen_service"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />

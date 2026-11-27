@@ -4,30 +4,37 @@ import android.Manifest
 import android.app.role.RoleManager
 import android.content.Context
 import android.os.Build
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.xenon.access.Access
 import dev.xenon.access.Permission
+import dev.xenon.accessibility.presserAllowance
 import dev.xenon.design.Look.Space
 import dev.xenon.design.PageScaffold
+import dev.xenon.design.XenonTheme
 import dev.xenon.shared.R
 import dev.xenon.tools.calendar.CalendarAccess
 import dev.xenon.tools.files.filesAccess
@@ -37,27 +44,27 @@ import dev.xenon.tools.screen.ScreenAccess
 
 // Allowance is one row: on says whether it's allowed now, and turnOn asks for it.
 class Allowance(
+    @DrawableRes val icon: Int,
     @StringRes val title: Int,
-    @StringRes val about: Int,
     val on: (Context) -> Boolean,
     val turnOn: () -> Unit,
 )
 
 // One row can cover several accesses, such as reading and adding to the calendar.
-private fun accesses(@StringRes title: Int, @StringRes about: Int, accesses: List<Access>, ask: (List<Access>) -> Unit) =
-    Allowance(title, about, { context -> accesses.all { it.granted(context) } }) { ask(accesses) }.takeIf { accesses.isNotEmpty() }
+private fun accesses(@DrawableRes icon: Int, @StringRes title: Int, accesses: List<Access>, ask: (List<Access>) -> Unit) =
+    Allowance(icon, title, { context -> accesses.all { it.granted(context) } }) { ask(accesses) }.takeIf { accesses.isNotEmpty() }
 
 // In the order the person most needs them.
 fun allowances(context: Context, app: XenonApp, ask: (List<Access>) -> Unit, chooseAssistant: () -> Unit) = listOfNotNull(
-    Allowance(R.string.permissions_assistant, R.string.permissions_assistant_about, ::isAssistant, chooseAssistant),
-    accesses(R.string.permissions_accessibility, R.string.permissions_accessibility_phone, listOf(ScreenAccess), ask),
-    Allowance(R.string.permissions_show_screen, R.string.permissions_show_screen_about, { app.showsScreen }, app::showScreen),
-    accesses(R.string.permissions_notifications, R.string.permissions_notifications_about, notifyAccess(), ask),
-    accesses(R.string.permissions_local_network, R.string.permissions_local_network_about, localNetworkAccess(), ask),
-    accesses(R.string.permissions_calendar, R.string.permissions_calendar_about, CalendarAccess, ask),
-    accesses(R.string.permissions_files, R.string.permissions_files_about, listOf(filesAccess(context)), ask),
-    accesses(R.string.permissions_notices, R.string.permissions_notices_about, listOf(NoticeListener.access(context)), ask),
-    accesses(R.string.permissions_ring, R.string.permissions_ring_about, ringNeeds(context), ask),
+    Allowance(R.drawable.icon_assistant, R.string.permissions_assistant, ::isAssistant, turnOn = chooseAssistant),
+    presserAllowance(context) ?: accesses(R.drawable.icon_control, R.string.permissions_accessibility, listOf(ScreenAccess), ask),
+    Allowance(R.drawable.icon_screen, R.string.permissions_show_screen, { app.showsScreen }, app::showScreen),
+    accesses(R.drawable.icon_notifications, R.string.permissions_notifications, notifyAccess(), ask),
+    accesses(R.drawable.icon_devices, R.string.permissions_local_network, localNetworkAccess(), ask),
+    accesses(R.drawable.icon_permissions, R.string.permissions_calendar, CalendarAccess, ask),
+    accesses(R.drawable.icon_permissions, R.string.permissions_files, listOf(filesAccess(context)), ask),
+    accesses(R.drawable.icon_notifications, R.string.permissions_notices, listOf(NoticeListener.access(context)), ask),
+    accesses(R.drawable.icon_phone, R.string.permissions_ring, ringNeeds(context), ask),
 )
 
 // Android only says which app is the assistant from Android 10.
@@ -94,30 +101,28 @@ fun PermissionsPage(allowances: List<Allowance>, back: (() -> Unit)?, onboarding
     PageScaffold(title, back, bottomBar) { padding ->
         LazyColumn(contentPadding = padding) {
             items(allowances) { allowance ->
-                val on = remember(looked) { allowance.on(context) }
-                ListItem(
-                    headlineContent = { Text(stringResource(allowance.title)) },
-                    supportingContent = { Text(stringResource(allowance.about)) },
-                    trailingContent = {
-                        if (on) {
-                            Text(stringResource(R.string.common_on))
-                        } else {
-                            TextButton(onClick = {
-                                allowance.turnOn()
-                                looked++
-                            }) { Text(stringResource(R.string.common_turn_on)) }
-                        }
-                    },
-                )
-            }
-            item {
-                Text(
-                    stringResource(R.string.permissions_also),
-                    Modifier.padding(horizontal = Space.l, vertical = Space.m),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                // Read on each look, and as the app's state changes.
+                val on = looked.let { allowance.on(context) }
+                Row(allowance, on) {
+                    if (on) Icon(painterResource(R.drawable.icon_check), null, tint = XenonTheme.colors.ok)
+                }
             }
         }
     }
+}
+
+// A row is its icon and name. One still to turn on stands out in the accent
+// colour and turns on when tapped.
+@Composable
+private fun Row(allowance: Allowance, on: Boolean, trailing: @Composable () -> Unit) {
+    val ask = !on
+    val colors = MaterialTheme.colorScheme
+    ListItem(
+        headlineContent = { Text(stringResource(allowance.title)) },
+        Modifier.padding(horizontal = Space.s, vertical = Space.xs).clip(MaterialTheme.shapes.medium)
+            .then(if (ask) Modifier.clickable(onClick = allowance.turnOn) else Modifier),
+        leadingContent = { Icon(painterResource(allowance.icon), null, tint = if (ask) colors.primary else colors.onSurfaceVariant) },
+        trailingContent = trailing,
+        colors = if (ask) ListItemDefaults.colors(containerColor = colors.primaryContainer, headlineColor = colors.onPrimaryContainer, supportingColor = colors.onPrimaryContainer) else ListItemDefaults.colors(),
+    )
 }

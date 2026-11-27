@@ -1,7 +1,8 @@
 package dev.xenon.accessibility
 
 import android.accessibilityservice.AccessibilityService
-import androidx.compose.runtime.Composable
+import android.content.Context
+import dev.xenon.Allowance
 
 // Play allows Accessibility mainly for tools that help people with disabilities, so the Play build has no remote control.
 class Presser private constructor() {
@@ -18,6 +19,5 @@ class Presser private constructor() {
     }
 }
 
-/** TurnOnPresser has nothing to turn on in the Play build. */
-@Composable
-fun TurnOnPresser() = Unit
+// The Play build has no remote control, so its Accessibility row is the tools' own.
+fun presserAllowance(context: Context): Allowance? = null

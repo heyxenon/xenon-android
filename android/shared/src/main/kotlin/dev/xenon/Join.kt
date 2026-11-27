@@ -11,8 +11,9 @@ import kotlin.concurrent.thread
 import org.json.JSONArray
 import org.json.JSONObject
 
-// label is what the device calls itself, such as "Gokul's Mac".
-data class Peer(val name: String, val online: Boolean, val label: String = name, val kind: String = "")
+// label is what the device calls itself, such as "Studio Mac".
+// model is the model it answers with, or "" when it can't be thought on.
+data class Peer(val name: String, val online: Boolean, val label: String = name, val kind: String = "", val model: String = "")
 
 // Network is where this device stands on the network, for a screen to show.
 data class Network(
@@ -61,7 +62,7 @@ private fun peersOf(list: JSONArray) = List(list.length()) {
     val name = peer.getString("Name")
     val state = peer.optJSONObject("State") ?: JSONObject()
     val kind = state.optString("kind").ifEmpty { kindOf(peer.optString("OS")) }
-    Peer(name, peer.getBoolean("Online"), state.optString("label").ifEmpty { name }, kind)
+    Peer(name, peer.getBoolean("Online"), state.optString("label").ifEmpty { name }, kind, state.optString("model"))
 }
 
 private fun kindOf(os: String) = when (os) {

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import dev.xenon.design.Look.Space
 import dev.xenon.design.Mark
 import dev.xenon.design.landsTheSplash
+import dev.xenon.design.said
 import dev.xenon.shared.R
 
 // Signing in happens in the browser, so once it opens the screen says it waits for it.
@@ -62,7 +63,7 @@ fun Joining() {
 fun JoinFailed(error: String, tryAgain: () -> Unit) {
     Opening {
         Text(stringResource(R.string.join_couldnt), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Text(error, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(said(error), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Button(onClick = tryAgain, Modifier.padding(top = Space.s)) { Text(stringResource(R.string.common_try_again)) }
     }
 }

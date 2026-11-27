@@ -41,6 +41,7 @@ import dev.xenon.Page
 import dev.xenon.access.Gate
 import dev.xenon.access.needs
 import dev.xenon.design.Look.Space
+import dev.xenon.said
 import dev.xenon.shared.R
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -53,7 +54,7 @@ fun ChatScreen(
     gate: Gate,
     focusInput: Boolean,
     onFocused: () -> Unit,
-    chooseAssistant: (() -> Unit)?,
+    version: String,
     answers: Boolean,
     open: (Page) -> Unit,
 ) {
@@ -68,7 +69,7 @@ fun ChatScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                snackbar.showSnackbar(context.getString(failed, e.message.orEmpty()))
+                snackbar.showSnackbar(context.getString(failed, context.said(e.message.orEmpty())))
             }
         }
     }
@@ -88,7 +89,7 @@ fun ChatScreen(
     }
     ModalNavigationDrawer(
         drawerState = drawer,
-        drawerContent = { ChatDrawer(chats, openChat, chooseAssistant, open, { renaming = it }, { deleting = it }) },
+        drawerContent = { ChatDrawer(chats, openChat, version, open, { renaming = it }, { deleting = it }) },
     ) {
         Scaffold(
             topBar = {

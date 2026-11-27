@@ -5,18 +5,23 @@ import dev.xenon.tools.Tools
 import org.json.JSONArray
 import org.json.JSONObject
 
-// Model is the model the agent thinks with, and the key to reach it.
-data class Model(val provider: String, val name: String, val key: String)
+// Model is the model the agent thinks with, and the key to reach it; providerName is for people.
+data class Model(val provider: String, val name: String, val key: String, val providerName: String = provider)
 
 // settings describes this phone to Xenon.
-fun settings(context: Context, tools: Tools, model: Model?): JSONObject {
-    val settings = context.joinSettings("phone", "android").put("tools", JSONArray(tools.names))
+fun settings(context: Context, tools: Tools, model: Model?, thinkOn: String?): JSONObject =
+    context.joinSettings("phone", "android").put("tools", JSONArray(tools.names))
         .put("libs", context.applicationInfo.nativeLibraryDir) // llama.cpp for local models
+        .put("model", who(model, thinkOn))
+
+// who is who answers, as Go's model call and settings take it: {} when nothing does.
+fun who(model: Model?, thinkOn: String?): JSONObject {
+    val who = JSONObject()
     if (model != null) {
-        val picked = JSONObject().put("provider", model.provider).put("name", model.name)
+        who.put("provider", model.provider).put("name", model.name)
         // An account's model, such as ChatGPT's, signs in instead of a key.
-        if (model.key.isNotEmpty()) picked.put("key", model.key)
-        settings.put("model", picked)
+        if (model.key.isNotEmpty()) who.put("key", model.key)
     }
-    return settings
+    if (thinkOn != null) who.put("thinkOn", thinkOn)
+    return who
 }

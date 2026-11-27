@@ -23,32 +23,11 @@ import android.util.Size
 import android.view.Display
 import android.view.Surface
 import androidx.annotation.RequiresApi
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import bind.Xenon
 import dev.xenon.XenonApp
 import dev.xenon.shared.R
 import kotlin.concurrent.thread
 import kotlin.math.roundToInt
-
-/** ShareSwitch shares this phone's screen once the person lets Android capture it, through capture. */
-@Composable
-fun ShareSwitch(capture: () -> Unit) {
-    val sharing = XenonApp.own.sharing
-    val turn = { on: Boolean -> if (on) capture() else XenonApp.app.unshare() }
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.share_screen)) },
-        supportingContent = { Text(stringResource(R.string.share_screen_about)) },
-        trailingContent = { Switch(sharing, null) },
-        modifier = Modifier.toggleable(sharing, role = Role.Switch, onValueChange = turn),
-    )
-}
 
 // What a shared screen is tuned by.
 private const val BIT_RATE = 4_000_000

@@ -56,7 +56,7 @@ class Accounts(private val call: (name: String, args: String) -> String) {
         for (i in 0 until providers.length()) {
             val listed = providers.getJSONObject(i)
             val models = listed.optJSONArray("models") ?: continue
-            if (listed.getString("id") == provider && models.length() > 0) return Model(provider, models.getJSONObject(0).getString("id"), "")
+            if (listed.getString("id") == provider && models.length() > 0) return Model(provider, models.getJSONObject(0).getString("id"), "", listed.getString("name"))
         }
         return null
     }

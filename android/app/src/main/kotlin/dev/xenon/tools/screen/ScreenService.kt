@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
 val ScreenAccess = Setting(
     Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
     "screen control",
-    hint = "On a sideloaded build, Settings may block it until the person taps Allow restricted settings in xenon's App info.",
+    hint = "In Accessibility settings it's called xenon tools. On a sideloaded build, Settings may block it until the person taps Allow restricted settings in xenon's App info.",
 ) { ScreenService.running }
 
 // ScreenService reads the screen and touches it for the screen tools.

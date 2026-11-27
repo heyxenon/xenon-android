@@ -34,7 +34,7 @@ fun TurnOnPresser() {
             onDismissRequest = { asking = false },
             title = { Text("Let your other devices press on this phone?") },
             text = {
-                val next = if (restricted) "Android blocks this for apps not from a store. In xenon's App info, tap ⋮, then Allow restricted settings." else "On the next screen, turn on xenon."
+                val next = if (restricted) "Android blocks this for apps not from a store. In xenon's App info, tap ⋮, then Allow restricted settings." else "On the next screen, turn on xenon remote control."
                 Text("xenon taps, types and swipes on this phone when one of your other devices asks, and shows that device this screen when it watches.\n\n$next")
             },
             confirmButton = {

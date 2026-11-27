@@ -6,7 +6,7 @@ import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import dev.xenon.Allowance
+import dev.xenon.permissions.Allowance
 import dev.xenon.shared.R
 
 // One Accessibility service reads and taps for the tools and presses for

@@ -1,4 +1,4 @@
-package dev.xenon
+package dev.xenon.firstrun
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,9 +29,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.xenon.MainActivity
 import dev.xenon.design.Look.Space
-import dev.xenon.design.Mark
-import dev.xenon.design.landsTheSplash
 import dev.xenon.design.said
 import dev.xenon.shared.R
 

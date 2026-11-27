@@ -1,4 +1,4 @@
-package dev.xenon.design
+package dev.xenon.firstrun
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
+import dev.xenon.design.XenonTheme
 
 @Composable
 fun Mark(size: Dp, modifier: Modifier = Modifier) {

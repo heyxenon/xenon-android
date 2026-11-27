@@ -1,4 +1,4 @@
-package dev.xenon
+package dev.xenon.permissions
 
 import android.Manifest
 import android.app.role.RoleManager
@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import dev.xenon.XenonApp
 import dev.xenon.access.Access
 import dev.xenon.access.Permission
 import dev.xenon.accessibility.presserAllowance

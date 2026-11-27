@@ -1,4 +1,4 @@
-package dev.xenon
+package dev.xenon.firstrun
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import dev.xenon.XenonApp
 import dev.xenon.design.said
+import dev.xenon.model.Accounts
+import dev.xenon.said
 import dev.xenon.shared.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch

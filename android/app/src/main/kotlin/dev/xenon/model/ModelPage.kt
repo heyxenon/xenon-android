@@ -1,4 +1,4 @@
-package dev.xenon
+package dev.xenon.model
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
@@ -46,9 +46,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import dev.xenon.Model
+import dev.xenon.XenonApp
 import dev.xenon.design.Look.Space
 import dev.xenon.design.PageScaffold
 import dev.xenon.design.said
+import dev.xenon.said
 import dev.xenon.shared.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers

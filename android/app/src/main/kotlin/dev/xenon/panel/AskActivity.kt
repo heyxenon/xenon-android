@@ -1,4 +1,4 @@
-package dev.xenon.ask
+package dev.xenon.panel
 
 import android.app.KeyguardManager
 import android.content.Intent

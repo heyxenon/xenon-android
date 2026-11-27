@@ -1,4 +1,4 @@
-package dev.xenon.screen
+package dev.xenon.sharing
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Context

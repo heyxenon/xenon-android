@@ -19,7 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.xenon.XenonApp
-import dev.xenon.screen.realSize
+import dev.xenon.sharing.realSize
 import kotlin.math.abs
 import org.json.JSONObject
 

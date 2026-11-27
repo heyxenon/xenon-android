@@ -54,8 +54,8 @@ import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.rememberMarkdownState
 import dev.xenon.design.Look
 import dev.xenon.design.Look.Space
-import dev.xenon.design.Mark
-import dev.xenon.design.landsTheSplash
+import dev.xenon.firstrun.Mark
+import dev.xenon.firstrun.landsTheSplash
 import dev.xenon.design.said
 import dev.xenon.shared.R
 import kotlinx.coroutines.delay

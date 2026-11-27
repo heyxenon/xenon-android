@@ -1,4 +1,4 @@
-package dev.xenon.ask
+package dev.xenon.panel
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility

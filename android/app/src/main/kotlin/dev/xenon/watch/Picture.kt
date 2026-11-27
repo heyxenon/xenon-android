@@ -1,4 +1,4 @@
-package dev.xenon.screen
+package dev.xenon.watch
 
 import android.app.Activity
 import android.app.PictureInPictureParams
@@ -27,7 +27,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.xenon.XenonApp
-import dev.xenon.control.Call
+import dev.xenon.devices.Call
+import dev.xenon.sharing.realSize
 import java.nio.ByteBuffer
 import org.json.JSONObject
 

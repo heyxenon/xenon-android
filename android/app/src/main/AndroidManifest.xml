@@ -44,7 +44,7 @@
         <!-- Makes xenon one of the apps the person can choose as the phone's
              assistant, which holding the power or home button opens. -->
         <activity
-            android:name=".ask.AskActivity"
+            android:name=".panel.AskActivity"
             android:excludeFromRecents="true"
             android:exported="true"
             android:launchMode="singleTask"

@@ -1,4 +1,4 @@
-package dev.xenon.control
+package dev.xenon.devices
 
 import android.app.PictureInPictureParams
 import androidx.activity.compose.BackHandler
@@ -48,16 +48,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import dev.xenon.Heading
 import dev.xenon.MainActivity
 import dev.xenon.XenonApp
 import dev.xenon.design.Look
 import dev.xenon.design.Look.Space
 import dev.xenon.design.XenonTheme
 import dev.xenon.design.said
-import dev.xenon.screen.Picture
-import dev.xenon.screen.touches
 import dev.xenon.shared.R
+import dev.xenon.watch.Picture
+import dev.xenon.watch.touches
 import kotlinx.coroutines.delay
 import org.json.JSONObject
 

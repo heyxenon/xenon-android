@@ -23,6 +23,7 @@ dependencies {
     implementation("androidx.activity:activity:1.13.0")
     implementation("androidx.core:core:1.18.0")
     implementation("androidx.lifecycle:lifecycle-process:2.9.4")
+    implementation("com.google.crypto.tink:tink-android:1.24.0")
 }
 
 // common/generate writes the look, icons, words, logo and font from common/ before each build; they

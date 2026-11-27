@@ -37,7 +37,7 @@ android {
 
 dependencies {
     // Built by shared/libxenon/build.sh android.
-    // llama.cpp and libffi for local models: ../stage-llama.sh
+    // llama.cpp for local models, and libffi in :shared: ../stage-llama.sh
     implementation(files("libs/xenon.aar"))
     implementation(project(":shared"))
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))

@@ -5,3 +5,4 @@ app/libs/
 .idea/
 .kotlin/
 app/src/*/jniLibs/
+shared/src/*/jniLibs/

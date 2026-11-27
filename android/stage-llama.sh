@@ -1,7 +1,8 @@
 #!/bin/sh
 # Puts what local models need into jniLibs: the llama.cpp release that Kronk
-# pins, for any phone and for Snapdragon, and libffi built with the NDK
-# (Android doesn't ship it).
+# pins, for any phone and for Snapdragon, into the app, and libffi built with
+# the NDK (Android doesn't ship it) into the shared module, as the phone and
+# the watch both load it with xenon's Go library.
 set -eu
 LLAMA=b12283
 LLAMA_SHA256=96c61952425f2d61a48835e056238c1fd3b5b59aece70af82c3953da61661d9e
@@ -12,7 +13,7 @@ LIBFFI_SHA256=81e879c094cc5ec3186c48510c6385ac6b3e866192e8bc71a35245703757ee40
 cd "$(dirname "$0")"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-rm -rf app/src/*/jniLibs
+rm -rf app/src/*/jniLibs shared/src/*/jniLibs
 
 stage() {
 	flavour=$1 release=$2 sha=$3 libdir=$4
@@ -28,7 +29,7 @@ stage() {
 stage generic android-arm64 "$LLAMA_SHA256" .
 stage snapdragon android-arm64-snapdragon "$LLAMA_SNAPDRAGON_SHA256" lib
 
-out=app/src/main/jniLibs/arm64-v8a
+out=shared/src/main/jniLibs/arm64-v8a
 mkdir -p "$out"
 curl -fsSL -o "$tmp/libffi.tar.gz" "https://github.com/libffi/libffi/releases/download/v$LIBFFI/libffi-$LIBFFI.tar.gz"
 echo "$LIBFFI_SHA256  $tmp/libffi.tar.gz" | shasum -a 256 -c -

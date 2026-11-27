@@ -54,6 +54,7 @@ fun ChatScreen(
     gate: Gate,
     version: String,
     answers: Boolean,
+    status: String?,
     open: (Page) -> Unit,
 ) {
     val drawer = rememberDrawerState(DrawerValue.Closed)
@@ -117,14 +118,14 @@ fun ChatScreen(
                     },
                 )
             },
-            bottomBar = { ChatInput(chats, gate, answers, Modifier.navigationBarsPadding().imePadding(), tryTo = ::tryTo) },
+            bottomBar = { ChatInput(chats, gate, answers, Modifier.navigationBarsPadding().imePadding(), status = status, tryTo = ::tryTo) },
             snackbarHost = { SnackbarHost(snackbar) },
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
                 if (chats.opening) LinearProgressIndicator(Modifier.fillMaxWidth())
                 val content = Modifier.fillMaxWidth().weight(1f)
                 when {
-                    chats.open == null -> EmptyChat(content, chooseModel = { open(Page.Model) }.takeUnless { answers })
+                    chats.open == null -> EmptyChat(content, chooseModel = { open(Page.Model) }.takeUnless { answers }, status)
                     chats.failed != null -> OpenFailed(chats.failed.orEmpty(), { scope.launch { chats.reload() } }, content)
                     holdsNothing(chats) -> NothingYet(content)
                     else -> Feed(chats, { tryTo(R.string.chat_unqueue_failed) { chats.unqueue(it) } }, content)
@@ -152,6 +153,7 @@ fun ChatInput(
     answers: Boolean,
     modifier: Modifier = Modifier,
     focusInput: Boolean = false,
+    status: String? = null,
     tryTo: (Int, suspend () -> Unit) -> Unit,
 ) {
     var text by rememberSaveable { mutableStateOf("") }
@@ -201,6 +203,7 @@ fun ChatInput(
             stop = { tryTo(R.string.chat_stop_failed) { chats.stop() } },
             focusInput = focusInput,
             answers = answers,
+            status = status,
         )
     }
 }

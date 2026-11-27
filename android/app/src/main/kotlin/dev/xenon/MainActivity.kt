@@ -53,6 +53,7 @@ import dev.xenon.design.Look
 import dev.xenon.design.Look.Space
 import dev.xenon.design.XenonTheme
 import dev.xenon.design.landingSpot
+import dev.xenon.design.said
 import dev.xenon.screen.captureIntent
 import dev.xenon.shared.R
 import kotlin.concurrent.thread
@@ -265,8 +266,9 @@ class MainActivity : DeviceActivity() {
                 app.gate,
                 version = version(),
                 answers = app.answers,
+                status = app.status?.let { said(it) },
             ) { page = it }
-            Page.Model -> ModelScreen(app::call, whoAnswers(app), back = toChat) { model ->
+            Page.Model -> ModelScreen(app::call, whoAnswers(app), back = toChat, Status(app.status, app.modelFailed)) { model ->
                 app.useModel(model)
                 page = Page.Chat
             }

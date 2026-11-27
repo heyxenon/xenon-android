@@ -101,6 +101,13 @@ class XenonApp : DeviceApp() {
     val hasModel get() = model != null
     val answers get() = model != null || thinkingOn != null
 
+    // status is Go's word for who answers, such as model.loading, or null when all is well;
+    // modelFailed is why the model last chosen couldn't be used.
+    var status by mutableStateOf<String?>(null)
+        private set
+    var modelFailed by mutableStateOf<String?>(null)
+        private set
+
     // The providers' names for people, such as "Anthropic", by their IDs.
     var providerNames by mutableStateOf(emptyMap<String, String>())
         private set
@@ -191,6 +198,8 @@ class XenonApp : DeviceApp() {
                     Peer(peer.getString("Name"), peer.getBoolean("Online"), State(peer.getJSONObject("State")))
                 }
             }
+            "status" -> status = body.takeIf { JSONObject(it).has("word") }
+            "model" -> modelFailed = JSONObject(body).optString("error").ifEmpty { null }
             "up" -> if (start.getBoolean(SHOWS_SCREEN, false)) showScreen(true)
             // A tool can turn sharing on too, and the person's switch shows it.
             "state" -> {

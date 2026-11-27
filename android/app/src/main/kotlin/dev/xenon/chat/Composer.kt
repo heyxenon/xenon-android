@@ -45,6 +45,7 @@ fun Composer(
     stop: () -> Unit,
     focusInput: Boolean,
     answers: Boolean,
+    status: String? = null,
 ) {
     val sendable = text.isNotBlank() && !sending && answers
     val box = remember { FocusRequester() }
@@ -60,7 +61,7 @@ fun Composer(
         text,
         onText,
         Modifier.fillMaxWidth().padding(horizontal = Space.m, vertical = Space.s).focusRequester(box),
-        placeholder = { Text(stringResource(if (answers) R.string.chat_ask else R.string.model_choose_who)) },
+        placeholder = { Text(status ?: stringResource(if (answers) R.string.chat_ask else R.string.model_choose_who)) },
         trailingIcon = {
             Row {
                 if (running) StopButton(stop)

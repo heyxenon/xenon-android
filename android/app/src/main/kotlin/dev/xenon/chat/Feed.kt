@@ -89,9 +89,9 @@ fun Feed(chats: Chats, unqueue: (Queued) -> Unit, modifier: Modifier) {
     }
 }
 
-// With nothing to answer, it says so and offers the model page.
+// With nothing to answer, it says so and offers the model page; status is Go's word for who answers, as the model loading.
 @Composable
-fun EmptyChat(modifier: Modifier, chooseModel: (() -> Unit)?) {
+fun EmptyChat(modifier: Modifier, chooseModel: (() -> Unit)?, status: String? = null) {
     Column(
         modifier.padding(Space.xl),
         verticalArrangement = Arrangement.Center,
@@ -99,7 +99,7 @@ fun EmptyChat(modifier: Modifier, chooseModel: (() -> Unit)?) {
     ) {
         Mark(64.dp, Modifier.landsTheSplash())
         Text(
-            stringResource(if (chooseModel == null) R.string.chat_empty else R.string.model_nothing_answers),
+            status ?: stringResource(if (chooseModel == null) R.string.chat_empty else R.string.model_nothing_answers),
             Modifier.padding(top = Space.l),
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,

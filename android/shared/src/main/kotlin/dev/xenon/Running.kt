@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import androidx.core.app.ServiceCompat
+import dev.xenon.shared.R
 
 // Running keeps the app's process, and with it the app's Xenon, alive while no
 // screen is open.
@@ -27,7 +28,7 @@ class Running : Service() {
         val app = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)
         val open = PendingIntent.getActivity(this, 0, app, PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.presence_online)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Xenon is on")
             .setContentIntent(open)
             .build()

@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.xenon.Notices
+import dev.xenon.shared.R
 
 // Gate checks that a tool has what it needs. It never waits: it asks the
 // person, or leaves a notice when xenon isn't on screen, and fails at once.
@@ -71,7 +72,7 @@ class Gate(private val context: Context, private val screen: Class<out Activity>
         val ask = Intent(context, screen)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val notice = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Xenon needs ${lacking.what}")
             .setContentIntent(PendingIntent.getActivity(context, 0, ask, PendingIntent.FLAG_IMMUTABLE))
             .setAutoCancel(true)

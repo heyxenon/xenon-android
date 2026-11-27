@@ -28,13 +28,23 @@ class Gate(private val context: Context, private val screen: Class<out Activity>
     var missing by mutableStateOf(emptyList<Access>())
         private set
 
+    // waitingToAsk is whether a tool lacked something while xenon was in the
+    // background, for its screen to ask once when it next comes to the front.
+    // Set and cleared on the main thread.
+    var waitingToAsk = false
+
     fun require(needs: List<Access>) {
         val lacking = needs.filterNot { it.granted(context) }
         if (lacking.isEmpty()) return
         main.post {
             missing = lacking
             val asker = asker
-            if (asker != null) asker.ask(lacking) else notice(lacking)
+            if (asker != null) {
+                asker.ask(lacking)
+            } else {
+                waitingToAsk = true
+                notice(lacking)
+            }
         }
         val inFront = lacking.filterIsInstance<InFront>().firstOrNull()
         if (inFront != null) error(inFront.askToOpen)

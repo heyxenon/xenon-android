@@ -32,11 +32,6 @@ class Setting(
     override fun granted(context: Context) = on(context)
 }
 
-// Question is access the person gives in xenon itself, as a yes to ask.
-class Question(what: String, private val yes: () -> Boolean, val ask: () -> Unit) : Access(what, R.string.access_needs) {
-    override fun granted(context: Context) = yes()
-}
-
 // InFront is xenon's screen in front: Android lets an app start another
 // app's screen only from there, unless something else exempts it. Xenon can't
 // ask for it, so the model gets askToOpen, which asks the person to open xenon.

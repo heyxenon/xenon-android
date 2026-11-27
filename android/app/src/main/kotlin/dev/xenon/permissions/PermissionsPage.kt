@@ -43,13 +43,11 @@ import dev.xenon.tools.notices.NoticeListener
 import dev.xenon.tools.ring.ringNeeds
 import dev.xenon.tools.screen.ScreenAccess
 
-// Allowance is one row: on says whether it's allowed now, and turnOn asks for
-// it. A row with turnOff is a setting, which tapping turns off again.
+// Allowance is one row: on says whether it's allowed now, and turnOn asks for it.
 class Allowance(
     @DrawableRes val icon: Int,
     @StringRes val title: Int,
     val on: (Context) -> Boolean,
-    val turnOff: (() -> Unit)? = null,
     val turnOn: () -> Unit,
 )
 
@@ -59,9 +57,8 @@ private fun accesses(@DrawableRes icon: Int, @StringRes title: Int, accesses: Li
 
 // In the order the person most needs them.
 fun allowances(context: Context, app: XenonApp, ask: (List<Access>) -> Unit, chooseAssistant: () -> Unit) = listOfNotNull(
-    Allowance(R.drawable.icon_assistant, R.string.permissions_assistant, ::isAssistant, turnOn = chooseAssistant),
+    Allowance(R.drawable.icon_assistant, R.string.permissions_assistant, ::isAssistant, chooseAssistant),
     presserAllowance(context) ?: accesses(R.drawable.icon_control, R.string.permissions_accessibility, listOf(ScreenAccess), ask),
-    Allowance(R.drawable.icon_screen, R.string.permissions_show_screen, { XenonApp.own.sharing }, { app.showScreen(false) }) { app.showScreen(true) },
     accesses(R.drawable.icon_notifications, R.string.permissions_notifications, notifyAccess(), ask),
     accesses(R.drawable.icon_devices, R.string.permissions_local_network, localNetworkAccess(), ask),
     accesses(R.drawable.icon_permissions, R.string.permissions_calendar, CalendarAccess, ask),
@@ -115,16 +112,15 @@ fun PermissionsPage(allowances: List<Allowance>, back: (() -> Unit)?, onboarding
 }
 
 // A row is its icon and name. One still to turn on stands out in the accent
-// colour and turns on when tapped; a setting that is on turns off when tapped.
+// colour and turns on when tapped.
 @Composable
 private fun Row(allowance: Allowance, on: Boolean, trailing: @Composable () -> Unit) {
     val ask = !on
-    val tap = if (ask) allowance.turnOn else allowance.turnOff
     val colors = MaterialTheme.colorScheme
     ListItem(
         headlineContent = { Text(stringResource(allowance.title)) },
         Modifier.padding(horizontal = Space.s, vertical = Space.xs).clip(MaterialTheme.shapes.medium)
-            .then(if (tap != null) Modifier.clickable(onClick = tap) else Modifier),
+            .then(if (ask) Modifier.clickable(onClick = allowance.turnOn) else Modifier),
         leadingContent = { Icon(painterResource(allowance.icon), null, tint = if (ask) colors.primary else colors.onSurfaceVariant) },
         trailingContent = trailing,
         colors = if (ask) ListItemDefaults.colors(containerColor = colors.primaryContainer, headlineColor = colors.onPrimaryContainer, supportingColor = colors.onPrimaryContainer) else ListItemDefaults.colors(),

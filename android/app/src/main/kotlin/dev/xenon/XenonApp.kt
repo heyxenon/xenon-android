@@ -53,7 +53,6 @@ class XenonApp : DeviceApp() {
         val presses: Boolean = false,
         val buddy: Boolean = false,
         val buddyFor: List<String> = emptyList(),
-        val sharing: Boolean = false,
         val controlledBy: String = "",
     ) {
         constructor(json: JSONObject) : this(
@@ -61,7 +60,6 @@ class XenonApp : DeviceApp() {
             json.getBoolean("presses"),
             json.getBoolean("buddy"),
             json.optJSONArray("buddyFor")?.let { list -> List(list.length()) { list.getString(it) } }.orEmpty(), // null when none
-            json.optBoolean("sharing"), // Go doesn't send it: any device can be watched
             json.optString("controlledBy"),
         )
     }
@@ -131,22 +129,6 @@ class XenonApp : DeviceApp() {
         permissionsAsked = true
     }
 
-    // screenAllowed is the person's yes to the model showing this screen, asked once.
-    val screenAllowed get() = start.getBoolean(SCREEN_ALLOWED, false)
-
-    fun allowScreen() {
-        start.edit().putBoolean(SCREEN_ALLOWED, true).apply()
-        showScreen(true)
-    }
-
-    // showScreen is the person's "Show this screen to your devices", which Go
-    // forgets on leaving, so it's kept here and told again on each join.
-    fun showScreen(on: Boolean) {
-        start.edit().putBoolean(SHOWS_SCREEN, on).apply()
-        if (!on) unshare()
-        thread { runCatching { xenon.call("share", JSONObject().put("on", on).toString()) }.onFailure { main.post { said = it.message } } }
-    }
-
     override fun onCreate() {
         app = this
         bluetooth = Radio(this) // before joining, as Go may ask for it once on the network
@@ -211,14 +193,9 @@ class XenonApp : DeviceApp() {
             }
             "status" -> status = body.takeIf { JSONObject(it).has("word") }
             "model" -> modelFailed = JSONObject(body).optString("error").ifEmpty { null }
-            "up" -> {
-                if (start.getBoolean(SHOWS_SCREEN, false)) showScreen(true)
-                MainActivity.shown?.closeSignIn()
-            }
-            // A tool can turn sharing on too, and the person's switch shows it.
+            "up" -> MainActivity.shown?.closeSignIn()
             "state" -> {
                 own = State(JSONObject(body))
-                if (own.sharing) start.edit().putBoolean(SHOWS_SCREEN, true).apply()
                 shownNotice()
             }
             "control" -> control = ControlView(JSONObject(body))
@@ -238,11 +215,6 @@ class XenonApp : DeviceApp() {
             "watchers" -> {
                 watchers = JSONObject(body).getJSONArray("devices").let { list -> List(list.length()) { list.getString(it) } }
                 shownNotice()
-            }
-            "controlAsked" -> askControl(JSONObject(body).getString("device"))
-            "controlUnasked" -> if (controlAsked == JSONObject(body).getString("device")) {
-                controlAsked = null
-                getSystemService(NotificationManager::class.java).cancel(Notices.ASKED)
             }
             "watchOpened" -> JSONObject(body).let { opened ->
                 val device = opened.getString("device")
@@ -369,15 +341,6 @@ class XenonApp : DeviceApp() {
         thread { runCatching { xenon.call("stopShowing", "{}") } }
     }
 
-    /** answerControl answers a device asking to control this phone; a yes lets it in from then on without asking. */
-    fun answerControl(allow: Boolean) {
-        val device = controlAsked ?: return
-        controlAsked = null
-        getSystemService(NotificationManager::class.java).cancel(Notices.ASKED)
-        val answer = JSONObject().put("device", device).put("allow", allow).put("always", allow)
-        thread { runCatching { xenon.call("allowControl", answer.toString()) } }
-    }
-
     fun stopControl() {
         thread { runCatching { xenon.call("stopControl", "{}") } }
     }
@@ -429,11 +392,6 @@ class XenonApp : DeviceApp() {
         }
     }
 
-    private fun askControl(device: String) {
-        controlAsked = device
-        if (MainActivity.resumed == null && Presser.current == null) ask(getString(R.string.control_asked_phone, device), getString(R.string.control_asked_about)) else bringUp()
-    }
-
     // captureNotice asks the person to open xenon, where Android can ask to capture.
     private fun captureNotice() {
         ask(getString(R.string.asks_title, watchers.firstOrNull().orEmpty()), getString(R.string.asks_text))
@@ -469,8 +427,6 @@ class XenonApp : DeviceApp() {
     companion object {
         private const val PICKED = "model"
         private const val START = "start"
-        private const val SHOWS_SCREEN = "shows_screen"
-        private const val SCREEN_ALLOWED = "screen_allowed"
         private const val STOP_CONTROL = "stop_control"
         private const val STOP_SHOWING = "stop_showing"
 
@@ -486,8 +442,6 @@ class XenonApp : DeviceApp() {
         var watching by mutableStateOf<String?>(null)
         var said by mutableStateOf<String?>(null)
         var watchers by mutableStateOf(emptyList<String>()) // the devices watching this screen now
-        var controlAsked by mutableStateOf<String?>(null) // a device waiting for the person to let it control this phone
-        var screenAsked by mutableStateOf(false) // the model waiting for the person to show this screen
         var wanted: Encoding? = null // what Go wants encoded, while anyone watches
         var openedByTool: String? = null // a watch Go started itself, which the picture needn't ask for again
         var broughtUp = false // xenon came to the front by itself to answer

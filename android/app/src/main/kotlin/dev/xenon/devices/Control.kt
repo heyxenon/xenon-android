@@ -29,7 +29,7 @@ typealias Call = (name: String, args: JSONObject, done: () -> Unit) -> Unit
 @Composable
 fun PeerActions(device: String, call: Call) {
     val peer = XenonApp.peers.find { it.name == device } ?: return
-    if (!peer.online || !(peer.state.sharing || pressable(peer))) return
+    if (!peer.online || !(watchable(peer) || pressable(peer))) return
     TextButton(onClick = { control(peer, call) }) { Text(stringResource(R.string.control_take)) }
 }
 
@@ -110,6 +110,9 @@ private fun PairDialog(device: String, call: Call, close: () -> Unit) {
     )
 }
 
+// Any device of the network running xenon shows its screen, but an iPhone's, which it can't share yet.
+private fun watchable(peer: XenonApp.Peer) = peer.state.platform in listOf("android", "macos", "windows", "linux")
+
 // A device can be pressed on itself, or through a buddy online that pairs with it.
 fun pressable(peer: XenonApp.Peer): Boolean {
     val buddies = XenonApp.peers.filter { it.online }.map { it.state } + XenonApp.own
@@ -119,7 +122,7 @@ fun pressable(peer: XenonApp.Peer): Boolean {
 // control opens the device's screen and takes control, which the person
 // there is asked first; refused, it stays watch-only and says why.
 fun control(peer: XenonApp.Peer, call: Call) {
-    if (peer.state.sharing) watch(peer.name)
+    if (watchable(peer)) watch(peer.name)
     call("control", JSONObject().put("target", peer.name)) {
         if (XenonApp.said == null) XenonApp.controlling = peer.name
     }

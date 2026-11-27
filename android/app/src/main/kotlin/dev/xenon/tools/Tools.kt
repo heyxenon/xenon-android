@@ -1,9 +1,7 @@
 package dev.xenon.tools
 
 import android.content.Context
-import dev.xenon.XenonApp
 import dev.xenon.access.Gate
-import dev.xenon.access.Question
 import dev.xenon.tools.apps.ListApps
 import dev.xenon.tools.apps.OpenApp
 import dev.xenon.tools.calendar.AddEvent
@@ -61,6 +59,5 @@ class Tools(context: Context, gate: Gate) : AppTools(gate) {
 
     override val accesses = mapOf(
         "files" to filesAccess(context),
-        "screen" to Question("to show this screen on your other devices", { XenonApp.app.screenAllowed }) { XenonApp.screenAsked = true },
     )
 }

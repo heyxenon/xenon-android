@@ -113,13 +113,12 @@ private fun SourceRow(app: XenonApp, source: Source) {
 }
 
 // choose has source answer: a local model by its name; an account or a
-// provider with the model it used last, else its default.
+// provider with the model it used last, else its default, and Go's saved key.
 private suspend fun choose(app: XenonApp, source: Source) {
     val name = source.model.ifEmpty {
         app.pickedModel()?.takeIf { it.provider == source.provider }?.name ?: defaultModel(app, source.provider)
     }
-    val key = if (source.kind == "cloud") app.savedKey(source.provider).orEmpty() else ""
-    app.useModel(Model(source.provider, name, key, source.name))
+    app.useModel(Model(source.provider, name, "", source.name))
 }
 
 private suspend fun defaultModel(app: XenonApp, provider: String): String {

@@ -48,14 +48,14 @@ fun AddModelPage(app: XenonApp, back: () -> Unit, done: () -> Unit) {
     PageScaffold(stringResource(R.string.model_add), back) { padding ->
         Column(Modifier.padding(padding).padding(horizontal = Space.l, vertical = Space.s), verticalArrangement = Arrangement.spacedBy(Space.l)) {
             AccountSignIn(app, Accounts.CHATGPT, done)
-            ModelForm(app::call, app::savedKey, { model -> app.useModel(model); done() }, Modifier)
+            ModelForm(app::call, app::hasKey, { model -> app.useModel(model); done() }, Modifier)
         }
     }
 }
 
 // The key stays out of saved state, so it's never written to disk.
 @Composable
-private fun ModelForm(call: (name: String, args: String) -> String, savedKey: (String) -> String?, onPicked: suspend (Model) -> Unit, modifier: Modifier) {
+private fun ModelForm(call: (name: String, args: String) -> String, hasKey: (String) -> Boolean, onPicked: suspend (Model) -> Unit, modifier: Modifier) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var failed by remember { mutableStateOf<String?>(null) }
@@ -71,10 +71,10 @@ private fun ModelForm(call: (name: String, args: String) -> String, savedKey: (S
     val name = if (local && source.isNotBlank()) source.trim() else model?.getString("id")
     // An account's provider, such as ChatGPT, signs in instead of taking a key.
     val needsKey = provider?.optString("api_key").orEmpty().isNotEmpty()
-    // An empty key keeps the one saved for the provider, if there is one.
-    val kept = provider?.let { savedKey(it.getString("id")) }
-    val typed = key.text.toString().ifBlank { kept.orEmpty() }
-    val picked = if (provider != null && name != null && (typed.isNotBlank() || !needsKey)) {
+    // An empty key keeps the one Go saved for the provider, if there is one.
+    val kept = provider?.let { hasKey(it.getString("id")) } == true
+    val typed = key.text.toString().trim()
+    val picked = if (provider != null && name != null && (typed.isNotEmpty() || kept || !needsKey)) {
         Model(provider.getString("id"), name, if (needsKey) typed else "", provider.getString("name"))
     } else {
         null
@@ -97,7 +97,7 @@ private fun ModelForm(call: (name: String, args: String) -> String, savedKey: (S
                 key,
                 Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.model_key)) },
-                placeholder = if (kept != null) ({ Text(stringResource(R.string.model_key_empty_keeps)) }) else null,
+                placeholder = if (kept) ({ Text(stringResource(R.string.model_key_empty_keeps)) }) else null,
             )
         }
         // Go refuses a model it can't use, such as one with a wrong key, and keeps the one before.

@@ -240,16 +240,14 @@ class XenonApp : DeviceApp() {
     }
 
     // useModel has the phone answer with model from now on, which Go takes
-    // without a restart; it throws when the model can't be used. An
-    // account's model, such as ChatGPT's, has no key.
+    // without a restart; it throws when the model can't be used. Go keeps a
+    // key that works and fills in the saved one when model has none.
     suspend fun useModel(model: Model) {
         withContext(Dispatchers.IO) { call("model", who(model, thinkingOn).toString()) }
-        if (model.key.isNotEmpty()) keys[model.provider] = model.key
         getSharedPreferences(PICKED, MODE_PRIVATE).edit()
             .putString("provider", model.provider)
             .putString("name", model.name)
             .putString("provider_name", model.providerName)
-            .putBoolean("keyless", model.key.isEmpty())
             .apply()
         this.model = model
     }
@@ -266,16 +264,15 @@ class XenonApp : DeviceApp() {
         providerNames = List(listed.length()) { listed.getJSONObject(it) }.associate { it.getString("id") to it.getString("name") }
     }
 
-    fun savedKey(provider: String) = keys[provider]
+    // hasKey is whether Go keeps a key for provider, in this phone's secrets.
+    fun hasKey(provider: String) = secret(provider).isNotEmpty()
 
-    // pickedModel is the model picked last, or null if none was or its key
-    // can't be read.
+    // pickedModel is the model picked last, or null if none was; Go fills in its key.
     fun pickedModel(): Model? {
         val picked = getSharedPreferences(PICKED, MODE_PRIVATE)
         val provider = picked.getString("provider", null) ?: return null
         val name = picked.getString("name", null) ?: return null
-        val key = if (picked.getBoolean("keyless", false)) "" else keys[provider] ?: return null
-        return Model(provider, name, key, picked.getString("provider_name", null) ?: provider)
+        return Model(provider, name, "", picked.getString("provider_name", null) ?: provider)
     }
 
     /**

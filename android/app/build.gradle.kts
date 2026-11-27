@@ -45,6 +45,7 @@ dependencies {
     implementation("com.mikepenz:multiplatform-markdown-renderer-m3:0.45.0")
     implementation("org.jetbrains:markdown:0.7.9")
     implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.browser:browser:1.8.0")
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.core:core:1.18.0")
     implementation("androidx.window:window:1.5.1")

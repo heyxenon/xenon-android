@@ -7,12 +7,14 @@ import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.res.Configuration
 import android.icu.text.ListFormatter
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -74,6 +76,14 @@ class MainActivity : DeviceActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        // xenon:// from the sign-in page opens over its browser tab: go back to
+        // the xenon under it instead, which closes the tab.
+        if (intent.data?.scheme == "xenon" && !isTaskRoot) {
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            finish()
+            return
+        }
+        shown = this
         enableEdgeToEdge()
         val app = application as XenonApp
         // The splash stays only until the first screen is laid out, never for its own animation.
@@ -124,6 +134,20 @@ class MainActivity : DeviceActivity() {
         resumed = null
         super.onPause()
     }
+
+    override fun onDestroy() {
+        if (shown === this) shown = null
+        super.onDestroy()
+    }
+
+    /** openSignIn opens a sign-in page in a browser tab over this screen, which closeSignIn closes once it's done. */
+    @Suppress("DEPRECATION") // finishActivity needs the request code, which the result API keeps to itself
+    fun openSignIn(url: String) {
+        startActivityForResult(CustomTabsIntent.Builder().build().intent.setData(Uri.parse(url)), SIGN_IN)
+    }
+
+    // Closing the tab needs no start from the background, which Android refuses while the tab is in front.
+    fun closeSignIn() = finishActivity(SIGN_IN)
 
     // Before Android 12 a watched picture goes to the corner when the person leaves.
     override fun onUserLeaveHint() {
@@ -217,7 +241,6 @@ class MainActivity : DeviceActivity() {
             AlertDialog(
                 onDismissRequest = { answer(false) },
                 title = { Text(stringResource(R.string.share_allow_phone)) },
-                text = { Text(stringResource(R.string.permissions_show_screen_about)) },
                 confirmButton = { TextButton({ answer(true) }) { Text(stringResource(R.string.common_allow)) } },
                 dismissButton = { TextButton({ answer(false) }) { Text(stringResource(R.string.common_dont_allow)) } },
             )
@@ -268,7 +291,7 @@ class MainActivity : DeviceActivity() {
                 answers = app.answers,
                 status = app.status?.let { said(it) },
             ) { page = it }
-            Page.Model -> ModelScreen(app::call, whoAnswers(app), back = toChat, Status(app.status, app.modelFailed)) { model ->
+            Page.Model -> ModelScreen(app::call, whoAnswers(app), back = toChat, Status(app.status, app.modelFailed), app::savedKey) { model ->
                 app.useModel(model)
                 page = Page.Chat
             }
@@ -283,14 +306,14 @@ class MainActivity : DeviceActivity() {
         }
     }
 
-    // Welcome is the first run: the network and who answers, with the model page for other ways.
+    // Welcome is the first run: the network, then who answers, with the model page for other ways.
     @Composable
     private fun Welcome(app: XenonApp) {
         var otherWays by rememberSaveable { mutableStateOf(false) }
         if (otherWays) {
             ModelScreen(app::call, saved = null, back = { otherWays = false }) { model ->
                 app.useModel(model)
-                otherWays = false
+                app.welcome()
             }
         } else {
             FirstRun(app) { otherWays = true }
@@ -318,6 +341,12 @@ class MainActivity : DeviceActivity() {
         /** resumed is this screen while it is in front, where Android can ask. */
         var resumed: MainActivity? = null
             private set
+
+        /** shown is this screen while it exists, also under a sign-in tab. */
+        var shown: MainActivity? = null
+            private set
+
+        private const val SIGN_IN = 1
 
         /** inCorner is true while a watched picture plays small over other apps. */
         var inCorner by mutableStateOf(false)

@@ -22,7 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -35,23 +35,34 @@ import dev.xenon.design.landsTheSplash
 import dev.xenon.design.said
 import dev.xenon.shared.R
 
-// Signing in happens in the browser, so once it opens the screen says it waits for it.
+// Signing in happens in a browser tab over xenon, which xenon closes once
+// the phone has joined; meanwhile the screen says it waits for it.
 @Composable
 fun SignIn(link: String) {
-    val browser = LocalUriHandler.current
+    val context = LocalContext.current
     var opened by rememberSaveable { mutableStateOf(false) }
     Opening {
-        Text(stringResource(R.string.join_about_phone), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Text(stringResource(R.string.join_how), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Title(stringResource(R.string.join_sign_in_to_join))
         Button(
             onClick = {
-                browser.openUri(link)
+                (context as? MainActivity)?.openSignIn(link)
                 opened = true
             },
             Modifier.padding(top = Space.s),
         ) { Text(stringResource(R.string.join_sign_in)) }
         if (opened) Busy(stringResource(R.string.join_waiting))
     }
+}
+
+@Composable
+fun Title(words: String) {
+    Text(words, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+}
+
+// Line says why something failed, under the screen's title.
+@Composable
+fun Line(words: String) {
+    Text(words, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
 }
 
 @Composable
@@ -62,8 +73,8 @@ fun Joining() {
 @Composable
 fun JoinFailed(error: String, tryAgain: () -> Unit) {
     Opening {
-        Text(stringResource(R.string.join_couldnt), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Text(said(error), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Title(stringResource(R.string.join_couldnt))
+        Line(said(error))
         Button(onClick = tryAgain, Modifier.padding(top = Space.s)) { Text(stringResource(R.string.common_try_again)) }
     }
 }

@@ -1,14 +1,8 @@
 package dev.xenon
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -23,57 +17,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import dev.xenon.design.Look.Space
-import dev.xenon.design.XenonTheme
 import dev.xenon.design.said
 import dev.xenon.shared.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-// The network and who answers are on one screen; it ends once both are settled.
+// The first run is two screens: join the network, then who answers. It ends
+// once who answers is settled, which leads on to the permissions.
 @Composable
 fun FirstRun(app: XenonApp, otherWays: () -> Unit) {
-    var settled by rememberSaveable { mutableStateOf(app.answers) }
-    val joined = app.network.name != null
-    LaunchedEffect(settled, joined) { if (settled && joined) app.welcome() }
-    Opening {
-        Text(stringResource(R.string.join_about_phone), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        TheNetwork(app.network, app::rejoin)
-        HorizontalDivider(Modifier.padding(vertical = Space.s))
-        if (settled) Settled(app) else WhoAnswers(app, otherWays) { settled = true }
-    }
-}
-
-@Composable
-private fun TheNetwork(network: Network, tryAgain: () -> Unit) {
-    val (error, link, name) = network
+    val (error, link, name) = app.network
     when {
-        name != null -> Done(stringResource(R.string.devices_this, name))
-        error != null -> {
-            Text(stringResource(R.string.join_couldnt), style = MaterialTheme.typography.titleMedium)
-            Quiet(said(error))
-            OutlinedButton(onClick = tryAgain) { Text(stringResource(R.string.common_try_again)) }
+        error != null -> JoinFailed(error, app::rejoin)
+        link != null && name == null -> SignIn(link)
+        name == null -> Joining()
+        else -> Opening {
+            Title(stringResource(R.string.model_who_answers))
+            WhoAnswers(app, otherWays, app::welcome)
         }
-        link != null -> SignInHere(link)
-        else -> Busy(stringResource(R.string.join_joining))
     }
-}
-
-// Signing in happens in the browser, so once it opens the screen says it waits for it.
-@Composable
-private fun SignInHere(link: String) {
-    val browser = LocalUriHandler.current
-    var opened by rememberSaveable { mutableStateOf(false) }
-    Quiet(stringResource(R.string.join_how))
-    Button(onClick = {
-        browser.openUri(link)
-        opened = true
-    }) { Text(stringResource(R.string.join_sign_in)) }
-    if (opened) Busy(stringResource(R.string.join_waiting))
 }
 
 // ChatGPT comes first, as most people already pay for it.
@@ -88,7 +52,6 @@ private fun WhoAnswers(app: XenonApp, otherWays: () -> Unit, settle: () -> Unit)
         Elsewhere(app, back = { elsewhere = false }, settle)
         return
     }
-    Quiet(stringResource(R.string.start_cloud_line))
     if (name != null && app.accounts.signingIn != null) {
         Busy(stringResource(R.string.account_waiting_for, name))
         OutlinedButton(onClick = { scope.launch { runCatching { app.accounts.cancel(Accounts.CHATGPT) } } }) {
@@ -160,21 +123,6 @@ private fun Elsewhere(app: XenonApp, back: () -> Unit, settle: () -> Unit) {
     }
     failed?.let { Text(it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center) }
     OutlinedButton(onClick = back) { Text(stringResource(R.string.common_back)) }
-}
-
-// Settled shows who answers, while the network may still be joining.
-@Composable
-private fun Settled(app: XenonApp) {
-    val saved = whoAnswers(app)
-    if (saved != null) Done(saved) else Quiet(stringResource(R.string.model_nothing_answers))
-}
-
-@Composable
-private fun Done(words: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-        Icon(painterResource(R.drawable.icon_check), null, Modifier.size(Space.l + Space.xs), tint = XenonTheme.colors.ok)
-        Text(words, textAlign = TextAlign.Center)
-    }
 }
 
 @Composable

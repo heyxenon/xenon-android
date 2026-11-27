@@ -52,7 +52,6 @@ fun DevicesPage(
             item {
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.devices_this, network.name.orEmpty()), style = MaterialTheme.typography.titleMedium) },
-                    supportingContent = { Text(stringResource(R.string.devices_this_about)) },
                     leadingContent = { DeviceBadge("phone", online = true) },
                 )
             }
@@ -63,7 +62,6 @@ fun DevicesPage(
                 item {
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.devices_alone)) },
-                        supportingContent = { Text(stringResource(R.string.devices_alone_how)) },
                     )
                 }
             }
@@ -120,7 +118,6 @@ private fun LeaveNetwork(alone: Boolean, leave: suspend (anyway: Boolean) -> Uni
         headlineContent = {
             Text(stringResource(if (leaving) R.string.leave_leaving else R.string.leave_network), color = MaterialTheme.colorScheme.error)
         },
-        supportingContent = { Text(stringResource(R.string.leave_about)) },
         modifier = Modifier.padding(top = Space.l).clickable(enabled = !leaving, role = Role.Button) { asking = true },
     )
     if (asking) {

@@ -175,9 +175,14 @@ class XenonApp : DeviceApp() {
         if (device == watching) player?.play(frame)
     }
 
-    // The browser comes back to Go in this process, which the Running service keeps alive.
+    // An account's sign-in opens in a browser tab over xenon, closed once Go
+    // tells how it went; the browser comes back to Go in this process, which
+    // the Running service keeps alive. Go calls it from its own thread.
     override fun openURL(url: String) {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        main.post {
+            MainActivity.shown?.openSignIn(url)
+                ?: startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
     }
 
     override fun secret(name: String) = keys[name].orEmpty()
@@ -188,7 +193,12 @@ class XenonApp : DeviceApp() {
 
     override fun show(topic: String, body: String) {
         if (topic in Chats.TOPICS) return chats.onEvent(topic, body)
-        if (topic == "account") return accounts.onEvent(body)
+        if (topic == "account") {
+            accounts.onEvent(body)
+            val account = JSONObject(body)
+            if (account.optString("email").isNotEmpty() || account.optString("problem").isNotEmpty()) MainActivity.shown?.closeSignIn()
+            return
+        }
         super.show(topic, body)
         when (topic) {
             "peers" -> {
@@ -200,7 +210,10 @@ class XenonApp : DeviceApp() {
             }
             "status" -> status = body.takeIf { JSONObject(it).has("word") }
             "model" -> modelFailed = JSONObject(body).optString("error").ifEmpty { null }
-            "up" -> if (start.getBoolean(SHOWS_SCREEN, false)) showScreen(true)
+            "up" -> {
+                if (start.getBoolean(SHOWS_SCREEN, false)) showScreen(true)
+                MainActivity.shown?.closeSignIn()
+            }
             // A tool can turn sharing on too, and the person's switch shows it.
             "state" -> {
                 own = State(JSONObject(body))
@@ -276,6 +289,8 @@ class XenonApp : DeviceApp() {
         val listed = JSONArray(withContext(Dispatchers.IO) { call("models", "{}") })
         providerNames = List(listed.length()) { listed.getJSONObject(it) }.associate { it.getString("id") to it.getString("name") }
     }
+
+    fun savedKey(provider: String) = keys[provider]
 
     // pickedModel is the model picked last, or null if none was or its key
     // can't be read.

@@ -10,6 +10,7 @@ import bind.Host
 import bind.Xenon
 import dev.xenon.access.Gate
 import dev.xenon.tools.AppTools
+import kotlin.concurrent.thread
 import org.json.JSONObject
 
 // DeviceApp owns this device's Xenon for as long as the process lives, so the
@@ -63,11 +64,17 @@ abstract class DeviceApp : Application(), Host {
     }
 
     // rejoin swaps in a fresh Xenon, after a settings change or this device's
-    // removal.
+    // removal. Stopping the old one can take seconds, as it lets go of what it
+    // controls, so it stops off the main thread and the new one joins after.
     protected open fun rejoin() {
-        xenon.stop()
-        network = Network()
-        join()
+        val old = xenon
+        thread {
+            old.stop()
+            main.post {
+                network = Network()
+                join()
+            }
+        }
     }
 
     private fun join() {

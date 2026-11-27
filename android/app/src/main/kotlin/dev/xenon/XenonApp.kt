@@ -84,10 +84,18 @@ class XenonApp : DeviceApp() {
         app = this
         bluetooth = Radio(this) // before joining, as Go may ask for it once on the network
         super.onCreate()
-        announce()
     }
 
-    override fun deviceSettings() = settings(this, tools, pickedModel())
+    // deviceSettings also tells what this phone can do for control as it
+    // joins: be a Bluetooth keyboard and touchscreen from Android 9, and press
+    // on itself while Presser is on.
+    override fun deviceSettings(): JSONObject {
+        val buddy = packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+        return settings(this, tools, pickedModel())
+            .put("buddy", buddy)
+            .put("touch", buddy) // a buddy is a touchscreen too
+            .put("presses", Presser.current != null)
+    }
 
     override fun radio(op: String) = bluetooth.run(op)
 
@@ -130,14 +138,12 @@ class XenonApp : DeviceApp() {
         }
     }
 
-    // rejoin also ends control and sharing, which the old Xenon held, and
-    // tells the new one what this phone can do.
+    // rejoin also ends control and sharing, which the old Xenon held.
     override fun rejoin() {
         controlling = null
         watching = null
         unshare()
         super.rejoin()
-        announce()
     }
 
     // useModel saves the model and rejoins, since Xenon reads it only at startup.
@@ -250,10 +256,8 @@ class XenonApp : DeviceApp() {
         }
     }
 
-    /** announce tells the other devices what this phone can do for control. */
+    /** announce tells the other devices whether this phone can press on itself, as Presser turns on or off. */
     fun announce() {
-        val bluetooth = packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH)
-        xenon.setBuddy(bluetooth && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) // Bluetooth keyboards came in Android 9
         xenon.setPresses(Presser.current != null)
     }
 

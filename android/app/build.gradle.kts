@@ -16,8 +16,7 @@ android {
 
     buildFeatures { compose = true }
 
-    // side is installed from a file and presses on this phone through Presser,
-    // its Accessibility service; play leaves Presser out (see play/Presser.kt).
+    // Remote control (Presser) exists only in the sideloaded build.
     flavorDimensions += "store"
     productFlavors {
         create("side") { dimension = "store" }

@@ -1,22 +1,18 @@
 package dev.xenon.accessibility
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
+import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
 import android.accessibilityservice.GestureDescription
 import android.accessibilityservice.GestureDescription.StrokeDescription
 import android.accessibilityservice.InputMethod.AccessibilityInputConnection
-import android.content.Context
-import android.content.Intent
 import android.graphics.Path
-import android.graphics.Point
-import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.view.Display
 import android.view.KeyEvent
-import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
@@ -30,7 +26,7 @@ import org.json.JSONObject
 // Presser presses a controller's input on this phone: fingers and the mouse's
 // left button as gestures, the wheel as a swipe, and text and a few keys in
 // the focused field. It has no hover: a pointer that isn't down does nothing.
-class Presser : AccessibilityService() {
+class Presser private constructor(private val service: AccessibilityService) {
     private class Finger(var id: Int, var x: Float, var y: Float) {
         var prev: StrokeDescription? = null
         var tx = x
@@ -51,21 +47,6 @@ class Presser : AccessibilityService() {
     private var at: Pair<Float, Float>? = null
     private var wheeling = false
     private var wheel = 0f
-
-    override fun onServiceConnected() {
-        current = this
-        XenonApp.app.announce()
-    }
-
-    override fun onUnbind(intent: Intent?): Boolean {
-        current = null
-        XenonApp.app.announce()
-        return super.onUnbind(intent)
-    }
-
-    override fun onAccessibilityEvent(event: AccessibilityEvent) = Unit
-
-    override fun onInterrupt() = Unit
 
     /**
      * press presses one control Input, e.g. {"touch":{"finger":0,"x":0.5,"y":0.25,"down":true}}.
@@ -145,7 +126,7 @@ class Presser : AccessibilityService() {
     }
 
     private fun dispatch(gesture: GestureDescription, done: (Boolean) -> Unit) {
-        val settle = object : GestureResultCallback(), Runnable {
+        val settle = object : AccessibilityService.GestureResultCallback(), Runnable {
             var settled = false
 
             fun end(ok: Boolean) {
@@ -162,7 +143,7 @@ class Presser : AccessibilityService() {
             override fun onCancelled(g: GestureDescription) = end(false)
         }
         main.postDelayed(settle, STUCK_MS)
-        if (!dispatchGesture(gesture, settle, main)) settle.end(false)
+        if (!service.dispatchGesture(gesture, settle, main)) settle.end(false)
     }
 
     private fun broke() {
@@ -185,7 +166,7 @@ class Presser : AccessibilityService() {
         val until = SystemClock.uptimeMillis() + ANSWER_MS
         main.post(object : Runnable {
             override fun run() {
-                val button = windows.mapNotNull { it.root }.filter { it.packageName == "com.android.systemui" }
+                val button = service.windows.mapNotNull { it.root }.filter { it.packageName == "com.android.systemui" }
                     .firstNotNullOfOrNull { it.findAccessibilityNodeInfosByViewId("android:id/button1").firstOrNull() }
                 val tapped = button?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
                 if (!tapped && SystemClock.uptimeMillis() < until) main.postDelayed(this, 100)
@@ -197,8 +178,8 @@ class Presser : AccessibilityService() {
     // shots closes Android's question, if it still shows, and shares from
     // screenshots instead.
     private fun shots() {
-        if (windows.any { it.isActive && it.root?.packageName == "com.android.systemui" }) performGlobalAction(GLOBAL_ACTION_BACK)
-        XenonApp.app.shareShots(this)
+        if (service.windows.any { it.isActive && it.root?.packageName == "com.android.systemui" }) service.performGlobalAction(GLOBAL_ACTION_BACK)
+        XenonApp.app.shareShots(service)
     }
 
     // release lifts every finger and drops the wheel: control ended.
@@ -216,12 +197,12 @@ class Presser : AccessibilityService() {
 
     private fun scroll() {
         if (wheeling || busy || live.isNotEmpty()) return
-        val density = resources.displayMetrics.density
+        val density = service.resources.displayMetrics.density
         val slop = WHEEL_SLOP_DP * density
         val want = wheel * density
         if (abs(want) < slop) return
         wheel = 0f
-        val (width, height) = realSize()
+        val (width, height) = service.realSize()
         val reach = minOf(width, height).toFloat() / WHEEL_REACH
         val (ax, ay) = at ?: (width / 2f to height / 2f)
         val x = ax.coerceIn(reach, width - reach)
@@ -247,8 +228,8 @@ class Presser : AccessibilityService() {
 
     private fun key(name: String) {
         when (name) {
-            "back" -> performGlobalAction(GLOBAL_ACTION_BACK)
-            "home" -> performGlobalAction(GLOBAL_ACTION_HOME)
+            "back" -> service.performGlobalAction(GLOBAL_ACTION_BACK)
+            "home" -> service.performGlobalAction(GLOBAL_ACTION_HOME)
             "enter" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 focusedField()?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
             }
@@ -280,9 +261,9 @@ class Presser : AccessibilityService() {
     // typing is the keyboard's own connection to the focused field. It reaches
     // fields the accessibility tree can't edit, such as Compose's.
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private fun typing(): AccessibilityInputConnection? = inputMethod?.takeIf { it.currentInputStarted }?.currentInputConnection
+    private fun typing(): AccessibilityInputConnection? = service.inputMethod?.takeIf { it.currentInputStarted }?.currentInputConnection
 
-    private fun focusedField() = findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }?.apply { refresh() }
+    private fun focusedField() = service.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }?.apply { refresh() }
 
     private fun shownText(field: AccessibilityNodeInfo) = field.text?.takeUnless { field.isShowingHintText }?.toString().orEmpty()
 
@@ -305,14 +286,24 @@ class Presser : AccessibilityService() {
 
     // place is x, y of 0..1 in pixels of the screen as it is turned now.
     private fun place(x: Double, y: Double): Pair<Float, Float> {
-        val (width, height) = realSize()
+        val (width, height) = service.realSize()
         return (x * width).toFloat().coerceIn(0f, width - 1f) to (y * height).toFloat().coerceIn(0f, height - 1f)
     }
 
     companion object {
-        /** current is the connected service, or null while it is off in Accessibility settings. */
+        /** current is null while xenon is off in Accessibility settings. */
         var current by mutableStateOf<Presser?>(null)
             private set
+
+        fun on(service: AccessibilityService) {
+            current = Presser(service)
+            XenonApp.app.announce()
+        }
+
+        fun off() {
+            current = null
+            XenonApp.app.announce()
+        }
 
         private const val ANSWER_MS = 5_000L // to find Share screen in Android's question, then screenshots
         private const val SEG_MS = 16L

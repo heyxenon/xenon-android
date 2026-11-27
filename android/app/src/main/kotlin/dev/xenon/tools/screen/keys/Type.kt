@@ -9,6 +9,7 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import dev.xenon.tools.Tool
 import dev.xenon.tools.screen.ScreenAccess
 import dev.xenon.tools.screen.ScreenService
+import dev.xenon.tools.screen.read.centreNow
 import org.json.JSONObject
 
 class Type : Tool {
@@ -18,6 +19,7 @@ class Type : Tool {
     override fun run(args: JSONObject): JSONObject {
         val screen = ScreenService.ready()
         val field = screen.focusedField()
+        screen.cursor.type(field.centreNow())
         setText(field, textAfterTyping(field, args.getString("text"), args.optBoolean("clear")))
         return screen.settled().json()
     }

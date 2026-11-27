@@ -7,6 +7,14 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import org.json.JSONArray
 import org.json.JSONObject
 
+// centreNow is where a node's middle is on the screen now, which may differ
+// from its element's centre when the screen was read.
+fun AccessibilityNodeInfo.centreNow(): PointF {
+    val bounds = Rect()
+    getBoundsInScreen(bounds)
+    return PointF(bounds.exactCenterX(), bounds.exactCenterY())
+}
+
 // ScreenContent is the app in front and its elements, named e1, e2, … until
 // the next read.
 data class ScreenContent(val inFront: String, val elements: Map<String, Element>) {

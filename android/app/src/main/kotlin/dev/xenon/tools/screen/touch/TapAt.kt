@@ -13,6 +13,7 @@ class TapAt : Tool {
         val screen = ScreenService.ready()
         val at = screen.pixels(args.getInt("x"), args.getInt("y"))
         val held = (args.optDouble("seconds", 0.0) * 1000).toLong()
+        screen.cursor.tap(at, held)
         screen.tap(at, held)
         return screen.settled().json()
     }

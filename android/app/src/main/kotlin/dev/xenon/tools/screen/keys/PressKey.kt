@@ -17,6 +17,7 @@ class PressKey : Tool {
     override fun run(args: JSONObject): JSONObject {
         val screen = ScreenService.ready()
         val key = args.getString("key")
+        screen.cursor.key(key)
         if (key == "enter") pressEnter(screen) else pressSystemKey(screen, key)
         return screen.settled().json()
     }

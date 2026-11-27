@@ -16,6 +16,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.window.layout.WindowMetricsCalculator
 import dev.xenon.access.Setting
 import dev.xenon.accessibility.Presser
+import dev.xenon.tools.screen.cursor.Cursor
 import dev.xenon.tools.screen.guard.failIfPermissionPrompt
 import dev.xenon.tools.screen.read.ScreenContent
 import java.util.concurrent.CompletableFuture
@@ -156,6 +157,9 @@ class ScreenService : AccessibilityService() {
         return PointF(x * size.width() / SPAN.toFloat(), y * size.height() / SPAN.toFloat())
     }
 
+    // cursor shows the person where the screen tools act.
+    val cursor by lazy { Cursor(this) }
+
     // tap touches a place in screen pixels, holding it for millis; a hold
     // shorter than a tap is a tap.
     fun tap(at: PointF, millis: Long = TAP_MS) {
@@ -216,7 +220,7 @@ class ScreenService : AccessibilityService() {
     companion object {
         private const val SPAN = 1_000
         private const val TAP_MS = 50L
-        private const val SWIPE_MS = 300L
+        internal const val SWIPE_MS = 300L
         private const val PINCH_NEAR = 24f
         private const val SETTLE_STEP_MS = 120L
         private const val SETTLE_LIMIT_MS = 3_000L

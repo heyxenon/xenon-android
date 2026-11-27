@@ -25,7 +25,7 @@ private const val SCREENSHOT_WAIT_S = 5L
 // last, so there may be none.
 fun ScreenService.picture(): JSONObject? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
-    val shot = screenshot() ?: return null
+    val shot = cursor.outOfSight { screenshot() } ?: return null
     val scale = minOf(1f, LONGEST_SIDE.toFloat() / maxOf(shot.width, shot.height))
     val small = Bitmap.createScaledBitmap(shot, (shot.width * scale).roundToInt(), (shot.height * scale).roundToInt(), true)
     val jpeg = ByteArrayOutputStream()

@@ -16,10 +16,18 @@
     </queries>
 
     <application android:name=".XenonApp" android:label="Xenon">
-        <activity android:name=".MainActivity" android:exported="true">
+        <!-- singleTop: opening xenon again while it's in front, as the
+             assistant does, reuses the screen rather than stacking another. -->
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Makes xenon one of the apps the person can choose as the
+                 phone's assistant, which holding the power or home button opens. -->
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
         <service

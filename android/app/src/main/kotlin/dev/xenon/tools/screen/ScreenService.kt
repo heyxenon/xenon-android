@@ -72,7 +72,7 @@ class ScreenService : AccessibilityService() {
     // frontPackage is the package of the app in front, or "" while none can be read.
     fun frontPackage(): String = frontRoot()?.packageName?.toString().orEmpty()
 
-    // appName is the app's name, or its package for one hidden from xenon.
+    // appName is the app's name, or its package for one that has gone.
     fun appName(app: String): String = try {
         packageManager.getApplicationLabel(packageManager.getApplicationInfo(app, 0)).toString()
     } catch (_: PackageManager.NameNotFoundException) {

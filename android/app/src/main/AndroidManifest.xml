@@ -15,13 +15,9 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
 
-    <!-- The home screen is often in front, and the screen tools name it. -->
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.HOME" />
-        </intent>
-    </queries>
+    <!-- The screen and notice tools name whatever app is in front or posted a
+         notice, which Android otherwise hides unless it's in the launcher. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
     <application android:name=".XenonApp" android:icon="@mipmap/ic_launcher" android:label="xenon">
         <!-- singleTop: opening xenon again while it's in front, as the

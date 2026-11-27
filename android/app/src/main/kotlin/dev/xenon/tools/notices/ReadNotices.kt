@@ -82,8 +82,7 @@ class ReadNotices(private val context: Context) : Tool {
         return (0 until view.childCount).flatMap { wordsIn(view.getChildAt(it)) }
     }
 
-    // appName is the app's name. Apps outside the launcher stay hidden from
-    // xenon, so those go by their package.
+    // appName is the app's name, or its package for one that has gone.
     private fun appName(app: String): String {
         val packages = context.packageManager
         return try {

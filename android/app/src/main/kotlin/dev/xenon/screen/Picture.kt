@@ -26,7 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
-import dev.xenon.XenonService
+import dev.xenon.XenonApp
 import dev.xenon.control.Call
 import java.nio.ByteBuffer
 import org.json.JSONObject
@@ -156,7 +156,7 @@ fun Picture(device: String, controlling: Boolean, call: Call, modifier: Modifier
                     private var surface: Surface? = null
 
                     override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
-                        surface = Surface(texture).also { player = Player(it).also { p -> XenonService.player = p } }
+                        surface = Surface(texture).also { player = Player(it).also { p -> XenonApp.player = p } }
                         // A new surface starts from a key frame, and a new watch asks for one.
                         call("watch", JSONObject().put("device", device)) {}
                     }
@@ -164,7 +164,7 @@ fun Picture(device: String, controlling: Boolean, call: Call, modifier: Modifier
                     override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) = Unit
 
                     override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
-                        XenonService.player = null
+                        XenonApp.player = null
                         player?.release()
                         surface?.release()
                         return true
@@ -205,7 +205,7 @@ fun Modifier.touches() = pointerInput(Unit) {
             movedAt = finger.uptimeMillis
             val x = (finger.position.x / size.width).coerceIn(0f, 1f)
             val y = (finger.position.y / size.height).coerceIn(0f, 1f)
-            XenonService.running?.send(JSONObject().put("touch", JSONObject().put("finger", 0).put("x", x).put("y", y).put("down", finger.pressed)))
+            XenonApp.app.send(JSONObject().put("touch", JSONObject().put("finger", 0).put("x", x).put("y", y).put("down", finger.pressed)))
         }
     }
 }

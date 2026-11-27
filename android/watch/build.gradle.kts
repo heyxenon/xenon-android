@@ -1,0 +1,28 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+android {
+    namespace = "dev.xenon.watch"
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = "dev.xenon"
+        minSdk = 30
+        targetSdk = 37
+        versionName = "0.1"
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+    }
+
+    buildFeatures { compose = true }
+}
+
+dependencies {
+    // The phone app's build of shared/libxenon; see app/build.gradle.kts.
+    implementation(files("../app/libs/xenon.aar"))
+    implementation(project(":shared"))
+    implementation("androidx.wear.compose:compose-material3:1.7.2")
+    implementation("androidx.wear:wear-remote-interactions:1.2.0")
+    implementation("androidx.activity:activity-compose:1.13.0")
+}

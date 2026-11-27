@@ -107,7 +107,7 @@ class Radio(private val context: Context) {
         val proxy = object : BluetoothProfile.ServiceListener {
             override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
                 hid = proxy as BluetoothHidDevice
-                val sdp = BluetoothHidDeviceAppSdpSettings("Xenon hands", "Keyboard, mouse and touchscreen", context.applicationInfo.loadLabel(context.packageManager).toString(), BluetoothHidDevice.SUBCLASS1_COMBO, descriptor)
+                val sdp = BluetoothHidDeviceAppSdpSettings("xenon hands", "Keyboard, mouse and touchscreen", context.applicationInfo.loadLabel(context.packageManager).toString(), BluetoothHidDevice.SUBCLASS1_COMBO, descriptor)
                 refused = !proxy.registerApp(sdp, null, null, callbacks, callback)
             }
 

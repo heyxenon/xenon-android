@@ -1,0 +1,20 @@
+package dev.xenon.tools.apps
+
+import android.content.Context
+import dev.xenon.tools.Tool
+import dev.xenon.tools.screen.ScreenAccess
+import dev.xenon.tools.screen.ScreenService
+import org.json.JSONObject
+
+class OpenApp(private val context: Context) : Tool {
+    override val name = "open_app"
+
+    // Screen control also lets xenon open an app from the background.
+    override val needs = listOf(ScreenAccess)
+
+    override fun run(args: JSONObject): JSONObject {
+        val screen = ScreenService.ready()
+        val app = context.launch(args.getString("app"))
+        return screen.shown(app.activityInfo.packageName, app.loadLabel(context.packageManager).toString()).json()
+    }
+}

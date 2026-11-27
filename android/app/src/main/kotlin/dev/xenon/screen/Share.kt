@@ -30,7 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import bind.Xenon
-import dev.xenon.XenonService
+import dev.xenon.XenonApp
 import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 
@@ -39,7 +39,7 @@ import kotlin.math.roundToInt
 fun ShareSwitch(capture: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Share this screen", Modifier.weight(1f))
-        Switch(XenonService.own.sharing, { on -> if (on) capture() else XenonService.running?.unshare() })
+        Switch(XenonApp.own.sharing, { on -> if (on) capture() else XenonApp.app.unshare() })
     }
 }
 
@@ -103,7 +103,7 @@ class Share(private val context: Context, private val projection: MediaProjectio
         encoder = try {
             if (on) Encoder(display, size.width, size.height, xenon) else null
         } catch (e: Exception) {
-            XenonService.said = "This phone couldn't send its screen, so sharing stopped."
+            XenonApp.said = "This phone couldn't send its screen, so sharing stopped."
             stop()
             null
         }

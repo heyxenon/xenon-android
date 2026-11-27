@@ -22,7 +22,7 @@ import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.xenon.XenonService
+import dev.xenon.XenonApp
 import dev.xenon.screen.realSize
 import kotlin.math.abs
 import org.json.JSONObject
@@ -54,12 +54,12 @@ class Presser : AccessibilityService() {
 
     override fun onServiceConnected() {
         current = this
-        XenonService.running?.announce()
+        XenonApp.app.announce()
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         current = null
-        XenonService.running?.announce()
+        XenonApp.app.announce()
         return super.onUnbind(intent)
     }
 
@@ -198,7 +198,7 @@ class Presser : AccessibilityService() {
     // screenshots instead.
     private fun shots() {
         if (windows.any { it.isActive && it.root?.packageName == "com.android.systemui" }) performGlobalAction(GLOBAL_ACTION_BACK)
-        XenonService.running?.shareShots(this)
+        XenonApp.app.shareShots(this)
     }
 
     // release lifts every finger and drops the wheel: control ended.

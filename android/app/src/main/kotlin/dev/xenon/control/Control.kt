@@ -22,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import dev.xenon.MainActivity
-import dev.xenon.XenonService
+import dev.xenon.XenonApp
 import dev.xenon.screen.Picture
 import dev.xenon.screen.touches
 import org.json.JSONObject
@@ -32,13 +32,13 @@ typealias Call = (name: String, args: JSONObject, done: () -> Unit) -> Unit
 
 /** PeerRow shows a device on the network and what this phone can do with it. */
 @Composable
-fun PeerRow(peer: XenonService.Peer, call: Call) {
-    val own = XenonService.own
+fun PeerRow(peer: XenonApp.Peer, call: Call) {
+    val own = XenonApp.own
     val state = peer.state
-    val buddies = XenonService.peers.filter { it.online }.map { it.state } + own
+    val buddies = XenonApp.peers.filter { it.online }.map { it.state } + own
     val pressable = state.presses || buddies.any { peer.name in it.buddyFor }
     Text(if (peer.online) "${peer.name} · online" else "${peer.name} · offline")
-    if (peer.online && state.platform.isEmpty() && !pressable) Text("Open Xenon on it to use it.") // its Xenon is closed, so it tells nothing
+    if (peer.online && state.platform.isEmpty() && !pressable) Text("Open xenon on it to use it.") // its xenon is closed, so it tells nothing
     Row {
         if (pressable) {
             TextButton(onClick = { control(peer, call) }) { Text("Control") }
@@ -50,14 +50,14 @@ fun PeerRow(peer: XenonService.Peer, call: Call) {
 /** Pairings show who controls this phone and what it controls, each through a Bluetooth pairing. */
 @Composable
 fun Pairings(call: Call) {
-    val view = XenonService.control
+    val view = XenonApp.control
     Section("Controls this phone", view.controlling, buddy = true, call)
     Section("This phone controls", view.controlled, buddy = false, call)
     if (view.hint.isNotEmpty()) Text(view.hint)
 }
 
 @Composable
-private fun Section(title: String, rows: List<XenonService.ControlRow>, buddy: Boolean, call: Call) {
+private fun Section(title: String, rows: List<XenonApp.ControlRow>, buddy: Boolean, call: Call) {
     if (rows.isEmpty()) return
     Text(title, style = MaterialTheme.typography.titleMedium)
     for (row in rows) key(row.device) { Pairing(row, buddy, call) }
@@ -66,7 +66,7 @@ private fun Section(title: String, rows: List<XenonService.ControlRow>, buddy: B
 // Pairing is one row of a Section: a buddy row is a device that controls this
 // phone, any other a device this phone controls.
 @Composable
-private fun Pairing(row: XenonService.ControlRow, buddy: Boolean, call: Call) {
+private fun Pairing(row: XenonApp.ControlRow, buddy: Boolean, call: Call) {
     var pairing by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(row.device, color = if (row.online) Color.Unspecified else Color.Gray)
@@ -83,13 +83,13 @@ private fun Pairing(row: XenonService.ControlRow, buddy: Boolean, call: Call) {
 }
 
 // about is a call's args for row: a buddy row is asked to act for this phone.
-private fun about(row: XenonService.ControlRow, buddy: Boolean) =
-    if (buddy) JSONObject().put("device", XenonService.name).put("buddy", row.device) else JSONObject().put("device", row.device)
+private fun about(row: XenonApp.ControlRow, buddy: Boolean) =
+    if (buddy) JSONObject().put("device", XenonApp.app.network.name).put("buddy", row.device) else JSONObject().put("device", row.device)
 
 /** RemoteScreen is the device this phone controls or watches, until Release or Back. */
 @Composable
 fun RemoteScreen(device: String, call: Call, modifier: Modifier) {
-    val controlling = XenonService.controlling != null
+    val controlling = XenonApp.controlling != null
     val close = { closeRemote(device, call) }
     BackHandler(onBack = close)
     Column(modifier) {
@@ -99,7 +99,7 @@ fun RemoteScreen(device: String, call: Call, modifier: Modifier) {
             Button(onClick = close) { Text(if (controlling) "Release" else "Stop watching") }
         }
         val space = Modifier.weight(1f).fillMaxWidth()
-        if (XenonService.watching != null) {
+        if (XenonApp.watching != null) {
             Picture(device, controlling, call, space)
         } else {
             Box(space.touches(), contentAlignment = Alignment.Center) {
@@ -114,8 +114,8 @@ fun RemoteScreen(device: String, call: Call, modifier: Modifier) {
 fun closeRemote(device: String, call: Call) {
     call("release", JSONObject().put("target", device)) {}
     call("unwatch", JSONObject().put("device", device)) {}
-    XenonService.controlling = null
-    XenonService.watching = null
+    XenonApp.controlling = null
+    XenonApp.watching = null
 }
 
 // Typing types on the device controlled: the field sends what changes in it,
@@ -126,7 +126,7 @@ private fun Typing(device: String) {
     OutlinedTextField(typed, { now ->
         val same = typed.commonPrefixWith(now).length
         repeat(typed.codePointCount(same, typed.length)) { key("backspace") }
-        if (now.length > same) XenonService.running?.send(JSONObject().put("text", now.substring(same)))
+        if (now.length > same) XenonApp.app.send(JSONObject().put("text", now.substring(same)))
         typed = now
     }, Modifier.fillMaxWidth(), placeholder = { Text("Type on $device") })
     Row {
@@ -141,7 +141,7 @@ private fun Typing(device: String) {
 
 // key presses the key named name and lets it go.
 private fun key(name: String) {
-    for (down in listOf(true, false)) XenonService.running?.send(JSONObject().put("key", JSONObject().put("name", name).put("down", down)))
+    for (down in listOf(true, false)) XenonApp.app.send(JSONObject().put("key", JSONObject().put("name", name).put("down", down)))
 }
 
 // PairDialog asks for the Bluetooth name of an iPhone or iPad, which it
@@ -168,15 +168,15 @@ private fun PairDialog(device: String, call: Call, close: () -> Unit) {
     )
 }
 
-private fun control(peer: XenonService.Peer, call: Call) {
+private fun control(peer: XenonApp.Peer, call: Call) {
     call("control", JSONObject().put("target", peer.name)) {
-        if (XenonService.said != null) return@call // it couldn't start, and the words say why: no remote
-        XenonService.controlling = peer.name
+        if (XenonApp.said != null) return@call // it couldn't start, and the words say why: no remote
+        XenonApp.controlling = peer.name
         if (peer.state.sharing) watch(peer.name)
     }
 }
 
 // watch opens the remote, whose picture starts the watch once it can show it.
 private fun watch(device: String) {
-    XenonService.watching = device
+    XenonApp.watching = device
 }

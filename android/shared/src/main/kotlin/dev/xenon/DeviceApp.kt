@@ -1,0 +1,85 @@
+package dev.xenon
+
+import android.app.Application
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import bind.Host
+import bind.Xenon
+import dev.xenon.access.Gate
+import dev.xenon.tools.AppTools
+import kotlin.concurrent.thread
+import org.json.JSONObject
+
+// DeviceApp owns this device's Xenon for as long as the process lives, so the
+// device stays on the network and serves its tools. Running keeps the process
+// alive while no screen is open.
+abstract class DeviceApp : Application(), Host {
+    protected val main = Handler(Looper.getMainLooper())
+
+    // xenon is this device's Go side; a rejoin swaps in a fresh one.
+    @Volatile protected lateinit var xenon: Xenon
+        private set
+
+    // gate checks what the app's tools need; the app's screen asks through it.
+    abstract val gate: Gate
+
+    protected abstract val tools: AppTools
+
+    var network by mutableStateOf(Network())
+        private set
+
+    // deviceSettings is what the app tells Xenon each time it joins.
+    protected abstract fun deviceSettings(): JSONObject
+
+    override fun onCreate() {
+        super.onCreate()
+        join()
+    }
+
+    // call runs one of Xenon's calls, such as "ask" or "models".
+    fun call(name: String, args: String): String = xenon.call(name, args)
+
+    // event takes Xenon's events. A tool runs on the Go thread that asked, as it
+    // can take a while; everything else moves to the main thread.
+    override fun event(topic: String, body: String) {
+        if (topic == "tool") {
+            val answer = tools.answer(body)
+            // After a rejoin no call waits for this answer, and Xenon says so.
+            runCatching { xenon.call("result", answer) }
+            return
+        }
+        main.post { show(topic, body) }
+    }
+
+    // show applies an event to the network, on the main thread. An app that
+    // takes more events handles those first.
+    protected open fun show(topic: String, body: String) {
+        when (topic) {
+            "removed" -> rejoin()
+            else -> network = network.after(topic, body)
+        }
+    }
+
+    // rejoin swaps in a fresh Xenon, after a settings change or this device's
+    // removal. Stopping the old one can take seconds, as it lets go of what it
+    // controls, so it stops off the main thread and the new one joins after.
+    protected open fun rejoin() {
+        val old = xenon
+        thread {
+            old.stop()
+            main.post {
+                network = Network()
+                join()
+            }
+        }
+    }
+
+    private fun join() {
+        xenon = startXenon(deviceSettings(), this) { error ->
+            main.post { network = network.copy(error = error) }
+        }
+    }
+}

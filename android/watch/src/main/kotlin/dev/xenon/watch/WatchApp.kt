@@ -1,0 +1,26 @@
+package dev.xenon.watch
+
+import dev.xenon.DeviceApp
+import dev.xenon.access.Gate
+import dev.xenon.joinSettings
+import dev.xenon.tools.Tools
+import org.json.JSONArray
+
+// WatchApp is the watch's DeviceApp.
+class WatchApp : DeviceApp() {
+    override val gate = Gate(this, MainActivity::class.java)
+
+    // Some tools read the app's context as they're made, which it has only
+    // once the app starts.
+    override val tools by lazy { Tools(this, gate) }
+
+    override fun deviceSettings() = joinSettings("watch", "wearos").put("tools", JSONArray(tools.names))
+
+    // The watch has no Bluetooth to lend, presses nothing for the others and
+    // watches no screens, so Go never asks it to.
+    override fun radio(op: String): Unit = throw Exception("This device can't be a Bluetooth keyboard.")
+
+    override fun press(input: String): Unit = throw Exception("xenon can't press on this device.")
+
+    override fun frame(device: String, frame: ByteArray) = Unit
+}

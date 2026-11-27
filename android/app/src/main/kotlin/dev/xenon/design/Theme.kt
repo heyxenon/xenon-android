@@ -10,7 +10,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import dev.xenon.R
+import dev.xenon.shared.R
 
 @Composable
 fun XenonTheme(content: @Composable () -> Unit) {
@@ -61,7 +61,7 @@ private fun schemeOf(look: Look.Colors, dark: Boolean) = with(look) {
     )
 }
 
-// One variable font file serves every weight; its licence is in res/raw/inter_ofl.txt.
+// One variable font file serves every weight; its licence is in the shared module's res/raw/inter_ofl.txt.
 private val Inter = FontFamily(
     Font(R.font.inter, FontWeight.Normal),
     Font(R.font.inter, FontWeight.Medium),

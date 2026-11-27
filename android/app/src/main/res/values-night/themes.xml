@@ -3,4 +3,11 @@
     <style name="Xenon" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/canvas</item>
     </style>
+    <!-- See-through, so the panel sits over the app in front with nothing dimmed. -->
+    <style name="Xenon.Ask" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>

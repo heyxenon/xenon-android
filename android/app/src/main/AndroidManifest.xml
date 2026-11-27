@@ -20,8 +20,7 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
     <application android:name=".XenonApp" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:localeConfig="@xml/locales_config" android:supportsRtl="true" android:theme="@style/Xenon">
-        <!-- singleTop: opening xenon again while it's in front, as the
-             assistant does, reuses the screen rather than stacking another. -->
+        <!-- singleTop: opening xenon again while it's in front reuses the screen rather than stacking another. -->
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize"
@@ -34,8 +33,17 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Makes xenon one of the apps the person can choose as the
-                 phone's assistant, which holding the power or home button opens. -->
+        </activity>
+        <!-- Makes xenon one of the apps the person can choose as the phone's
+             assistant, which holding the power or home button opens. -->
+        <activity
+            android:name=".ask.AskActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/Xenon.Ask"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST" />
                 <category android:name="android.intent.category.DEFAULT" />

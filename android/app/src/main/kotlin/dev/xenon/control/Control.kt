@@ -1,20 +1,36 @@
 package dev.xenon.control
 
+import android.app.PictureInPictureParams
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -22,18 +38,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import dev.xenon.Heading
 import dev.xenon.MainActivity
 import dev.xenon.XenonApp
+import dev.xenon.design.Look
 import dev.xenon.design.Look.Space
+import dev.xenon.design.XenonTheme
+import dev.xenon.design.said
 import dev.xenon.screen.Picture
 import dev.xenon.screen.touches
 import dev.xenon.shared.R
+import kotlinx.coroutines.delay
 import org.json.JSONObject
 
 /** Call runs one of Go's calls off the UI thread, then done on it. */
@@ -57,9 +82,9 @@ fun Pairings(call: Call) {
 
 @Composable
 fun Said(modifier: Modifier = Modifier) {
-    val said = XenonApp.said ?: return
+    val words = said(XenonApp.said ?: return)
     Text(
-        said,
+        words,
         modifier.padding(horizontal = Space.l, vertical = Space.s).semantics { liveRegion = LiveRegionMode.Polite },
         color = MaterialTheme.colorScheme.error,
     )
@@ -108,34 +133,89 @@ private fun Pairing(row: XenonApp.ControlRow, buddy: Boolean, call: Call) {
 private fun about(row: XenonApp.ControlRow, buddy: Boolean) =
     if (buddy) JSONObject().put("device", XenonApp.app.network.name).put("buddy", row.device) else JSONObject().put("device", row.device)
 
-/** RemoteScreen is the device this phone controls or watches, until Release or Back. */
+/** RemoteScreen is the device this phone controls or watches, edge to edge, until Stop or Back. */
 @Composable
 fun RemoteScreen(device: String, call: Call, modifier: Modifier) {
     val controlling = XenonApp.controlling != null
     val close = { closeRemote(device, call) }
     BackHandler(onBack = close)
-    Column(modifier) {
+    HideSystemBars()
+    var bar by remember { mutableStateOf(true) }
+    var typing by remember { mutableStateOf(false) }
+    // The bar fades a few seconds after the last touch, which brings it back.
+    LaunchedEffect(bar, typing) {
+        if (bar && !typing) {
+            delay(BAR_SHOWN_MS)
+            bar = false
+        }
+    }
+    Box(modifier.background(XenonTheme.colors.video).pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false); bar = true } }) {
+        if (XenonApp.watching != null) {
+            Picture(device, controlling, call, Modifier.fillMaxSize())
+        } else {
+            Box(Modifier.fillMaxSize().touches().padding(Space.xl), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.control_no_picture, device), textAlign = TextAlign.Center, color = XenonTheme.colors.onPill)
+            }
+        }
         // In the corner, only the picture shows.
         if (!MainActivity.inCorner) {
-            Row(Modifier.padding(horizontal = Space.l, vertical = Space.s), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(if (controlling) R.string.control_controlling else R.string.control_watching, device),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Button(onClick = close) { Text(stringResource(if (controlling) R.string.control_release else R.string.control_stop_watching)) }
+            Column(Modifier.align(Alignment.BottomCenter).padding(Space.m), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (controlling && typing) {
+                    Surface(Modifier.padding(bottom = Space.s), shape = RoundedCornerShape(Look.Radius.panel), color = XenonTheme.colors.container) { Typing(device) }
+                }
+                AnimatedVisibility(bar || typing, enter = fadeIn(), exit = fadeOut()) {
+                    Bar(device, controlling, { typing = !typing }, call, close)
+                }
             }
+        }
+    }
+}
+
+// The bar over the picture: the device's name, then icons to control it, type,
+// go small and close; each icon's word is for screen readers.
+@Composable
+private fun Bar(device: String, controlling: Boolean, toggleTyping: () -> Unit, call: Call, close: () -> Unit) {
+    val peer = XenonApp.peers.find { it.name == device }
+    val label = XenonApp.app.network.peers.find { it.name == device }?.label ?: device
+    val activity = LocalActivity.current
+    Surface(shape = RoundedCornerShape(Look.Radius.panel), color = XenonTheme.colors.pill, contentColor = XenonTheme.colors.onPill) {
+        Column(Modifier.padding(horizontal = Space.m, vertical = Space.xs)) {
             Said()
-        }
-        val space = Modifier.weight(1f).fillMaxWidth()
-        if (XenonApp.watching != null) {
-            Picture(device, controlling, call, space)
-        } else {
-            Box(space.touches().padding(Space.xl), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.control_no_picture, device), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(label, Modifier.padding(end = Space.s), style = MaterialTheme.typography.labelMedium)
+                if (controlling || (peer != null && pressable(peer))) {
+                    IconToggleButton(controlling, { on ->
+                        if (!on) call("release", JSONObject().put("target", device)) { XenonApp.controlling = null }
+                        else if (peer != null) control(peer, call)
+                    }) {
+                        Icon(
+                            painterResource(R.drawable.icon_control),
+                            stringResource(if (controlling) R.string.watching_stop_controlling else R.string.watching_take_control),
+                            tint = if (controlling) XenonTheme.colors.markBlue else LocalContentColor.current,
+                        )
+                    }
+                }
+                if (controlling) {
+                    IconButton(onClick = toggleTyping) { Icon(painterResource(R.drawable.icon_keyboard), stringResource(R.string.watching_keyboard)) }
+                }
+                IconButton(onClick = { activity?.enterPictureInPictureMode(PictureInPictureParams.Builder().build()) }) {
+                    Icon(painterResource(R.drawable.icon_pip), stringResource(R.string.control_small))
+                }
+                IconButton(onClick = close) { Icon(painterResource(R.drawable.icon_close), stringResource(R.string.common_stop)) }
             }
         }
-        if (controlling && !MainActivity.inCorner) Typing(device)
+    }
+}
+
+// HideSystemBars gives the picture the whole screen while it's open.
+@Composable
+private fun HideSystemBars() {
+    val activity = LocalActivity.current ?: return
+    DisposableEffect(activity) {
+        val bars = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+        bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        bars.hide(WindowInsetsCompat.Type.systemBars())
+        onDispose { bars.show(WindowInsetsCompat.Type.systemBars()) }
     }
 }
 
@@ -218,3 +298,5 @@ private fun control(peer: XenonApp.Peer, call: Call) {
 private fun watch(device: String) {
     XenonApp.watching = device
 }
+
+private const val BAR_SHOWN_MS = 4_000L

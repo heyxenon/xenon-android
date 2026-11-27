@@ -44,7 +44,6 @@ fun Composer(
     send: () -> Unit,
     stop: () -> Unit,
     focusInput: Boolean,
-    onFocused: () -> Unit,
     answers: Boolean,
 ) {
     val sendable = text.isNotBlank() && !sending && answers
@@ -55,7 +54,6 @@ fun Composer(
             box.requestFocus()
             // The box may have the focus already, with the keyboard put away.
             keyboard?.show()
-            onFocused()
         }
     }
     TextField(

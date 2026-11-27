@@ -187,7 +187,7 @@ private fun Reply(text: String, stopped: Boolean) {
 }
 
 @Composable
-private fun Answer(text: String) {
+fun Answer(text: String) {
     val type = MaterialTheme.typography
     val code = type.bodyMedium.copy(fontFamily = FontFamily.Monospace)
     Markdown(
@@ -273,7 +273,7 @@ private fun Step(part: Part) {
 
 // TalkBack hears of each tool, but not of each second.
 @Composable
-private fun Working(tool: String?, since: Long?) {
+fun Working(tool: String?, since: Long?) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -296,7 +296,7 @@ private fun Working(tool: String?, since: Long?) {
 }
 
 // A call stored after the person's last message belongs to the running turn.
-private fun toolInUse(history: List<Entry>): String? {
+fun toolInUse(history: List<Entry>): String? {
     for (entry in history.asReversed()) {
         if (entry.author != Entry.XENON) return null
         val call = entry.parts.lastOrNull { it is Part.Call } as Part.Call?

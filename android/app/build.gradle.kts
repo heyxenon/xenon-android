@@ -14,6 +14,8 @@ android {
         versionName = "0.1"
     }
 
+    // llama.cpp's Snapdragon build also runs on the NPU, but needs a recent
+    // Snapdragon: its CPU code uses ARMv8.7 with i8mm.
     buildFeatures { compose = true }
 
     // side is installed from a file and presses on this phone through Presser,
@@ -23,10 +25,20 @@ android {
         create("side") { dimension = "store" }
         create("play") { dimension = "store" }
     }
+    // snapdragon adds llama.cpp's NPU code for Snapdragon phones; generic runs on any phone.
+    flavorDimensions += "soc"
+    productFlavors {
+        create("generic") { dimension = "soc" }
+        create("snapdragon") { dimension = "soc" }
+    }
+
+    // llama.cpp for local models is loaded by path from nativeLibraryDir.
+    packaging { jniLibs { useLegacyPackaging = true } }
 }
 
 dependencies {
     // Built by shared/libxenon/build.sh android.
+    // llama.cpp and libffi for local models: ../stage-llama.sh
     implementation(files("libs/xenon.aar"))
     implementation(project(":shared"))
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))

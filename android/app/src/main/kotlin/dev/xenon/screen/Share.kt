@@ -39,7 +39,7 @@ import kotlin.math.roundToInt
 fun ShareSwitch(capture: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Share this screen", Modifier.weight(1f))
-        Switch(XenonApp.own.sharing, { on -> if (on) capture() else XenonApp.app.unshare() })
+        Switch(XenonApp.app.shares, { on -> if (on) capture() else XenonApp.app.unshare() })
     }
 }
 

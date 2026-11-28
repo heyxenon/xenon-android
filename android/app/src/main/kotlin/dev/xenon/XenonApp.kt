@@ -3,10 +3,6 @@ package dev.xenon
 import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.app.Activity
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -27,7 +23,6 @@ import dev.xenon.screen.Shared
 import dev.xenon.screen.Shots
 import dev.xenon.tools.Tools
 import java.util.concurrent.Executors
-import kotlin.concurrent.thread
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -44,14 +39,12 @@ class XenonApp : DeviceApp() {
         val presses: Boolean = false,
         val buddy: Boolean = false,
         val buddyFor: List<String> = emptyList(),
-        val sharing: Boolean = false,
     ) {
         constructor(json: JSONObject) : this(
             json.getString("platform"),
             json.getBoolean("presses"),
             json.getBoolean("buddy"),
             json.optJSONArray("buddyFor")?.let { list -> List(list.length()) { list.getString(it) } }.orEmpty(), // null when none
-            json.optBoolean("sharing"), // Go doesn't send it: any device can be watched
         )
     }
 
@@ -73,7 +66,8 @@ class XenonApp : DeviceApp() {
 
     private val keys by lazy { Keys(this) }
     private lateinit var bluetooth: Radio
-    private var sharing: Shared? = null
+    private var sharing by mutableStateOf<Shared?>(null)
+    val shares get() = sharing != null
     private val pressing = Executors.newSingleThreadExecutor()
 
     // chat is the one chat; it outlives a rejoin.
@@ -139,12 +133,6 @@ class XenonApp : DeviceApp() {
                 said = said ?: "$watching stopped sharing its screen." // a watch that failed already said why
                 watching = null
             }
-            "asked" -> ask(JSONObject(body).getString("device"))
-            "unasked" -> {
-                askedBy = null
-                getSystemService(NotificationManager::class.java).cancel(Notices.ASKED)
-            }
-            "unshare" -> unshare()
             "encode" -> sharing?.encode(JSONObject(body).getBoolean("on"))
             "keyframe" -> sharing?.keyFrame()
         }
@@ -191,7 +179,7 @@ class XenonApp : DeviceApp() {
     /** share shares this phone's screen with the person's grant, until unshare or Android stops it. */
     fun share(grant: Intent) {
         // Android 14 gives the projection only to a service already in the foreground for it.
-        val running = Running.current ?: return refuse()
+        val running = Running.current ?: return
         running.foreground(ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
         val projection = getSystemService(MediaProjectionManager::class.java).getMediaProjection(Activity.RESULT_OK, grant)!!
         // Android 14 wants it before the display. It also hears Stop in Android's own controls.
@@ -199,30 +187,6 @@ class XenonApp : DeviceApp() {
             override fun onStop() = unshared()
         }, main)
         sharing = Share(this, projection, xenon)
-        tellSharing(true)
-    }
-
-    // ask has the person here decide whether device may watch this screen:
-    // at once while xenon is in front, else once they tap the notification.
-    // With Presser on, xenon may come to the front by itself and Presser
-    // answers, so nobody needs to be here.
-    private fun ask(device: String) {
-        askedBy = device
-        MainActivity.resumed?.capture() ?: if (Presser.current != null) {
-            broughtUp = true
-            startActivity(packageManager.getLaunchIntentForPackage(packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } else {
-            getSystemService(NotificationManager::class.java).apply {
-                createNotificationChannel(NotificationChannel("asks", "Asks to watch", NotificationManager.IMPORTANCE_HIGH))
-                notify(Notices.ASKED, Notification.Builder(this@XenonApp, "asks")
-                    .setContentTitle("$device wants to see this screen")
-                    .setContentText("Tap to share it.")
-                    .setSmallIcon(android.R.drawable.presence_video_online)
-                    .setContentIntent(PendingIntent.getActivity(this@XenonApp, 0, packageManager.getLaunchIntentForPackage(packageName)!!, PendingIntent.FLAG_IMMUTABLE))
-                    .setAutoCancel(true)
-                    .build())
-            }
-        }
     }
 
     /**
@@ -230,14 +194,8 @@ class XenonApp : DeviceApp() {
      * 3 a second, when Android's capture question can't be answered.
      */
     fun shareShots(presser: AccessibilityService) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return refuse()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
         sharing = Shots(presser, xenon, ::unshared)
-        tellSharing(true)
-    }
-
-    /** refuse tells the device waiting to watch that the person didn't share, unless shots share already. */
-    fun refuse() {
-        if (sharing == null) tellSharing(false)
     }
 
     /** unshare stops sharing this phone's screen. */
@@ -250,22 +208,6 @@ class XenonApp : DeviceApp() {
         sharing?.release()
         sharing = null
         Running.current?.foreground(0)
-        tellSharing(false)
-    }
-
-    // tellSharing tells the other devices whether this screen can be watched
-    // now, off the main thread: turning it off closes every watch.
-    private fun tellSharing(on: Boolean) {
-        thread {
-            try {
-                xenon.call("share", JSONObject().put("on", on).toString())
-            } catch (e: Exception) {
-                main.post {
-                    said = e.message
-                    sharing?.stop() // so the screen is never captured while the switch shows off
-                }
-            }
-        }
     }
 
     /** announce tells the other devices whether this phone can press on itself, as Presser turns on or off. */
@@ -287,8 +229,6 @@ class XenonApp : DeviceApp() {
         var controlling by mutableStateOf<String?>(null)
         var watching by mutableStateOf<String?>(null)
         var said by mutableStateOf<String?>(null)
-        var askedBy: String? = null // a device waiting for the person to share this screen
-        var broughtUp = false // xenon came to the front by itself to answer an ask
 
         /** player shows the watched screen while the remote is open; Go's threads feed it frames. */
         @Volatile var player: Player? = null

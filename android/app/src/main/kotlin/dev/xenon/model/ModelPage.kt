@@ -1,39 +1,41 @@
 package dev.xenon.model
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import dev.xenon.Model
 import dev.xenon.XenonApp
 import dev.xenon.design.Look.Space
 import dev.xenon.design.PageScaffold
 import dev.xenon.design.XenonTheme
 import dev.xenon.design.said
-import dev.xenon.devices.Heading
 import dev.xenon.said
 import dev.xenon.shared.R
 import kotlinx.coroutines.CancellationException
@@ -45,39 +47,57 @@ import org.json.JSONArray
 // LOCAL is the provider of models that run on this phone; they need no key.
 const val LOCAL = "local"
 
-// ModelPage says who answers. While another device answers, that is all it
-// says; otherwise it lists this phone's sources, where a tap switches, a long
-// press removes one, and Add adds one.
+private enum class Tab { Here, Another }
+
+// ModelPage is where this phone's chats are answered: on this phone, with
+// one of its models, or on another device of the network. The tab shown
+// first is where they're answered now. In onboarding it ends with Later, or
+// Continue once something answers.
 @Composable
-fun ModelPage(app: XenonApp, back: () -> Unit, add: () -> Unit) {
-    val device = app.thinkingOn
-    LaunchedEffect(Unit) { runCatching { app.sources.load() } }
-    PageScaffold(stringResource(R.string.model_label), back) { padding ->
-        LazyColumn(contentPadding = padding) {
-            if (device != null) {
-                val label = app.network.peers.find { it.name == device }?.label ?: device
-                item { Heading(stringResource(R.string.model_runs_on)) }
-                item { ListItem(headlineContent = { Text(stringResource(R.string.model_answers, label)) }) }
-                return@LazyColumn
+fun ModelPage(app: XenonApp, back: (() -> Unit)?, onboarding: (() -> Unit)? = null) {
+    var tab by rememberSaveable { mutableStateOf(if (app.thinkingOn == null) Tab.Here else Tab.Another) }
+    LaunchedEffect(Unit) {
+        runCatching { app.loadModelNames() }
+        runCatching { app.sources.load() }
+        runCatching { app.accounts.load() } // first run shows this page before the chats load them
+    }
+    val bottomBar = @Composable {
+        if (onboarding != null) {
+            Row(
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.l, vertical = Space.m),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                TextButton(onboarding) { Text(stringResource(R.string.start_later)) }
+                Button(onboarding, enabled = app.answers) { Text(stringResource(R.string.common_continue)) }
             }
-            items(app.sources.list, key = { it.id }) { SourceRow(app, it) }
-            item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.model_add)) },
-                    Modifier.clickable(onClick = add),
-                    leadingContent = { Icon(painterResource(R.drawable.icon_add), null) },
-                )
+        }
+    }
+    PageScaffold(stringResource(R.string.model_label), back, bottomBar) { padding ->
+        Column(Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState())) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = Space.l, vertical = Space.s)) {
+                SegmentedButton(tab == Tab.Here, { tab = Tab.Here }, SegmentedButtonDefaults.itemShape(0, 2)) {
+                    Text(stringResource(R.string.devices_this_device))
+                }
+                SegmentedButton(tab == Tab.Another, { tab = Tab.Another }, SegmentedButtonDefaults.itemShape(1, 2)) {
+                    Text(stringResource(R.string.model_another_device))
+                }
+            }
+            when (tab) {
+                Tab.Here -> ThisDevice(app)
+                Tab.Another -> AnotherDevice(app)
             }
         }
     }
 }
 
-// SourceRow is one source, with a check on the one in use and how it loads.
-@OptIn(ExperimentalFoundationApi::class)
+// This phone's models, a tap to answer with one, and Remove on a long press.
+// Add a model opens the ways to add one in place, and they show from the
+// start while there's none.
 @Composable
-private fun SourceRow(app: XenonApp, source: Source) {
+private fun ThisDevice(app: XenonApp) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    var adding by rememberSaveable { mutableStateOf(false) }
     var failed by remember { mutableStateOf<String?>(null) }
     fun tryTo(action: suspend () -> Unit) {
         failed = null
@@ -91,25 +111,69 @@ private fun SourceRow(app: XenonApp, source: Source) {
             }
         }
     }
-    ListItem(
-        headlineContent = { Text(source.name) },
-        Modifier.combinedClickable(
-            onLongClick = { if (!source.inUse) tryTo { app.sources.remove(source) } },
-            onClick = { if (!source.inUse) tryTo { choose(app, source) } },
-        ),
-        supportingContent = {
-            val why = failed ?: source.why.takeIf { source.state == "failed" }?.let { said(it) }
-            when {
-                why != null -> Text(why, color = MaterialTheme.colorScheme.error)
-                source.state == "loading" -> Row(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(Space.m), strokeWidth = 2.dp)
-                    Text(stringResource(R.string.model_loading))
-                }
-                source.email.isNotEmpty() -> Text(source.email)
-            }
-        },
-        trailingContent = { if (source.inUse) Icon(painterResource(R.drawable.icon_check), null, tint = XenonTheme.colors.ok) },
-    )
+    val sources = app.sources.list
+    for (source in sources) {
+        SourceRow(app, source, use = { tryTo { use(app, source) } }, remove = { tryTo { app.sources.remove(source) } })
+    }
+    failed?.let { Text(it, Modifier.padding(horizontal = Space.l), color = MaterialTheme.colorScheme.error) }
+    if (sources.isNotEmpty() && !adding) {
+        TextButton({ adding = true }, Modifier.padding(horizontal = Space.s)) {
+            Text(stringResource(R.string.model_add_model), color = XenonTheme.colors.link)
+        }
+    }
+    if (adding || sources.isEmpty()) {
+        AddSections(app, cancel = if (sources.isEmpty()) null else ({ adding = false })) { adding = false }
+    }
+}
+
+// SourceRow is one source, with Remove in its long-press menu; Go refuses to remove the one in use.
+@Composable
+private fun SourceRow(app: XenonApp, source: Source, use: () -> Unit, remove: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        ChoiceRow(
+            source.name,
+            detail(app, source),
+            mark(app, source),
+            failed = source.state == "failed",
+            onLongClick = if (source.inUse) null else ({ menu = true }),
+            onClick = use,
+        )
+        DropdownMenu(menu, { menu = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.common_remove), color = MaterialTheme.colorScheme.error) },
+                onClick = {
+                    menu = false
+                    remove()
+                },
+            )
+        }
+    }
+}
+
+// A check on the one answering, only while this phone answers.
+private fun mark(app: XenonApp, source: Source) = when {
+    source.state == "loading" -> ChoiceMark.Loading
+    source.state == "ready" && source.inUse && app.thinkingOn == null -> ChoiceMark.Chosen
+    else -> ChoiceMark.None
+}
+
+// Why it failed, that it's loading, the account's email, or the model a provider answers with.
+@Composable
+private fun detail(app: XenonApp, source: Source) = when {
+    source.state == "failed" -> said(source.why)
+    source.state == "loading" -> stringResource(R.string.model_loading)
+    source.email.isNotEmpty() -> source.email
+    source.kind == "cloud" && source.model.isNotEmpty() -> app.modelName(source.model)
+    else -> null
+}
+
+// The one in use only brings the chats back here.
+private suspend fun use(app: XenonApp, source: Source) {
+    when {
+        !source.inUse -> choose(app, source)
+        app.thinkingOn != null -> app.thinkOn(null)
+    }
 }
 
 // choose has source answer: a local model by its name; an account or a

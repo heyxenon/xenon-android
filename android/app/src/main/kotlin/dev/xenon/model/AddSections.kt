@@ -2,22 +2,19 @@ package dev.xenon.model
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,8 +29,9 @@ import androidx.compose.ui.res.stringResource
 import dev.xenon.Model
 import dev.xenon.XenonApp
 import dev.xenon.design.Look.Space
-import dev.xenon.design.PageScaffold
-import dev.xenon.design.said
+import dev.xenon.design.Picker
+import dev.xenon.devices.Heading
+import dev.xenon.firstrun.Busy
 import dev.xenon.said
 import dev.xenon.shared.R
 import kotlinx.coroutines.CancellationException
@@ -41,122 +39,148 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
-// AddModelPage adds a way to answer: an account, a cloud provider's key, or a
-// model on this phone; done follows once it answers.
+// AddSections are the ways to add a model, each its own section: a ChatGPT
+// plan until it's signed in, a cloud service's API key, or a model
+// downloaded to this phone. cancel closes them, when there's a model already.
 @Composable
-fun AddModelPage(app: XenonApp, back: () -> Unit, done: () -> Unit) {
-    PageScaffold(stringResource(R.string.model_add), back) { padding ->
-        Column(Modifier.padding(padding).padding(horizontal = Space.l, vertical = Space.s), verticalArrangement = Arrangement.spacedBy(Space.l)) {
-            AccountSignIn(app, Accounts.CHATGPT, done)
-            ModelForm(app::call, app::hasKey, { model -> app.useModel(model); done() }, Modifier)
-        }
+fun AddSections(app: XenonApp, cancel: (() -> Unit)?, picked: () -> Unit) {
+    if (cancel != null) Top(cancel)
+    val chatGPT = app.accounts.list.find { it.provider == Accounts.CHATGPT && it.email.isEmpty() }
+    if (chatGPT != null) {
+        Section(null) { AccountButton(app, chatGPT, picked) }
+        Or()
+    }
+    Section(stringResource(R.string.model_key)) { KeyForm(app, picked) }
+    Or()
+    Section(stringResource(R.string.model_download)) { LocalForm(app, picked) }
+}
+
+// Add a model, with Cancel.
+@Composable
+private fun Top(cancel: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = Space.l, end = Space.s, top = Space.l), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.model_add_model), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        TextButton(cancel) { Text(stringResource(R.string.common_cancel)) }
     }
 }
 
-// The key stays out of saved state, so it's never written to disk.
 @Composable
-private fun ModelForm(call: (name: String, args: String) -> String, hasKey: (String) -> Boolean, onPicked: suspend (Model) -> Unit, modifier: Modifier) {
+private fun Section(title: String?, content: @Composable ColumnScope.() -> Unit) {
+    if (title != null) Heading(title)
+    Column(Modifier.padding(horizontal = Space.l, vertical = Space.s), verticalArrangement = Arrangement.spacedBy(Space.m), content = content)
+}
+
+// A line with "or" in its middle, between two ways.
+@Composable
+private fun Or() {
+    Row(
+        Modifier.padding(horizontal = Space.l, vertical = Space.s),
+        horizontalArrangement = Arrangement.spacedBy(Space.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HorizontalDivider(Modifier.weight(1f))
+        Text(stringResource(R.string.common_or), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        HorizontalDivider(Modifier.weight(1f))
+    }
+}
+
+// Continue with ChatGPT: signs in with its plan in the browser, which needs
+// no key, then answers with its first model.
+@Composable
+private fun AccountButton(app: XenonApp, account: Account, picked: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var failed by remember { mutableStateOf<String?>(null) }
-    val providers = remember { JSONArray(call("models", "{}")).objects() }
-    var providerId by rememberSaveable { mutableStateOf<String?>(null) }
-    var modelId by rememberSaveable { mutableStateOf<String?>(null) }
-    var source by rememberSaveable { mutableStateOf("") } // a local model from Hugging Face, e.g. org/repo:Q4_0
-    val key = rememberTextFieldState()
-    val provider = providers.find { it.getString("id") == providerId }
-    val models = provider?.getJSONArray("models")?.objects().orEmpty()
-    val model = models.find { it.getString("id") == modelId }
-    val local = providerId == LOCAL
-    val name = if (local && source.isNotBlank()) source.trim() else model?.getString("id")
-    // An account's provider, such as ChatGPT, signs in instead of taking a key.
-    val needsKey = provider?.optString("api_key").orEmpty().isNotEmpty()
-    // An empty key keeps the one Go saved for the provider, if there is one.
-    val kept = provider?.let { hasKey(it.getString("id")) } == true
-    val typed = key.text.toString().trim()
-    val picked = if (provider != null && name != null && (typed.isNotEmpty() || kept || !needsKey)) {
-        Model(provider.getString("id"), name, if (needsKey) typed else "", provider.getString("name"))
-    } else {
-        null
-    }
-    Column(
-        modifier.imePadding().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(Space.l),
-    ) {
-        Choice(stringResource(R.string.model_provider), providers, provider) {
-            providerId = it.getString("id")
-            modelId = null
-        }
-        Choice(stringResource(R.string.model_label), models, model) {
-            modelId = it.getString("id")
-            source = ""
-        }
-        if (local) LocalModels(call, source) { source = it }
-        if (needsKey) {
-            OutlinedSecureTextField(
-                key,
-                Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.model_key)) },
-                placeholder = if (kept) ({ Text(stringResource(R.string.model_key_empty_keeps)) }) else null,
-            )
-        }
-        // Go refuses a model it can't use, such as one with a wrong key, and keeps the one before.
-        failed?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Button(
-            onClick = {
-                val model = picked ?: return@Button
-                failed = null
-                scope.launch {
-                    try {
-                        onPicked(model)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        failed = context.said(e.message.orEmpty())
-                    }
+    var cancelled by remember { mutableStateOf(false) }
+    var failed by rememberSaveable { mutableStateOf<String?>(null) }
+    fun signIn() {
+        failed = null
+        cancelled = false
+        scope.launch {
+            try {
+                val signedIn = app.accounts.signIn(account.provider)
+                val model = signedIn.email.takeIf { it.isNotEmpty() }?.let { app.accounts.firstModel(account.provider) }
+                if (model != null) {
+                    app.useModel(model)
+                    picked()
+                } else if (!cancelled) {
+                    failed = signedIn.problem.ifEmpty { null }?.let { context.said(it) } ?: context.getString(R.string.account_sign_in_failed, account.name)
                 }
-            },
-            Modifier.align(Alignment.End),
-            enabled = picked != null,
-        ) {
-            Text(stringResource(if (local) R.string.model_use_local else R.string.common_save))
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun Choice(label: String, options: List<JSONObject>, chosen: JSONObject?, onChoose: (JSONObject) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    val enabled = options.isNotEmpty()
-    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it && enabled }) {
-        OutlinedTextField(
-            chosen?.name().orEmpty(),
-            onValueChange = {},
-            Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled),
-            enabled = enabled,
-            readOnly = true,
-            singleLine = true,
-            label = { Text(label) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
-        )
-        ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            for (option in options) {
-                DropdownMenuItem(
-                    text = { Text(option.name()) },
-                    onClick = {
-                        onChoose(option)
-                        open = false
-                    },
-                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
-                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (!cancelled) failed = context.said(e.message.orEmpty())
             }
         }
     }
+    if (app.accounts.signingIn != null) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Busy(stringResource(R.string.account_waiting_for, account.name))
+            Spacer(Modifier.weight(1f))
+            TextButton({
+                cancelled = true
+                scope.launch { runCatching { app.accounts.cancel(account.provider) } }
+            }) { Text(stringResource(R.string.common_cancel)) }
+        }
+    } else {
+        Button(::signIn, Modifier.fillMaxWidth()) { Text(stringResource(R.string.account_continue_with, account.name)) }
+    }
+    failed?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 }
 
-// name is a provider's or model's name for people; Go names this phone's own provider in English.
+// KeyForm is a cloud service's model and its API key, which Go keeps. The
+// key stays out of saved state, so it's never written to disk.
 @Composable
-private fun JSONObject.name() = if (optString("id") == LOCAL) stringResource(R.string.model_on_this_phone) else getString("name")
+private fun KeyForm(app: XenonApp, picked: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var failed by remember { mutableStateOf<String?>(null) }
+    // Accounts have their own row, and this phone's models their own section.
+    val providers = remember { JSONArray(app.call("models", "{}")).objects().filter { it.optString("api_key").isNotEmpty() } }
+    var providerId by rememberSaveable { mutableStateOf<String?>(null) }
+    var modelId by rememberSaveable { mutableStateOf<String?>(null) }
+    val key = rememberTextFieldState()
+    val provider = providers.find { it.getString("id") == providerId }
+    val models = provider?.models().orEmpty()
+    // Go keeps a key for each provider listed as a cloud source, so an empty field keeps it.
+    val keySaved = app.sources.list.any { it.kind == "cloud" && it.provider == providerId }
+    val typed = key.text.toString().trim()
+    fun save() {
+        val chosen = provider ?: return
+        val model = Model(chosen.getString("id"), modelId ?: return, typed, chosen.getString("name"))
+        failed = null
+        scope.launch {
+            try {
+                app.useModel(model)
+                key.clearText()
+                picked()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failed = context.said(e.message.orEmpty()) // Go's reason, such as a key that doesn't work
+            }
+        }
+    }
+    Picker(stringResource(R.string.model_provider), providers.map { it.getString("name") }, providers.indexOf(provider)) {
+        providerId = providers[it].getString("id")
+        modelId = providers[it].models().firstOrNull()?.getString("id")
+    }
+    if (provider != null) {
+        Picker(stringResource(R.string.model_label), models.map { it.getString("name") }, models.indexOfFirst { it.getString("id") == modelId }) {
+            modelId = models[it].getString("id")
+        }
+        OutlinedSecureTextField(
+            key,
+            Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.model_key)) },
+            placeholder = { Text(stringResource(if (keySaved) R.string.model_key_empty_keeps else R.string.model_key_paste)) },
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            Button(::save, enabled = modelId != null && (typed.isNotEmpty() || keySaved)) { Text(stringResource(R.string.common_save)) }
+        }
+    }
+    failed?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+}
+
+private fun JSONObject.models() = getJSONArray("models").objects()
 
 private fun JSONArray.objects() = List(length()) { getJSONObject(it) }

@@ -112,7 +112,7 @@ class XenonApp : DeviceApp() {
 
     private val start by lazy { getSharedPreferences(START, MODE_PRIVATE) }
 
-    // Onboarding shows once: who answers and the network, then what xenon may use.
+    // Each onboarding page shows once.
     var welcomed by mutableStateOf(false)
         private set
     var permissionsAsked by mutableStateOf(false)

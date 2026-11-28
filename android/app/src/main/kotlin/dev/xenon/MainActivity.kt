@@ -39,7 +39,6 @@ import dev.xenon.devices.DevicesPage
 import dev.xenon.devices.Pairings
 import dev.xenon.devices.PeerActions
 import dev.xenon.devices.Shown
-import dev.xenon.firstrun.FirstRun
 import dev.xenon.firstrun.JoinFailed
 import dev.xenon.firstrun.Joining
 import dev.xenon.firstrun.SignIn
@@ -198,12 +197,13 @@ class MainActivity : DeviceActivity() {
     private fun Screen(app: XenonApp) {
         val (error, link, name) = app.network
         val remote = XenonApp.controlling ?: XenonApp.watching
+        // The first run joins, then asks who answers, then what xenon may use.
         when {
-            !app.welcomed -> FirstRun(app)
-            !app.permissionsAsked -> PermissionsPage(allowances(app), back = null, onboarding = app::askedPermissions)
             error != null -> JoinFailed(error, app::rejoin)
             link != null -> SignIn(link)
             name == null -> Joining()
+            !app.welcomed -> ModelPage(app, back = null, onboarding = app::welcome)
+            !app.permissionsAsked -> PermissionsPage(allowances(app), back = null, onboarding = app::askedPermissions)
             remote != null -> WatchView(remote, ::call, Modifier.fillMaxSize())
             else -> Shown(app) { Joined(app) }
         }

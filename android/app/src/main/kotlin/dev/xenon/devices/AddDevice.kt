@@ -28,10 +28,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.xenon.design.Look.Space
-import dev.xenon.said
+import dev.xenon.design.tryTo
 import dev.xenon.shared.R
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 // AddDevice adds a device that has no browser, such as a watch, by the code it shows.
 @Composable
@@ -59,16 +57,9 @@ private fun CodeDialog(add: suspend (code: String) -> Unit, close: () -> Unit) {
     fun send() {
         adding = true
         refused = null
-        scope.launch {
-            try {
-                add(code)
-                close()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                refused = context.said(e.message.orEmpty())
-            }
-            adding = false
+        scope.tryTo(context, { refused = it; adding = false }) {
+            add(code)
+            close()
         }
     }
     AlertDialog(

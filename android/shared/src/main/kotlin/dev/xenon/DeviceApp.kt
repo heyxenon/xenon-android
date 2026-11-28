@@ -10,6 +10,7 @@ import bind.Host
 import bind.Xenon
 import dev.xenon.access.Gate
 import dev.xenon.tools.AppTools
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.thread
 import org.json.JSONObject
 
@@ -42,16 +43,31 @@ abstract class DeviceApp : Application(), Host {
     // call runs one of Xenon's calls, such as "send" or "models".
     fun call(name: String, args: String): String = xenon.call(name, args)
 
-    // event takes Xenon's events. A tool runs on the Go thread that asked, as it
-    // can take a while; everything else moves to the main thread.
+    // runningTools are the tool calls under way, by id, each on its own thread.
+    private val runningTools = ConcurrentHashMap<String, Thread>()
+
+    // event takes Xenon's events. A tool runs on a thread of its own, as it can
+    // take a while; everything else moves to the main thread.
     override fun event(topic: String, body: String) {
-        if (topic == "tool") {
-            val answer = tools.answer(body)
-            // After a rejoin no call waits for this answer, and Xenon says so.
-            runCatching { xenon.call("result", answer) }
-            return
+        when (topic) {
+            "tool" -> runTool(body)
+            // Nothing waits for the call's result any more, as when its turn was stopped.
+            "cancel_tool" -> runningTools[JSONObject(body).getString("id")]?.interrupt()
+            else -> main.post { show(topic, body) }
         }
-        main.post { show(topic, body) }
+    }
+
+    // runTool runs the call in a "tool" event; interrupting its thread stops it.
+    private fun runTool(body: String) {
+        val id = JSONObject(body).getString("id")
+        val running = thread(start = false) {
+            val answer = tools.answer(body)
+            runningTools.remove(id)
+            // After a rejoin or a cancel no call waits for this answer, and Xenon says so.
+            runCatching { xenon.call("result", answer) }
+        }
+        runningTools[id] = running
+        running.start()
     }
 
     // show applies an event to the network, on the main thread. An app that

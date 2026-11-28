@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import dev.xenon.Peer
 import dev.xenon.XenonApp
 import dev.xenon.design.Look.Space
 import dev.xenon.design.said
@@ -27,8 +28,7 @@ import org.json.JSONObject
 typealias Call = (name: String, args: JSONObject, done: () -> Unit) -> Unit
 
 @Composable
-fun PeerActions(device: String, call: Call) {
-    val peer = XenonApp.peers.find { it.name == device } ?: return
+fun PeerActions(peer: Peer, call: Call) {
     if (!peer.online || !(watchable(peer) || pressable(peer))) return
     TextButton(onClick = { control(peer, call) }) { Text(stringResource(R.string.control_take)) }
 }
@@ -110,17 +110,17 @@ private fun PairDialog(device: String, call: Call, close: () -> Unit) {
 }
 
 // Phones and computers running xenon show their screens; an iPhone once the person there starts it.
-private fun watchable(peer: XenonApp.Peer) = peer.state.platform in listOf("android", "ios", "macos", "windows", "linux")
+private fun watchable(peer: Peer) = peer.platform in listOf("android", "ios", "macos", "windows", "linux")
 
 // A device can be pressed on itself, or through a buddy online that pairs with it.
-fun pressable(peer: XenonApp.Peer): Boolean {
-    val buddies = XenonApp.peers.filter { it.online }.map { it.state } + XenonApp.own
-    return peer.state.presses || buddies.any { peer.name in it.buddyFor }
+fun pressable(peer: Peer): Boolean {
+    val buddies = XenonApp.app.network.peers.filter { it.online } + XenonApp.own
+    return peer.presses || buddies.any { peer.name in it.buddyFor }
 }
 
 // control opens the device's screen and takes control, which the person
 // there is asked first; refused, it stays watch-only and says why.
-fun control(peer: XenonApp.Peer, call: Call) {
+fun control(peer: Peer, call: Call) {
     // The picture starts the watch once it can show it.
     if (watchable(peer)) XenonApp.watching = peer.name
     call("control", JSONObject().put("target", peer.name)) {

@@ -45,26 +45,6 @@ import org.json.JSONObject
 // the model they picked, lends this phone to the other devices to control,
 // and shares its screen with those that watch it.
 class XenonApp : DeviceApp() {
-    data class Peer(val name: String, val online: Boolean, val state: State)
-
-    // State is what a device tells the others about itself, as far as this
-    // app reads it; a device that tells nothing can do nothing.
-    data class State(
-        val platform: String = "",
-        val presses: Boolean = false,
-        val buddy: Boolean = false,
-        val buddyFor: List<String> = emptyList(),
-        val controlledBy: String = "",
-    ) {
-        constructor(json: JSONObject) : this(
-            json.getString("platform"),
-            json.getBoolean("presses"),
-            json.getBoolean("buddy"),
-            json.optJSONArray("buddyFor")?.let { list -> List(list.length()) { list.getString(it) } }.orEmpty(), // null when none
-            json.optString("controlledBy"),
-        )
-    }
-
     /** ControlView is who controls this phone and what it controls, each through a pairing. */
     data class ControlView(val controlling: List<ControlRow> = emptyList(), val controlled: List<ControlRow> = emptyList(), val hint: String = "") {
         constructor(json: JSONObject) : this(rows(json.optJSONArray("controlling")), rows(json.optJSONArray("controlled")), json.getString("hint"))
@@ -187,17 +167,10 @@ class XenonApp : DeviceApp() {
         }
         super.show(topic, body)
         when (topic) {
-            "peers" -> {
-                val list = JSONArray(body)
-                peers = List(list.length()) {
-                    val peer = list.getJSONObject(it)
-                    Peer(peer.getString("Name"), peer.getBoolean("Online"), State(peer.getJSONObject("State")))
-                }
-            }
             "status" -> status = body.takeIf { JSONObject(it).has("word") }
             "up" -> MainActivity.shown?.closeSignIn()
             "state" -> {
-                own = State(JSONObject(body))
+                own = peerOf(network.name.orEmpty(), true, "", JSONObject(body))
                 shownNotice()
             }
             "control" -> control = ControlView(JSONObject(body))
@@ -437,8 +410,7 @@ class XenonApp : DeviceApp() {
             private set
 
         // What the screen shows of control and sharing, changed on the main thread.
-        var peers by mutableStateOf(emptyList<Peer>())
-        var own by mutableStateOf(State())
+        var own by mutableStateOf(Peer("", true)) // this phone, as the others see it
         var control by mutableStateOf(ControlView())
         var controlling by mutableStateOf<String?>(null)
         var watching by mutableStateOf<String?>(null)

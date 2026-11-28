@@ -229,7 +229,7 @@ class MainActivity : DeviceActivity() {
                 app.network,
                 leave = { anyway -> leave(app, anyway) },
                 back = toChat,
-                peerActions = { peer -> PeerActions(peer.name, ::call) },
+                peerActions = { peer -> PeerActions(peer, ::call) },
                 pairings = { Pairings(::call) },
             ) { Said() }
             Page.Permissions -> PermissionsPage(allowances(app), toChat)

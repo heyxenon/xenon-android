@@ -14,7 +14,19 @@ import org.json.JSONObject
 // label is what the device calls itself, such as "Studio Mac".
 // model is the model it answers with, or "" when it can't be thought on.
 // platform is the system xenon runs on there, or "" on a device without xenon.
-data class Peer(val name: String, val online: Boolean, val label: String = name, val kind: String = "", val model: String = "", val platform: String = "")
+// presses is true while it can press on itself, buddyFor are the devices it
+// presses on through a Bluetooth pairing, and controlledBy is who controls it, or "".
+data class Peer(
+    val name: String,
+    val online: Boolean,
+    val label: String = name,
+    val kind: String = "",
+    val model: String = "",
+    val platform: String = "",
+    val presses: Boolean = false,
+    val buddyFor: List<String> = emptyList(),
+    val controlledBy: String = "",
+)
 
 // Network is where this device stands on the network, for a screen to show.
 data class Network(
@@ -57,13 +69,23 @@ fun startXenon(settings: JSONObject, host: Host, failed: (String?) -> Unit): Xen
     return xenon
 }
 
-// A device tells its label and kind only while online, so its system stands in for its kind.
+// peerOf reads what a device tells the others about itself. It tells its label
+// and kind only while online, so its system stands in for its kind.
+fun peerOf(name: String, online: Boolean, os: String, state: JSONObject) = Peer(
+    name,
+    online,
+    state.optString("label").ifEmpty { name },
+    state.optString("kind").ifEmpty { kindOf(os) },
+    state.optString("model"),
+    state.optString("platform"),
+    state.optBoolean("presses"),
+    state.optJSONArray("buddyFor")?.let { list -> List(list.length()) { list.getString(it) } }.orEmpty(), // null when none
+    state.optString("controlledBy"),
+)
+
 private fun peersOf(list: JSONArray) = List(list.length()) {
     val peer = list.getJSONObject(it)
-    val name = peer.getString("Name")
-    val state = peer.optJSONObject("State") ?: JSONObject()
-    val kind = state.optString("kind").ifEmpty { kindOf(peer.optString("OS")) }
-    Peer(name, peer.getBoolean("Online"), state.optString("label").ifEmpty { name }, kind, state.optString("model"), state.optString("platform"))
+    peerOf(peer.getString("Name"), peer.getBoolean("Online"), peer.optString("OS"), peer.optJSONObject("State") ?: JSONObject())
 }
 
 private fun kindOf(os: String) = when (os) {

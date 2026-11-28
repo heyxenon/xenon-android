@@ -181,9 +181,12 @@ class XenonApp : DeviceApp() {
                 controlling = null
                 said = released.optString("why").ifEmpty { null }?.let { said(it) } ?: getString(R.string.control_ended)
             }
-            "unwatched" -> if (watching == JSONObject(body).getString("device")) {
-                said = said ?: getString(R.string.control_watch_ended, watching) // a watch that failed already said why
+            // Control of a screen no longer shown ends with it, rather than leaving a blank remote.
+            "unwatched" -> JSONObject(body).getString("device").let { device ->
+                if (watching != device) return@let
+                said = said ?: getString(R.string.control_watch_ended, device) // a watch that failed already said why
                 watching = null
+                if (controlling == device) release(device)
             }
             "encode" -> encode(JSONObject(body))
             "keyframe" -> sharing?.keyFrame()
@@ -308,6 +311,12 @@ class XenonApp : DeviceApp() {
 
     fun stopShowing() {
         thread { runCatching { xenon.call("stopShowing", "{}") } }
+    }
+
+    // release lets go of device, which this phone controls.
+    private fun release(device: String) {
+        controlling = null
+        thread { runCatching { xenon.call("release", JSONObject().put("target", device).toString()) } }
     }
 
     fun stopControl() {

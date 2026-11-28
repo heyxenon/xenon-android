@@ -39,8 +39,8 @@ import dev.xenon.shared.R
 import kotlinx.coroutines.launch
 
 // AddSections are the ways to add a model, each its own section: a ChatGPT
-// plan until it's signed in, a cloud service's API key, or a model
-// downloaded to this phone. cancel closes them, when there's a model already.
+// plan until it's signed in, or a cloud service's API key. cancel closes
+// them, when there's a model already.
 @Composable
 fun AddSections(app: XenonApp, cancel: (() -> Unit)?, picked: () -> Unit) {
     if (cancel != null) Top(cancel)
@@ -50,8 +50,6 @@ fun AddSections(app: XenonApp, cancel: (() -> Unit)?, picked: () -> Unit) {
         Or()
     }
     Section(stringResource(R.string.model_key)) { KeyForm(app, picked) }
-    Or()
-    Section(stringResource(R.string.model_download)) { LocalForm(app, picked) }
 }
 
 // Add a model, with Cancel.
@@ -127,7 +125,7 @@ private fun KeyForm(app: XenonApp, picked: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var failed by remember { mutableStateOf<String?>(null) }
-    // Accounts have their own row, and this phone's models their own section.
+    // Accounts have their own row.
     val providers = app.providers.filter { it.optString("api_key").isNotEmpty() }
     var providerId by rememberSaveable { mutableStateOf<String?>(null) }
     var modelId by rememberSaveable { mutableStateOf<String?>(null) }

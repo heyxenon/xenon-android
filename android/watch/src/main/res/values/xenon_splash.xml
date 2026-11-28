@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <integer name="xenon_draw_ms">360</integer>
-    <integer name="xenon_flash_at_ms">180</integer>
-    <integer name="xenon_rise_ms">80</integer>
-    <integer name="xenon_fade_at_ms">260</integer>
-    <integer name="xenon_fade_ms">220</integer>
-</resources>

@@ -117,19 +117,19 @@ private fun Joined(app: WatchApp, offline: Boolean, wifi: () -> Unit, devices: (
     val spec = rememberTransformationSpec()
     val peers = app.network.peers
     var asking by remember { mutableStateOf(false) }
-    var disconnecting by remember { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf(false) }
     var refused by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     // Devices online copy the watch's chats before it goes; when they can't, it can go anyway.
-    fun disconnect(anyway: Boolean) {
+    fun leave(anyway: Boolean) {
         asking = false
         refused = null
-        disconnecting = true
+        leaving = true
         scope.launch {
             val failed = withContext(Dispatchers.IO) { runCatching { app.leave(anyway) }.exceptionOrNull() }
             refused = failed?.let { context.said(it.message.orEmpty()) }
-            disconnecting = false
+            leaving = false
         }
     }
     ScreenScaffold(state) { padding ->
@@ -172,10 +172,10 @@ private fun Joined(app: WatchApp, offline: Boolean, wifi: () -> Unit, devices: (
                 Button(
                     { asking = true },
                     Modifier.fillMaxWidth().transformedHeight(this, spec),
-                    enabled = !disconnecting,
+                    enabled = !leaving,
                     transformation = SurfaceTransformation(spec),
                     colors = ButtonDefaults.filledTonalButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text(stringResource(if (disconnecting) R.string.watch_disconnecting else R.string.watch_disconnect)) }
+                ) { Text(stringResource(if (leaving) R.string.leave_leaving else R.string.leave_network)) }
             }
             if (offline) {
                 item {
@@ -191,17 +191,17 @@ private fun Joined(app: WatchApp, offline: Boolean, wifi: () -> Unit, devices: (
     val alone = peers.isEmpty()
     Ask(
         asking,
-        stringResource(R.string.watch_disconnect_title),
-        stringResource(if (alone) R.string.leave_alone else R.string.watch_disconnect_text),
-        stringResource(R.string.watch_disconnect),
-        { disconnect(anyway = alone) },
+        stringResource(R.string.leave_ask),
+        stringResource(if (alone) R.string.leave_alone else R.string.leave_kept),
+        stringResource(R.string.common_leave),
+        { leave(anyway = alone) },
     ) { asking = false }
     Ask(
         refused != null,
-        stringResource(R.string.watch_disconnect_couldnt),
-        stringResource(R.string.watch_disconnect_anyway_text, refused.orEmpty()),
-        stringResource(R.string.watch_disconnect_anyway),
-        { disconnect(anyway = true) },
+        stringResource(R.string.leave_couldnt),
+        stringResource(R.string.leave_couldnt_why, refused.orEmpty()),
+        stringResource(R.string.leave_anyway),
+        { leave(anyway = true) },
     ) { refused = null }
 }
 

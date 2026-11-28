@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- llama.cpp's GPU and NPU code load these vendor libraries, which apps must ask for. -->
-    <application>
-        <uses-native-library android:name="libOpenCL.so" android:required="false" />
-        <uses-native-library android:name="libcdsprpc.so" android:required="false" />
-    </application>
-</manifest>

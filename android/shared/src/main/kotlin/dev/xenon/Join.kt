@@ -22,7 +22,7 @@ data class Network(
     val link: String? = null,
     val name: String? = null,
     val peers: List<Peer> = emptyList(),
-    val code: String? = null, // the code to add this device by, for one that joins with a code
+    val code: String? = null,
 ) {
     // after is the network after an event; other topics leave it as it is.
     fun after(topic: String, body: String): Network = when (topic) {

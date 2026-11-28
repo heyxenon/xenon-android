@@ -67,7 +67,9 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun Home(app: WatchApp, offline: Boolean, wifi: () -> Unit, devices: () -> Unit) {
-    val (error, _, name, _, code) = app.network
+    val error = app.network.error
+    val name = app.network.name
+    val code = app.network.code
     when {
         name != null -> Joined(app, offline, wifi, devices)
         error != null -> Note(stringResource(R.string.join_couldnt), action = stringResource(R.string.watch_try_now), act = app::tryAgain) {

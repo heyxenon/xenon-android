@@ -81,7 +81,8 @@ class Player(private val surface: Surface) {
             val index = free.removeFirst()
             val frame = waiting.removeFirst()
             codec.getInputBuffer(index)!!.put(frame)
-            codec.queueInputBuffer(index, 0, frame.size, 0, 0)
+            // Decoders expect each frame's time after the last one's; when it is fed is near enough.
+            codec.queueInputBuffer(index, 0, frame.size, System.nanoTime() / 1000, 0)
         }
     }
 

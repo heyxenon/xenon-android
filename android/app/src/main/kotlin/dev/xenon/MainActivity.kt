@@ -196,6 +196,8 @@ class MainActivity : DeviceActivity() {
     private fun Screen(app: XenonApp) {
         val (error, link, name) = app.network
         val remote = XenonApp.controlling ?: XenonApp.watching
+        // Kept here, so closing another device's screen goes back to the page it was opened from.
+        var page by rememberSaveable { mutableStateOf(Page.Chat) }
         // The first run joins, then asks who answers, then what xenon may use.
         when {
             error != null -> JoinFailed(error, app::rejoin)
@@ -204,17 +206,16 @@ class MainActivity : DeviceActivity() {
             !app.welcomed -> ModelPage(app, back = null, onboarding = app::welcome)
             !app.permissionsAsked -> PermissionsPage(allowances(app), back = null, onboarding = app::askedPermissions)
             remote != null -> WatchView(remote, ::call, Modifier.fillMaxSize())
-            else -> Shown(app) { Joined(app) }
+            else -> Shown(app) { Joined(app, page) { page = it } }
         }
     }
 
     @Composable
-    private fun Joined(app: XenonApp) {
-        var page by rememberSaveable { mutableStateOf(Page.Chat) }
+    private fun Joined(app: XenonApp, page: Page, open: (Page) -> Unit) {
         LaunchedEffect(Unit) {
             runCatching { app.accounts.load() }
         }
-        val toChat = { page = Page.Chat }
+        val toChat = { open(Page.Chat) }
         when (page) {
             Page.Chat -> ChatScreen(
                 app.chats,
@@ -222,7 +223,8 @@ class MainActivity : DeviceActivity() {
                 version = version(),
                 answers = app.answers,
                 status = app.status?.let { said(it) },
-            ) { page = it }
+                open = open,
+            )
             Page.Model -> ModelPage(app, back = toChat)
             Page.Devices -> DevicesPage(
                 app.network,

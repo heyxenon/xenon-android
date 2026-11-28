@@ -37,10 +37,8 @@ import dev.xenon.design.PageScaffold
 import dev.xenon.design.XenonTheme
 import dev.xenon.design.said
 import dev.xenon.design.tryTo
+import dev.xenon.models
 import dev.xenon.shared.R
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.json.JSONArray
 
 // LOCAL is the provider of models that run on this phone; they need no key.
 const val LOCAL = "local"
@@ -55,7 +53,7 @@ private enum class Tab { Here, Another }
 fun ModelPage(app: XenonApp, back: (() -> Unit)?, onboarding: (() -> Unit)? = null) {
     var tab by rememberSaveable { mutableStateOf(if (app.thinkingOn == null) Tab.Here else Tab.Another) }
     LaunchedEffect(Unit) {
-        runCatching { app.loadModelNames() }
+        runCatching { app.loadModels() }
         runCatching { app.sources.load() }
         runCatching { app.accounts.load() } // first run shows this page before the chats load them
     }
@@ -175,8 +173,7 @@ private suspend fun choose(app: XenonApp, source: Source) {
     app.useModel(Model(source.provider, name, "", source.name))
 }
 
-private suspend fun defaultModel(app: XenonApp, provider: String): String {
-    val providers = JSONArray(withContext(Dispatchers.IO) { app.call("models", "{}") })
-    val listed = List(providers.length()) { providers.getJSONObject(it) }.first { it.getString("id") == provider }
-    return listed.optString("default_large_model_id").ifEmpty { listed.getJSONArray("models").getJSONObject(0).getString("id") }
+private fun defaultModel(app: XenonApp, provider: String): String {
+    val listed = app.providers.first { it.getString("id") == provider }
+    return listed.optString("default_large_model_id").ifEmpty { listed.models().first().getString("id") }
 }

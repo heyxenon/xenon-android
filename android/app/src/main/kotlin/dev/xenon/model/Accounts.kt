@@ -3,7 +3,6 @@ package dev.xenon.model
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.xenon.Model
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -45,17 +44,6 @@ class Accounts(private val call: (name: String, args: String) -> String) {
 
     suspend fun cancel(provider: String) {
         xenon("account.cancel", JSONObject().put("provider", provider))
-    }
-
-    // The first model the account's plan offers, once it's signed in.
-    suspend fun firstModel(provider: String): Model? {
-        val providers = JSONArray(xenon("models", JSONObject()))
-        for (i in 0 until providers.length()) {
-            val listed = providers.getJSONObject(i)
-            val models = listed.optJSONArray("models") ?: continue
-            if (listed.getString("id") == provider && models.length() > 0) return Model(provider, models.getJSONObject(0).getString("id"), "", listed.getString("name"))
-        }
-        return null
     }
 
     private suspend fun xenon(name: String, args: JSONObject): String =

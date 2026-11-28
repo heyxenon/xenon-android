@@ -33,11 +33,10 @@ import dev.xenon.design.Picker
 import dev.xenon.design.tryTo
 import dev.xenon.devices.Heading
 import dev.xenon.firstrun.Busy
+import dev.xenon.models
 import dev.xenon.said
 import dev.xenon.shared.R
 import kotlinx.coroutines.launch
-import org.json.JSONArray
-import org.json.JSONObject
 
 // AddSections are the ways to add a model, each its own section: a ChatGPT
 // plan until it's signed in, a cloud service's API key, or a model
@@ -97,7 +96,7 @@ private fun AccountButton(app: XenonApp, account: Account, picked: () -> Unit) {
         cancelled = false
         scope.tryTo(context, { if (!cancelled) failed = it }) {
             val signedIn = app.accounts.signIn(account.provider)
-            val model = signedIn.email.takeIf { it.isNotEmpty() }?.let { app.accounts.firstModel(account.provider) }
+            val model = signedIn.email.takeIf { it.isNotEmpty() }?.let { firstModel(app, account.provider) }
             if (model != null) {
                 app.useModel(model)
                 picked()
@@ -129,7 +128,7 @@ private fun KeyForm(app: XenonApp, picked: () -> Unit) {
     val context = LocalContext.current
     var failed by remember { mutableStateOf<String?>(null) }
     // Accounts have their own row, and this phone's models their own section.
-    val providers = remember { JSONArray(app.call("models", "{}")).objects().filter { it.optString("api_key").isNotEmpty() } }
+    val providers = app.providers.filter { it.optString("api_key").isNotEmpty() }
     var providerId by rememberSaveable { mutableStateOf<String?>(null) }
     var modelId by rememberSaveable { mutableStateOf<String?>(null) }
     val key = rememberTextFieldState()
@@ -170,6 +169,10 @@ private fun KeyForm(app: XenonApp, picked: () -> Unit) {
     failed?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 }
 
-private fun JSONObject.models() = getJSONArray("models").objects()
-
-private fun JSONArray.objects() = List(length()) { getJSONObject(it) }
+// The first model the account's plan offers, which Go lists only once it's signed in.
+private suspend fun firstModel(app: XenonApp, provider: String): Model? {
+    app.loadModels()
+    val listed = app.providers.find { it.getString("id") == provider } ?: return null
+    val first = listed.models().firstOrNull() ?: return null
+    return Model(provider, first.getString("id"), "", listed.getString("name"))
+}

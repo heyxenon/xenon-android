@@ -106,8 +106,9 @@ class XenonApp : DeviceApp() {
     var status by mutableStateOf<String?>(null)
         private set
 
-    // The models' names for people, such as "GPT-5.5", by their IDs.
-    private var modelNames by mutableStateOf(emptyMap<String, String>())
+    // The providers Go lists, each with its models; loadModels fills it.
+    var providers by mutableStateOf(emptyList<JSONObject>())
+        private set
 
     private val start by lazy { getSharedPreferences(START, MODE_PRIVATE) }
 
@@ -259,15 +260,13 @@ class XenonApp : DeviceApp() {
         thinkingOn = device
     }
 
-    suspend fun loadModelNames() {
-        val providers = JSONArray(withContext(Dispatchers.IO) { call("models", "{}") })
-        modelNames = List(providers.length()) { providers.getJSONObject(it).getJSONArray("models") }
-            .flatMap { models -> List(models.length()) { models.getJSONObject(it) } }
-            .associate { it.getString("id") to it.getString("name") }
+    suspend fun loadModels() {
+        val listed = JSONArray(withContext(Dispatchers.IO) { call("models", "{}") })
+        providers = List(listed.length()) { listed.getJSONObject(it) }
     }
 
-    // modelName is a model's name as its provider lists it, or its ID when unknown.
-    fun modelName(id: String) = modelNames[id] ?: id
+    // modelName is a model's name as its provider lists it, such as "GPT-5.5", or its ID when unknown.
+    fun modelName(id: String) = providers.flatMap { it.models() }.find { it.getString("id") == id }?.getString("name") ?: id
 
     // pickedModel is the model picked last, or null if none was; Go fills in its key.
     fun pickedModel(): Model? {
@@ -463,6 +462,9 @@ val bluetoothPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 
 /** bluetoothAllowed is true once the person allows bluetoothPermissions. */
 fun Context.bluetoothAllowed() = bluetoothPermissions.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+
+// models are a provider's models, as Go lists them.
+fun JSONObject.models(): List<JSONObject> = optJSONArray("models").let { list -> List(list?.length() ?: 0) { list!!.getJSONObject(it) } }
 
 // rows reads a ControlView's list, null when it has none.
 private fun rows(list: JSONArray?) = List(list?.length() ?: 0) { XenonApp.ControlRow(list!!.getJSONObject(it)) }

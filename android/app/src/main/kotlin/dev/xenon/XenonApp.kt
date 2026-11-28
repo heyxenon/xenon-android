@@ -82,7 +82,7 @@ class XenonApp : DeviceApp() {
 
     val answers get() = model != null || thinkingOn != null
 
-    // status is Go's word for who answers, such as model.loading, or null when all is well.
+    // status is Go's word for who answers, such as model.nothing_answers, or null when all is well.
     var status by mutableStateOf<String?>(null)
         private set
 

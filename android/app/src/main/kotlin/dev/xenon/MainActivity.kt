@@ -44,7 +44,6 @@ import dev.xenon.firstrun.JoinFailed
 import dev.xenon.firstrun.Joining
 import dev.xenon.firstrun.SignIn
 import dev.xenon.firstrun.landingSpot
-import dev.xenon.model.AddModelPage
 import dev.xenon.model.ModelPage
 import dev.xenon.permissions.Allowance
 import dev.xenon.permissions.PermissionsPage
@@ -200,7 +199,7 @@ class MainActivity : DeviceActivity() {
         val (error, link, name) = app.network
         val remote = XenonApp.controlling ?: XenonApp.watching
         when {
-            !app.welcomed -> Welcome(app)
+            !app.welcomed -> FirstRun(app)
             !app.permissionsAsked -> PermissionsPage(allowances(app), back = null, onboarding = app::askedPermissions)
             error != null -> JoinFailed(error, app::rejoin)
             link != null -> SignIn(link)
@@ -215,7 +214,6 @@ class MainActivity : DeviceActivity() {
         var page by rememberSaveable { mutableStateOf(Page.Chat) }
         LaunchedEffect(Unit) {
             runCatching { app.accounts.load() }
-            runCatching { app.loadProviderNames() }
         }
         val toChat = { page = Page.Chat }
         when (page) {
@@ -226,8 +224,7 @@ class MainActivity : DeviceActivity() {
                 answers = app.answers,
                 status = app.status?.let { said(it) },
             ) { page = it }
-            Page.Model -> ModelPage(app, back = toChat) { page = Page.AddModel }
-            Page.AddModel -> AddModelPage(app, back = { page = Page.Model }) { page = Page.Model }
+            Page.Model -> ModelPage(app, back = toChat)
             Page.Devices -> DevicesPage(
                 app.network,
                 leave = { anyway -> leave(app, anyway) },
@@ -237,17 +234,6 @@ class MainActivity : DeviceActivity() {
                 pairings = { Pairings(::call) },
             ) { Said() }
             Page.Permissions -> PermissionsPage(allowances(app), toChat)
-        }
-    }
-
-    // Welcome is the first run: the network, then who answers, with the model page for other ways.
-    @Composable
-    private fun Welcome(app: XenonApp) {
-        var otherWays by rememberSaveable { mutableStateOf(false) }
-        if (otherWays) {
-            AddModelPage(app, back = { otherWays = false }, done = app::welcome)
-        } else {
-            FirstRun(app) { otherWays = true }
         }
     }
 
@@ -285,4 +271,4 @@ class MainActivity : DeviceActivity() {
     }
 }
 
-enum class Page { Chat, Model, AddModel, Devices, Permissions }
+enum class Page { Chat, Model, Devices, Permissions }

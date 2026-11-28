@@ -146,7 +146,7 @@ private fun LeaveNetwork(alone: Boolean, leave: suspend (anyway: Boolean) -> Uni
 }
 
 @Composable
-private fun DeviceBadge(kind: String, online: Boolean) {
+fun DeviceBadge(kind: String, online: Boolean) {
     val ring = if (online) XenonTheme.colors.ok else MaterialTheme.colorScheme.outline
     Box(
         Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).border(2.dp, ring, CircleShape),

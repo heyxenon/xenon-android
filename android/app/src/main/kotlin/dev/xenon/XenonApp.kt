@@ -107,9 +107,8 @@ class XenonApp : DeviceApp() {
     var status by mutableStateOf<String?>(null)
         private set
 
-    // The providers' names for people, such as "Anthropic", by their IDs.
-    var providerNames by mutableStateOf(emptyMap<String, String>())
-        private set
+    // The models' names for people, such as "GPT-5.5", by their IDs.
+    private var modelNames by mutableStateOf(emptyMap<String, String>())
 
     private val start by lazy { getSharedPreferences(START, MODE_PRIVATE) }
 
@@ -239,33 +238,37 @@ class XenonApp : DeviceApp() {
         super.rejoin()
     }
 
-    // useModel has the phone answer with model from now on, which Go takes
-    // without a restart; it throws when the model can't be used. Go keeps a
-    // key that works and fills in the saved one when model has none.
+    // useModel has the phone answer itself with model from now on, which Go
+    // takes without a restart; it throws when the model can't be used. Go
+    // keeps a key that works and fills in the saved one when model has none.
     suspend fun useModel(model: Model) {
-        withContext(Dispatchers.IO) { call("model", who(model, thinkingOn).toString()) }
+        withContext(Dispatchers.IO) { call("model", who(model, null).toString()) }
         getSharedPreferences(PICKED, MODE_PRIVATE).edit()
             .putString("provider", model.provider)
             .putString("name", model.name)
             .putString("provider_name", model.providerName)
+            .remove("think_on")
             .apply()
         this.model = model
+        thinkingOn = null
     }
 
-    // thinkOn has device answer the chats this phone would, keeping the phone's own model for later.
+    // thinkOn has device answer the chats this phone would, keeping its own model for later; null answers here again.
     suspend fun thinkOn(device: String?) {
         withContext(Dispatchers.IO) { call("model", who(model, device).toString()) }
         getSharedPreferences(PICKED, MODE_PRIVATE).edit().putString("think_on", device).apply()
         thinkingOn = device
     }
 
-    suspend fun loadProviderNames() {
-        val listed = JSONArray(withContext(Dispatchers.IO) { call("models", "{}") })
-        providerNames = List(listed.length()) { listed.getJSONObject(it) }.associate { it.getString("id") to it.getString("name") }
+    suspend fun loadModelNames() {
+        val providers = JSONArray(withContext(Dispatchers.IO) { call("models", "{}") })
+        modelNames = List(providers.length()) { providers.getJSONObject(it).getJSONArray("models") }
+            .flatMap { models -> List(models.length()) { models.getJSONObject(it) } }
+            .associate { it.getString("id") to it.getString("name") }
     }
 
-    // hasKey is whether Go keeps a key for provider, in this phone's secrets.
-    fun hasKey(provider: String) = secret(provider).isNotEmpty()
+    // modelName is a model's name as its provider lists it, or its ID when unknown.
+    fun modelName(id: String) = modelNames[id] ?: id
 
     // pickedModel is the model picked last, or null if none was; Go fills in its key.
     fun pickedModel(): Model? {

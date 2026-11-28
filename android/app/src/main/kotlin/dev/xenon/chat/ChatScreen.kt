@@ -1,5 +1,6 @@
 package dev.xenon.chat
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,10 +42,9 @@ import dev.xenon.Page
 import dev.xenon.access.Gate
 import dev.xenon.access.needs
 import dev.xenon.design.Look.Space
-import dev.xenon.said
+import dev.xenon.design.tryTo
 import dev.xenon.shared.R
 import java.util.UUID
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,17 +61,8 @@ fun ChatScreen(
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
-    fun tryTo(failed: Int, call: suspend () -> Unit) {
-        scope.launch {
-            try {
-                call()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                snackbar.showSnackbar(context.getString(failed, context.said(e.message.orEmpty())))
-            }
-        }
-    }
+    fun tryTo(@StringRes failed: Int, call: suspend () -> Unit) =
+        scope.tryTo(context, { snackbar.showSnackbar(context.getString(failed, it)) }, call)
     LaunchedEffect(Unit) { tryTo(R.string.chat_list_failed) { chats.refresh() } }
 
     val openChat: (String?) -> Unit = { chat ->

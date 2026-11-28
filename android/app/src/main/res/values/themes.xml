@@ -4,7 +4,7 @@
     <style name="Xenon" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/canvas</item>
     </style>
-    <!-- The mark draws itself on the canvas, then hands over to Xenon. -->
+    <!-- The mark draws itself on the canvas, then hands over to the app's theme. -->
     <style name="Xenon.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/canvas</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/avd_xenon_splash</item>

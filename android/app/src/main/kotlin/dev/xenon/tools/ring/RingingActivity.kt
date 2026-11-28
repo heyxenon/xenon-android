@@ -31,7 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.xenon.design.Look.Space
-import dev.xenon.firstrun.Mark
+import dev.xenon.design.Mark
 import dev.xenon.design.XenonTheme
 import dev.xenon.shared.R
 

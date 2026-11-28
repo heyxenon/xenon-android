@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The watch's splash is quicker and always on black, whatever the system's dark setting. -->
+<resources>
+    <color name="splashBlue">@color/brand</color>
+    <color name="splashInk">@android:color/white</color>
+    <integer name="splash_draw_ms">360</integer>
+    <integer name="splash_flash_at_ms">180</integer>
+    <integer name="splash_rise_ms">80</integer>
+    <integer name="splash_fade_at_ms">260</integer>
+    <integer name="splash_fade_ms">220</integer>
+</resources>

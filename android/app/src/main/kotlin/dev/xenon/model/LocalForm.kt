@@ -30,6 +30,7 @@ import dev.xenon.Model
 import dev.xenon.XenonApp
 import dev.xenon.design.Look.Space
 import dev.xenon.design.Picker
+import dev.xenon.design.tryTo
 import dev.xenon.said
 import dev.xenon.shared.R
 import kotlinx.coroutines.CancellationException
@@ -94,22 +95,15 @@ fun LocalForm(app: XenonApp, picked: () -> Unit) {
     fun use(source: String) {
         failed = null
         using = true
-        scope.launch {
-            try {
-                app.useModel(Model(LOCAL, source, ""))
-                query = ""
-                repos = emptyList()
-                repo = null
-                quants = emptyList()
-                quant = ""
-                picked()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                failed = context.said(e.message.orEmpty())
-            } finally {
-                using = false
-            }
+        scope.tryTo(context, { failed = it; using = false }) {
+            app.useModel(Model(LOCAL, source, ""))
+            using = false
+            query = ""
+            repos = emptyList()
+            repo = null
+            quants = emptyList()
+            quant = ""
+            picked()
         }
     }
     OutlinedTextField(

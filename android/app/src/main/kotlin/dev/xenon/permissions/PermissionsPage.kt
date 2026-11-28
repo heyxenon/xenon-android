@@ -103,7 +103,7 @@ fun PermissionsPage(allowances: List<Allowance>, back: (() -> Unit)?, onboarding
             items(allowances) { allowance ->
                 // Read on each look, and as the app's state changes.
                 val on = looked.let { allowance.on(context) }
-                Row(allowance, on) {
+                AllowanceRow(allowance, on) {
                     if (on) Icon(painterResource(R.drawable.icon_check), null, tint = XenonTheme.colors.ok)
                 }
             }
@@ -114,7 +114,7 @@ fun PermissionsPage(allowances: List<Allowance>, back: (() -> Unit)?, onboarding
 // A row is its icon and name. One still to turn on stands out in the accent
 // colour and turns on when tapped.
 @Composable
-private fun Row(allowance: Allowance, on: Boolean, trailing: @Composable () -> Unit) {
+private fun AllowanceRow(allowance: Allowance, on: Boolean, trailing: @Composable () -> Unit) {
     val ask = !on
     val colors = MaterialTheme.colorScheme
     ListItem(

@@ -27,18 +27,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.xenon.Network
 import dev.xenon.Peer
+import dev.xenon.design.Heading
 import dev.xenon.design.Look.Space
 import dev.xenon.design.PageScaffold
+import dev.xenon.design.Said
 import dev.xenon.design.XenonTheme
-import dev.xenon.said
+import dev.xenon.design.tryTo
 import dev.xenon.shared.R
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 @Composable
 fun DevicesPage(
@@ -48,7 +46,6 @@ fun DevicesPage(
     back: () -> Unit,
     peerActions: @Composable (Peer) -> Unit,
     pairings: @Composable () -> Unit,
-    thisPhone: @Composable () -> Unit,
 ) {
     val peers = network.peers.sortedByDescending { it.online }
     PageScaffold(stringResource(R.string.devices_title), back) { padding ->
@@ -59,7 +56,7 @@ fun DevicesPage(
                     leadingContent = { DeviceBadge("phone", online = true) },
                 )
             }
-            item { thisPhone() }
+            item { Said() }
             item { Heading(stringResource(R.string.devices_others)) }
             items(peers, key = { it.name }) { PeerRow(it, peerActions) }
             if (peers.isEmpty()) {
@@ -74,16 +71,6 @@ fun DevicesPage(
             item { LeaveNetwork(alone = peers.isEmpty(), leave) }
         }
     }
-}
-
-@Composable
-fun Heading(words: String) {
-    Text(
-        words,
-        Modifier.padding(start = Space.l, end = Space.l, top = Space.xl, bottom = Space.xs).semantics { heading() },
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
 @Composable
@@ -108,14 +95,8 @@ private fun LeaveNetwork(alone: Boolean, leave: suspend (anyway: Boolean) -> Uni
         asking = false
         refused = null
         leaving = true
-        scope.launch {
-            try {
-                leave(anyway)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                refused = context.said(e.message.orEmpty())
-            }
+        scope.tryTo(context, { refused = it; leaving = false }) {
+            leave(anyway)
             leaving = false
         }
     }

@@ -49,10 +49,8 @@ import dev.xenon.design.Look
 import dev.xenon.design.Look.Space
 import dev.xenon.design.XenonTheme
 import dev.xenon.design.said
-import dev.xenon.said
+import dev.xenon.design.tryTo
 import dev.xenon.shared.R
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 // A sheet at the bottom that types into the chat open last; tapping outside it closes it.
 @Composable
@@ -65,16 +63,8 @@ fun AskPanel(app: XenonApp, close: () -> Unit, openInChat: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     fun tryTo(@StringRes words: Int, call: suspend () -> Unit) {
-        scope.launch {
-            try {
-                failed = null
-                call()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                failed = context.getString(words, context.said(e.message.orEmpty()))
-            }
-        }
+        failed = null
+        scope.tryTo(context, { failed = context.getString(words, it) }, call)
     }
     // The answer shows only for a turn that ended while the panel was open.
     var answered by remember { mutableStateOf<String?>(null) }

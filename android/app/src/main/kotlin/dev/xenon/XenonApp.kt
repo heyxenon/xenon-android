@@ -45,26 +45,6 @@ import org.json.JSONObject
 // the model they picked, lends this phone to the other devices to control,
 // and shares its screen with those that watch it.
 class XenonApp : DeviceApp() {
-    data class Peer(val name: String, val online: Boolean, val state: State)
-
-    // State is what a device tells the others about itself, as far as this
-    // app reads it; a device that tells nothing can do nothing.
-    data class State(
-        val platform: String = "",
-        val presses: Boolean = false,
-        val buddy: Boolean = false,
-        val buddyFor: List<String> = emptyList(),
-        val controlledBy: String = "",
-    ) {
-        constructor(json: JSONObject) : this(
-            json.getString("platform"),
-            json.getBoolean("presses"),
-            json.getBoolean("buddy"),
-            json.optJSONArray("buddyFor")?.let { list -> List(list.length()) { list.getString(it) } }.orEmpty(), // null when none
-            json.optString("controlledBy"),
-        )
-    }
-
     /** ControlView is who controls this phone and what it controls, each through a pairing. */
     data class ControlView(val controlling: List<ControlRow> = emptyList(), val controlled: List<ControlRow> = emptyList(), val hint: String = "") {
         constructor(json: JSONObject) : this(rows(json.optJSONArray("controlling")), rows(json.optJSONArray("controlled")), json.getString("hint"))
@@ -100,19 +80,19 @@ class XenonApp : DeviceApp() {
     var thinkingOn by mutableStateOf<String?>(null)
         private set
 
-    val hasModel get() = model != null
     val answers get() = model != null || thinkingOn != null
 
     // status is Go's word for who answers, such as model.loading, or null when all is well.
     var status by mutableStateOf<String?>(null)
         private set
 
-    // The models' names for people, such as "GPT-5.5", by their IDs.
-    private var modelNames by mutableStateOf(emptyMap<String, String>())
+    // The providers Go lists, each with its models; loadModels fills it.
+    var providers by mutableStateOf(emptyList<JSONObject>())
+        private set
 
     private val start by lazy { getSharedPreferences(START, MODE_PRIVATE) }
 
-    // Onboarding shows once: who answers and the network, then what xenon may use.
+    // Each onboarding page shows once.
     var welcomed by mutableStateOf(false)
         private set
     var permissionsAsked by mutableStateOf(false)
@@ -187,17 +167,10 @@ class XenonApp : DeviceApp() {
         }
         super.show(topic, body)
         when (topic) {
-            "peers" -> {
-                val list = JSONArray(body)
-                peers = List(list.length()) {
-                    val peer = list.getJSONObject(it)
-                    Peer(peer.getString("Name"), peer.getBoolean("Online"), State(peer.getJSONObject("State")))
-                }
-            }
             "status" -> status = body.takeIf { JSONObject(it).has("word") }
             "up" -> MainActivity.shown?.closeSignIn()
             "state" -> {
-                own = State(JSONObject(body))
+                own = peerOf(network.name.orEmpty(), true, "", JSONObject(body))
                 shownNotice()
             }
             "control" -> control = ControlView(JSONObject(body))
@@ -228,7 +201,7 @@ class XenonApp : DeviceApp() {
         }
     }
 
-    // rejoin also ends control and capturing, which the old Xenon held.
+    // rejoin also ends control and capturing, which the previous Xenon held.
     override fun rejoin() {
         controlling = null
         watching = null
@@ -260,15 +233,13 @@ class XenonApp : DeviceApp() {
         thinkingOn = device
     }
 
-    suspend fun loadModelNames() {
-        val providers = JSONArray(withContext(Dispatchers.IO) { call("models", "{}") })
-        modelNames = List(providers.length()) { providers.getJSONObject(it).getJSONArray("models") }
-            .flatMap { models -> List(models.length()) { models.getJSONObject(it) } }
-            .associate { it.getString("id") to it.getString("name") }
+    suspend fun loadModels() {
+        val listed = JSONArray(withContext(Dispatchers.IO) { call("models", "{}") })
+        providers = List(listed.length()) { listed.getJSONObject(it) }
     }
 
-    // modelName is a model's name as its provider lists it, or its ID when unknown.
-    fun modelName(id: String) = modelNames[id] ?: id
+    // modelName is a model's name as its provider lists it, such as "GPT-5.5", or its ID when unknown.
+    fun modelName(id: String) = providers.flatMap { it.models() }.find { it.getString("id") == id }?.getString("name") ?: id
 
     // pickedModel is the model picked last, or null if none was; Go fills in its key.
     fun pickedModel(): Model? {
@@ -439,8 +410,7 @@ class XenonApp : DeviceApp() {
             private set
 
         // What the screen shows of control and sharing, changed on the main thread.
-        var peers by mutableStateOf(emptyList<Peer>())
-        var own by mutableStateOf(State())
+        var own by mutableStateOf(Peer("", true)) // this phone, as the others see it
         var control by mutableStateOf(ControlView())
         var controlling by mutableStateOf<String?>(null)
         var watching by mutableStateOf<String?>(null)
@@ -464,6 +434,9 @@ val bluetoothPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 
 /** bluetoothAllowed is true once the person allows bluetoothPermissions. */
 fun Context.bluetoothAllowed() = bluetoothPermissions.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+
+// models are a provider's models, as Go lists them.
+fun JSONObject.models(): List<JSONObject> = optJSONArray("models").let { list -> List(list?.length() ?: 0) { list!!.getJSONObject(it) } }
 
 // rows reads a ControlView's list, null when it has none.
 private fun rows(list: JSONArray?) = List(list?.length() ?: 0) { XenonApp.ControlRow(list!!.getJSONObject(it)) }

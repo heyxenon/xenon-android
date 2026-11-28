@@ -42,7 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.xenon.Page
 import dev.xenon.design.Look.Space
-import dev.xenon.firstrun.Mark
+import dev.xenon.design.Mark
 import dev.xenon.shared.R
 
 @Composable

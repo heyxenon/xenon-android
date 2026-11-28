@@ -12,16 +12,9 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalContext
 import dev.xenon.design.Look
+import dev.xenon.design.drawMark
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -45,7 +38,7 @@ fun LiveMark(mood: Mood, modifier: Modifier = Modifier) {
 
 @Composable
 fun Mark(modifier: Modifier = Modifier) {
-    Canvas(modifier) { drawMark(Blue, White, 1f, 1f) }
+    Canvas(modifier) { drawMark(Blue, White) }
 }
 
 // Stays at 0 when the system has turned animations off.
@@ -63,27 +56,6 @@ private fun moodTime(mood: Mood): State<Float> {
     )
 }
 
-private fun DrawScope.drawMark(blue: Color, white: Color, upper: Float, lower: Float) {
-    val ratio = size.minDimension / GRID
-    translate(size.width / 2 - CENTRE * ratio, size.height / 2 - CENTRE * ratio) {
-        scale(ratio, ratio, Offset.Zero) {
-            drawPath(wave(upper), blue, style = Pen)
-            drawPath(wave(-lower), white, style = Pen)
-        }
-    }
-}
-
-private fun wave(rise: Float) = Path().apply {
-    moveTo(24f, CENTRE)
-    lineTo(38f, CENTRE)
-    cubicTo(78f, CENTRE, 84f, CENTRE - 100f * rise, CENTRE, CENTRE)
-    cubicTo(156f, CENTRE + 100f * rise, 162f, CENTRE, 202f, CENTRE)
-    lineTo(216f, CENTRE)
-}
-
-private const val GRID = 240f
-private const val CENTRE = 120f
-private val Pen = Stroke(width = 18f, cap = StrokeCap.Round)
 private val Blue = Look.dark.markBlue
 private val White = Look.dark.markInk
 private val Idle = Look.dark.idle.copy(alpha = 0.5f)

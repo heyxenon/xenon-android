@@ -14,14 +14,14 @@
                 android:scaleY="0.8">
                 <path
                     android:pathData="M24 120h14c40 0 46-100 82 0s42 0 82 0h14"
-                    android:strokeColor="@color/markBlue"
+                    android:strokeColor="@color/splashBlue"
                     android:strokeWidth="18"
                     android:strokeLineCap="round"
                     android:name="voice"
                     android:trimPathEnd="0" />
                 <path
                     android:pathData="M24 120h14c40 0 46 100 82 0s42 0 82 0h14"
-                    android:strokeColor="@color/markInk"
+                    android:strokeColor="@color/splashInk"
                     android:strokeWidth="18"
                     android:strokeLineCap="round"
                     android:name="answer"

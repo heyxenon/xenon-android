@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Look.Motion's mark timings, which an animated vector can't read from Kotlin. -->
+<!-- Look.Motion's mark timings, which an animated vector can't read from Kotlin; the watch has its own. -->
 <resources>
+    <color name="splashBlue">@color/markBlue</color>
+    <color name="splashInk">@color/markInk</color>
     <integer name="splash_draw_ms">600</integer>
     <integer name="splash_flash_at_ms">300</integer>
     <integer name="splash_rise_ms">120</integer>

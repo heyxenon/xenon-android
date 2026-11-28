@@ -15,10 +15,8 @@ import androidx.compose.ui.res.stringResource
 import dev.xenon.Peer
 import dev.xenon.XenonApp
 import dev.xenon.design.Look.Space
-import dev.xenon.said
+import dev.xenon.design.tryTo
 import dev.xenon.shared.R
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 // AnotherDevice lists the network's devices, to think on one that answers.
 @Composable
@@ -28,15 +26,7 @@ fun AnotherDevice(app: XenonApp) {
     var failed by remember { mutableStateOf<String?>(null) }
     fun use(peer: Peer) {
         failed = null
-        scope.launch {
-            try {
-                app.thinkOn(peer.name)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                failed = context.said(e.message.orEmpty())
-            }
-        }
+        scope.tryTo(context, { failed = it }) { app.thinkOn(peer.name) }
     }
     val devices = devices(app)
     for (peer in devices) {

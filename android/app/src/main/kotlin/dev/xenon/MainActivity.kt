@@ -32,18 +32,16 @@ import androidx.lifecycle.Lifecycle
 import dev.xenon.accessibility.Presser
 import dev.xenon.chat.ChatScreen
 import dev.xenon.design.Look
-import dev.xenon.design.Said
 import dev.xenon.design.XenonTheme
+import dev.xenon.design.landingSpot
 import dev.xenon.design.said
 import dev.xenon.devices.DevicesPage
 import dev.xenon.devices.Pairings
 import dev.xenon.devices.PeerActions
 import dev.xenon.devices.Shown
-import dev.xenon.firstrun.FirstRun
 import dev.xenon.firstrun.JoinFailed
 import dev.xenon.firstrun.Joining
 import dev.xenon.firstrun.SignIn
-import dev.xenon.firstrun.landingSpot
 import dev.xenon.model.ModelPage
 import dev.xenon.permissions.Allowance
 import dev.xenon.permissions.PermissionsPage
@@ -198,12 +196,13 @@ class MainActivity : DeviceActivity() {
     private fun Screen(app: XenonApp) {
         val (error, link, name) = app.network
         val remote = XenonApp.controlling ?: XenonApp.watching
+        // The first run joins, then asks who answers, then what xenon may use.
         when {
-            !app.welcomed -> FirstRun(app)
-            !app.permissionsAsked -> PermissionsPage(allowances(app), back = null, onboarding = app::askedPermissions)
             error != null -> JoinFailed(error, app::rejoin)
             link != null -> SignIn(link)
             name == null -> Joining()
+            !app.welcomed -> ModelPage(app, back = null, onboarding = app::welcome)
+            !app.permissionsAsked -> PermissionsPage(allowances(app), back = null, onboarding = app::askedPermissions)
             remote != null -> WatchView(remote, ::call, Modifier.fillMaxSize())
             else -> Shown(app) { Joined(app) }
         }
@@ -230,9 +229,9 @@ class MainActivity : DeviceActivity() {
                 leave = { anyway -> leave(app, anyway) },
                 add = { code -> withContext(Dispatchers.IO) { app.call("devices.add", JSONObject().put("code", code).toString()) } },
                 back = toChat,
-                peerActions = { peer -> PeerActions(peer.name, ::call) },
+                peerActions = { peer -> PeerActions(peer, ::call) },
                 pairings = { Pairings(::call) },
-            ) { Said() }
+            )
             Page.Permissions -> PermissionsPage(allowances(app), toChat)
         }
     }

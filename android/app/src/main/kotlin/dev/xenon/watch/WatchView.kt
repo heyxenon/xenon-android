@@ -98,8 +98,8 @@ fun WatchView(device: String, call: Call, modifier: Modifier) {
 // go small and close; each icon's word is for screen readers.
 @Composable
 private fun Bar(device: String, controlling: Boolean, toggleTyping: () -> Unit, call: Call, close: () -> Unit) {
-    val peer = XenonApp.peers.find { it.name == device }
-    val label = XenonApp.app.network.peers.find { it.name == device }?.label ?: device
+    val peer = XenonApp.app.network.peers.find { it.name == device }
+    val label = peer?.label ?: device
     val activity = LocalActivity.current
     Surface(shape = RoundedCornerShape(Look.Radius.panel), color = XenonTheme.colors.pill, contentColor = XenonTheme.colors.onPill) {
         Column(Modifier.padding(horizontal = Space.m, vertical = Space.xs)) {

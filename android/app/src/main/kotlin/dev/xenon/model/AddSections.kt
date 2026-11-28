@@ -28,16 +28,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.xenon.Model
 import dev.xenon.XenonApp
+import dev.xenon.design.Busy
+import dev.xenon.design.Heading
 import dev.xenon.design.Look.Space
 import dev.xenon.design.Picker
-import dev.xenon.devices.Heading
-import dev.xenon.firstrun.Busy
+import dev.xenon.design.tryTo
+import dev.xenon.models
 import dev.xenon.said
 import dev.xenon.shared.R
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import org.json.JSONArray
-import org.json.JSONObject
 
 // AddSections are the ways to add a model, each its own section: a ChatGPT
 // plan until it's signed in, a cloud service's API key, or a model
@@ -95,20 +94,14 @@ private fun AccountButton(app: XenonApp, account: Account, picked: () -> Unit) {
     fun signIn() {
         failed = null
         cancelled = false
-        scope.launch {
-            try {
-                val signedIn = app.accounts.signIn(account.provider)
-                val model = signedIn.email.takeIf { it.isNotEmpty() }?.let { app.accounts.firstModel(account.provider) }
-                if (model != null) {
-                    app.useModel(model)
-                    picked()
-                } else if (!cancelled) {
-                    failed = signedIn.problem.ifEmpty { null }?.let { context.said(it) } ?: context.getString(R.string.account_sign_in_failed, account.name)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (!cancelled) failed = context.said(e.message.orEmpty())
+        scope.tryTo(context, { if (!cancelled) failed = it }) {
+            val signedIn = app.accounts.signIn(account.provider)
+            val model = signedIn.email.takeIf { it.isNotEmpty() }?.let { firstModel(app, account.provider) }
+            if (model != null) {
+                app.useModel(model)
+                picked()
+            } else if (!cancelled) {
+                failed = signedIn.problem.ifEmpty { null }?.let { context.said(it) } ?: context.getString(R.string.account_sign_in_failed, account.name)
             }
         }
     }
@@ -135,7 +128,7 @@ private fun KeyForm(app: XenonApp, picked: () -> Unit) {
     val context = LocalContext.current
     var failed by remember { mutableStateOf<String?>(null) }
     // Accounts have their own row, and this phone's models their own section.
-    val providers = remember { JSONArray(app.call("models", "{}")).objects().filter { it.optString("api_key").isNotEmpty() } }
+    val providers = app.providers.filter { it.optString("api_key").isNotEmpty() }
     var providerId by rememberSaveable { mutableStateOf<String?>(null) }
     var modelId by rememberSaveable { mutableStateOf<String?>(null) }
     val key = rememberTextFieldState()
@@ -148,16 +141,11 @@ private fun KeyForm(app: XenonApp, picked: () -> Unit) {
         val chosen = provider ?: return
         val model = Model(chosen.getString("id"), modelId ?: return, typed, chosen.getString("name"))
         failed = null
-        scope.launch {
-            try {
-                app.useModel(model)
-                key.clearText()
-                picked()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                failed = context.said(e.message.orEmpty()) // Go's reason, such as a key that doesn't work
-            }
+        // Go's reason, such as a key that doesn't work.
+        scope.tryTo(context, { failed = it }) {
+            app.useModel(model)
+            key.clearText()
+            picked()
         }
     }
     Picker(stringResource(R.string.model_provider), providers.map { it.getString("name") }, providers.indexOf(provider)) {
@@ -181,6 +169,10 @@ private fun KeyForm(app: XenonApp, picked: () -> Unit) {
     failed?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 }
 
-private fun JSONObject.models() = getJSONArray("models").objects()
-
-private fun JSONArray.objects() = List(length()) { getJSONObject(it) }
+// The first model the account's plan offers, which Go lists only once it's signed in.
+private suspend fun firstModel(app: XenonApp, provider: String): Model? {
+    app.loadModels()
+    val listed = app.providers.find { it.getString("id") == provider } ?: return null
+    val first = listed.models().firstOrNull() ?: return null
+    return Model(provider, first.getString("id"), "", listed.getString("name"))
+}

@@ -44,6 +44,7 @@ import kotlinx.coroutines.launch
 fun DevicesPage(
     network: Network,
     leave: suspend (anyway: Boolean) -> Unit,
+    add: suspend (code: String) -> Unit,
     back: () -> Unit,
     peerActions: @Composable (Peer) -> Unit,
     pairings: @Composable () -> Unit,
@@ -68,6 +69,7 @@ fun DevicesPage(
                     )
                 }
             }
+            item { AddDevice(add) }
             item { pairings() }
             item { LeaveNetwork(alone = peers.isEmpty(), leave) }
         }

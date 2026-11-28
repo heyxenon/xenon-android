@@ -25,7 +25,7 @@ class WatchApp : DeviceApp() {
     var removed by mutableStateOf(false)
         private set
 
-    override fun deviceSettings() = joinSettings("watch", "wearos").put("tools", JSONArray(tools.names))
+    override fun deviceSettings() = joinSettings("watch", "wearos").put("tools", JSONArray(tools.names)).put("joinWithCode", true)
 
     // The watch has no Bluetooth to lend, presses nothing for the others and
     // watches no screens, so Go never asks it to.

@@ -38,6 +38,5 @@ val generate = tasks.register<Exec>("generate") {
     outputs.files("src/main/res/mipmap-anydpi/ic_launcher.xml", "src/main/res/values/ic_launcher_background.xml")
     outputs.files("src/main/res/font/inter.ttf", "src/main/res/raw/inter_ofl.txt")
     outputs.files(fileTree("src/main/res") { include("values*/words.xml") }, "src/main/res/xml/locales_config.xml")
-    outputs.file("src/debug/res/values-en-rXA/words.xml")
 }
 tasks.named("preBuild") { dependsOn(generate) }

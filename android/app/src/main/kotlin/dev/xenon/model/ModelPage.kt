@@ -40,9 +40,6 @@ import dev.xenon.design.tryTo
 import dev.xenon.models
 import dev.xenon.shared.R
 
-// LOCAL is the provider of models that run on this phone; they need no key.
-const val LOCAL = "local"
-
 private enum class Tab { Here, Another }
 
 // ModelPage is where this phone's chats are answered: on this phone, with
@@ -140,17 +137,13 @@ private fun SourceRow(app: XenonApp, source: Source, use: () -> Unit, remove: ()
 }
 
 // A check on the one answering, only while this phone answers.
-private fun mark(app: XenonApp, source: Source) = when {
-    source.state == "loading" -> ChoiceMark.Loading
-    source.state == "ready" && source.inUse && app.thinkingOn == null -> ChoiceMark.Chosen
-    else -> ChoiceMark.None
-}
+private fun mark(app: XenonApp, source: Source) =
+    if (source.state == "ready" && source.inUse && app.thinkingOn == null) ChoiceMark.Chosen else ChoiceMark.None
 
-// Why it failed, that it's loading, the account's email, or the model a provider answers with.
+// Why it failed, the account's email, or the model a provider answers with.
 @Composable
 private fun detail(app: XenonApp, source: Source) = when {
     source.state == "failed" -> said(source.why)
-    source.state == "loading" -> stringResource(R.string.model_loading)
     source.email.isNotEmpty() -> source.email
     source.kind == "cloud" && source.model.isNotEmpty() -> app.modelName(source.model)
     else -> null
@@ -164,8 +157,8 @@ private suspend fun use(app: XenonApp, source: Source) {
     }
 }
 
-// choose has source answer: a local model by its name; an account or a
-// provider with the model it used last, else its default, and Go's saved key.
+// choose has source answer: an account or a provider with the model it used
+// last, else its default, and Go's saved key.
 private suspend fun choose(app: XenonApp, source: Source) {
     val name = source.model.ifEmpty {
         app.pickedModel()?.takeIf { it.provider == source.provider }?.name ?: defaultModel(app, source.provider)

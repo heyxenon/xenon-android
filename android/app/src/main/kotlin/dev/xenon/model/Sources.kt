@@ -8,16 +8,16 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-// Source is one way this phone can answer, as Go lists it: a model on this
-// phone, an account signed in, or a cloud provider with a saved key.
+// Source is one way this phone can answer, as Go lists it: an account signed
+// in, or a cloud provider with a saved key.
 data class Source(
     val id: String,
-    val kind: String, // "local", "account" or "cloud"
+    val kind: String, // "account" or "cloud"
     val provider: String,
     val name: String,
     val email: String,
     val model: String, // for an account or a provider, the model in use, or ""
-    val state: String, // "ready", "loading" or "failed"
+    val state: String, // "ready" or "failed"
     val why: String,
     val inUse: Boolean,
 ) {

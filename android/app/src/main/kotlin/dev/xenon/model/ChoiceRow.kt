@@ -2,8 +2,6 @@ package dev.xenon.model
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -14,16 +12,14 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import dev.xenon.design.XenonTheme
 import dev.xenon.devices.DeviceBadge
 import dev.xenon.shared.R
 
-enum class ChoiceMark { None, Chosen, Loading }
+enum class ChoiceMark { None, Chosen }
 
 // ChoiceRow is a row to choose: a device's badge when it is one, a name with
-// a line under it, and on the right a check on the chosen one or a spinner
-// while it loads.
+// a line under it, and on the right a check on the chosen one.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ChoiceRow(
@@ -50,7 +46,6 @@ fun ChoiceRow(
         trailingContent = {
             when (mark) {
                 ChoiceMark.Chosen -> Icon(painterResource(R.drawable.icon_check), null, tint = XenonTheme.colors.link)
-                ChoiceMark.Loading -> CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                 ChoiceMark.None -> {}
             }
         },

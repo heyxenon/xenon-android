@@ -85,7 +85,6 @@ private fun Pairing(row: XenonApp.ControlRow, buddy: Boolean, call: Call) {
 private fun about(row: XenonApp.ControlRow, buddy: Boolean) =
     if (buddy) JSONObject().put("device", XenonApp.app.network.name).put("buddy", row.device) else JSONObject().put("device", row.device)
 
-/** RemoteScreen is the device this phone controls or watches, edge to edge, until Stop or Back. */
 // PairDialog asks for the Bluetooth name of an iPhone or iPad, which it
 // can't tell the network itself, then pairs with it as its keyboard.
 @Composable
@@ -122,13 +121,9 @@ fun pressable(peer: XenonApp.Peer): Boolean {
 // control opens the device's screen and takes control, which the person
 // there is asked first; refused, it stays watch-only and says why.
 fun control(peer: XenonApp.Peer, call: Call) {
-    if (watchable(peer)) watch(peer.name)
+    // The picture starts the watch once it can show it.
+    if (watchable(peer)) XenonApp.watching = peer.name
     call("control", JSONObject().put("target", peer.name)) {
         if (XenonApp.said == null) XenonApp.controlling = peer.name
     }
-}
-
-// watch opens the remote, whose picture starts the watch once it can show it.
-private fun watch(device: String) {
-    XenonApp.watching = device
 }

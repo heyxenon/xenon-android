@@ -100,7 +100,6 @@ class XenonApp : DeviceApp() {
     var thinkingOn by mutableStateOf<String?>(null)
         private set
 
-    val hasModel get() = model != null
     val answers get() = model != null || thinkingOn != null
 
     // status is Go's word for who answers, such as model.loading, or null when all is well.
@@ -228,7 +227,7 @@ class XenonApp : DeviceApp() {
         }
     }
 
-    // rejoin also ends control and capturing, which the old Xenon held.
+    // rejoin also ends control and capturing, which the previous Xenon held.
     override fun rejoin() {
         controlling = null
         watching = null

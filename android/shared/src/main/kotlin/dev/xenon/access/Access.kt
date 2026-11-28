@@ -33,7 +33,7 @@ class Setting(
 }
 
 // InFront is xenon's screen in front: Android lets an app start another
-// app's screen only from there, unless something else exempts it. Xenon can't
+// app's screen only from there, unless something else exempts it. xenon can't
 // ask for it, so the model gets askToOpen, which asks the person to open xenon.
 class InFront(val askToOpen: String) : Access("to be open", R.string.access_needs) {
     override fun granted(context: Context) =

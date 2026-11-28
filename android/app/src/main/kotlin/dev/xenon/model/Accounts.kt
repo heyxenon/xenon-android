@@ -47,10 +47,6 @@ class Accounts(private val call: (name: String, args: String) -> String) {
         xenon("account.cancel", JSONObject().put("provider", provider))
     }
 
-    suspend fun signOut(provider: String) {
-        xenon("account.signOut", JSONObject().put("provider", provider))
-    }
-
     // The first model the account's plan offers, once it's signed in.
     suspend fun firstModel(provider: String): Model? {
         val providers = JSONArray(xenon("models", JSONObject()))

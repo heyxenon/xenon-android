@@ -39,7 +39,7 @@ abstract class DeviceApp : Application(), Host {
         join()
     }
 
-    // call runs one of Xenon's calls, such as "ask" or "models".
+    // call runs one of Xenon's calls, such as "send" or "models".
     fun call(name: String, args: String): String = xenon.call(name, args)
 
     // event takes Xenon's events. A tool runs on the Go thread that asked, as it

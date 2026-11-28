@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.xenon.Peer
 import dev.xenon.XenonApp
+import dev.xenon.design.Heading
 import dev.xenon.design.Look.Space
 import dev.xenon.design.said
 import dev.xenon.shared.R

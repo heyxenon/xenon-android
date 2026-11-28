@@ -34,6 +34,7 @@ import dev.xenon.chat.ChatScreen
 import dev.xenon.design.Look
 import dev.xenon.design.Said
 import dev.xenon.design.XenonTheme
+import dev.xenon.design.landingSpot
 import dev.xenon.design.said
 import dev.xenon.devices.DevicesPage
 import dev.xenon.devices.Pairings
@@ -42,7 +43,6 @@ import dev.xenon.devices.Shown
 import dev.xenon.firstrun.JoinFailed
 import dev.xenon.firstrun.Joining
 import dev.xenon.firstrun.SignIn
-import dev.xenon.firstrun.landingSpot
 import dev.xenon.model.ModelPage
 import dev.xenon.permissions.Allowance
 import dev.xenon.permissions.PermissionsPage

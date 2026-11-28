@@ -54,8 +54,8 @@ import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.rememberMarkdownState
 import dev.xenon.design.Look
 import dev.xenon.design.Look.Space
-import dev.xenon.firstrun.Mark
-import dev.xenon.firstrun.landsTheSplash
+import dev.xenon.design.Mark
+import dev.xenon.design.landsTheSplash
 import dev.xenon.design.said
 import dev.xenon.shared.R
 import kotlinx.coroutines.delay
@@ -134,7 +134,7 @@ fun NothingYet(modifier: Modifier) {
 private sealed interface FeedItem {
     val key: String
 
-    data class Said(override val key: String, val text: String) : FeedItem
+    data class Asked(override val key: String, val text: String) : FeedItem
     data class Reply(override val key: String, val text: String, val stopped: Boolean = false) : FeedItem
     data class Work(override val key: String, val parts: List<Part>) : FeedItem
 }
@@ -146,7 +146,7 @@ private fun feedItems(history: List<Entry>, steps: List<Part>): List<FeedItem> {
             val key = "${entry.id}/$i"
             when {
                 entry.author == Entry.XENON -> items.addPart(key, part)
-                part is Part.Text -> items += FeedItem.Said(key, part.text)
+                part is Part.Text -> items += FeedItem.Asked(key, part.text)
             }
         }
         val last = items.lastOrNull()
@@ -170,7 +170,7 @@ private fun MutableList<FeedItem>.addPart(key: String, part: Part) {
 @Composable
 private fun ShowItem(item: FeedItem) {
     when (item) {
-        is FeedItem.Said -> Said(item.text)
+        is FeedItem.Asked -> Asked(item.text)
         is FeedItem.Reply -> Reply(item.text, item.stopped)
         is FeedItem.Work -> Work(item.parts)
     }
@@ -205,7 +205,7 @@ fun Answer(text: String) {
 }
 
 @Composable
-private fun Said(
+private fun Asked(
     text: String,
     color: Color = MaterialTheme.colorScheme.tertiaryContainer,
     textColor: Color = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -222,7 +222,7 @@ private fun Said(
 private fun Waiting(message: Queued, sentHere: Boolean, unqueue: (Queued) -> Unit) {
     val caption = if (sentHere) stringResource(R.string.chat_waiting) else stringResource(R.string.chat_waiting_from, message.from)
     Column(horizontalAlignment = Alignment.End) {
-        Said(message.text, color = MaterialTheme.colorScheme.surfaceContainerHigh, textColor = MaterialTheme.colorScheme.onSurface)
+        Asked(message.text, color = MaterialTheme.colorScheme.surfaceContainerHigh, textColor = MaterialTheme.colorScheme.onSurface)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(caption, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             IconButton(onClick = { unqueue(message) }) {

@@ -28,11 +28,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.xenon.Model
 import dev.xenon.XenonApp
+import dev.xenon.design.Busy
+import dev.xenon.design.Heading
 import dev.xenon.design.Look.Space
 import dev.xenon.design.Picker
 import dev.xenon.design.tryTo
-import dev.xenon.devices.Heading
-import dev.xenon.firstrun.Busy
 import dev.xenon.models
 import dev.xenon.said
 import dev.xenon.shared.R

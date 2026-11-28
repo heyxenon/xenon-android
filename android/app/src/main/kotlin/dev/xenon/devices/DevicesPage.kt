@@ -33,6 +33,7 @@ import dev.xenon.Peer
 import dev.xenon.design.Heading
 import dev.xenon.design.Look.Space
 import dev.xenon.design.PageScaffold
+import dev.xenon.design.Said
 import dev.xenon.design.XenonTheme
 import dev.xenon.design.tryTo
 import dev.xenon.shared.R
@@ -44,7 +45,6 @@ fun DevicesPage(
     back: () -> Unit,
     peerActions: @Composable (Peer) -> Unit,
     pairings: @Composable () -> Unit,
-    thisPhone: @Composable () -> Unit,
 ) {
     val peers = network.peers.sortedByDescending { it.online }
     PageScaffold(stringResource(R.string.devices_title), back) { padding ->
@@ -55,7 +55,7 @@ fun DevicesPage(
                     leadingContent = { DeviceBadge("phone", online = true) },
                 )
             }
-            item { thisPhone() }
+            item { Said() }
             item { Heading(stringResource(R.string.devices_others)) }
             items(peers, key = { it.name }) { PeerRow(it, peerActions) }
             if (peers.isEmpty()) {

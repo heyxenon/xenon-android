@@ -32,7 +32,6 @@ import androidx.lifecycle.Lifecycle
 import dev.xenon.accessibility.Presser
 import dev.xenon.chat.ChatScreen
 import dev.xenon.design.Look
-import dev.xenon.design.Said
 import dev.xenon.design.XenonTheme
 import dev.xenon.design.landingSpot
 import dev.xenon.design.said
@@ -231,7 +230,7 @@ class MainActivity : DeviceActivity() {
                 back = toChat,
                 peerActions = { peer -> PeerActions(peer, ::call) },
                 pairings = { Pairings(::call) },
-            ) { Said() }
+            )
             Page.Permissions -> PermissionsPage(allowances(app), toChat)
         }
     }

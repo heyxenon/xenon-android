@@ -11,7 +11,6 @@ data class Model(val provider: String, val name: String, val key: String, val pr
 // settings describes this phone to Xenon.
 fun settings(context: Context, tools: Tools, model: Model?, thinkOn: String?): JSONObject =
     context.joinSettings("phone", "android").put("tools", JSONArray(tools.names))
-        .put("libs", context.applicationInfo.nativeLibraryDir) // llama.cpp for local models
         .put("model", who(model, thinkOn))
 
 // who is who answers, as Go's model call and settings take it: {} when nothing does.

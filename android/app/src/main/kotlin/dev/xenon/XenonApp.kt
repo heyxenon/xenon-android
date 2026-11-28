@@ -182,9 +182,11 @@ class XenonApp : DeviceApp() {
                 said = released.optString("why").ifEmpty { null }?.let { said(it) } ?: getString(R.string.control_ended)
             }
             // Control of a screen no longer shown ends with it, rather than leaving a blank remote.
-            "unwatched" -> JSONObject(body).getString("device").let { device ->
+            "unwatched" -> JSONObject(body).let { ended ->
+                val device = ended.getString("device")
                 if (watching != device) return@let
-                said = said ?: getString(R.string.control_watch_ended, device) // a watch that failed already said why
+                // A watch that failed already said why; else Go may say why it ended.
+                said = said ?: ended.optString("error").ifEmpty { null }?.let { said(it) } ?: getString(R.string.control_watch_ended, device)
                 watching = null
                 if (controlling == device) release(device)
             }

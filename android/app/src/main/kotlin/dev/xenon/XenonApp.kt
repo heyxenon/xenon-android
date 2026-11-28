@@ -180,6 +180,7 @@ class XenonApp : DeviceApp() {
     override fun show(topic: String, body: String) {
         if (topic in Chats.TOPICS) return chats.onEvent(topic, body)
         if (topic == "sources") return sources.onEvent(body)
+        if (topic == "adding") return sources.onAdding(body)
         if (topic == "account") {
             accounts.onEvent(body)
             val account = JSONObject(body)

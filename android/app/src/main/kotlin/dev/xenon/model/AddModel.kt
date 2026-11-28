@@ -48,14 +48,20 @@ fun AddModelPage(app: XenonApp, back: () -> Unit, done: () -> Unit) {
     PageScaffold(stringResource(R.string.model_add), back) { padding ->
         Column(Modifier.padding(padding).padding(horizontal = Space.l, vertical = Space.s), verticalArrangement = Arrangement.spacedBy(Space.l)) {
             AccountSignIn(app, Accounts.CHATGPT, done)
-            ModelForm(app::call, app::hasKey, { model -> app.useModel(model); done() }, Modifier)
+            ModelForm(app::call, app::hasKey, app.sources, { model -> app.useModel(model); done() }, Modifier)
         }
     }
 }
 
 // The key stays out of saved state, so it's never written to disk.
 @Composable
-private fun ModelForm(call: (name: String, args: String) -> String, hasKey: (String) -> Boolean, onPicked: suspend (Model) -> Unit, modifier: Modifier) {
+private fun ModelForm(
+    call: (name: String, args: String) -> String,
+    hasKey: (String) -> Boolean,
+    sources: Sources,
+    onPicked: suspend (Model) -> Unit,
+    modifier: Modifier,
+) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var failed by remember { mutableStateOf<String?>(null) }
@@ -91,7 +97,10 @@ private fun ModelForm(call: (name: String, args: String) -> String, hasKey: (Str
             modelId = it.getString("id")
             source = ""
         }
-        if (local) LocalModels(call, source) { source = it }
+        if (local) {
+            LocalModels(call, source) { source = it }
+            AddModelFile(sources) { added -> onPicked(Model(LOCAL, added, "", provider?.getString("name").orEmpty())) }
+        }
         if (needsKey) {
             OutlinedSecureTextField(
                 key,

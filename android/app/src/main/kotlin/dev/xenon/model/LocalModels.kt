@@ -1,6 +1,8 @@
 package dev.xenon.model
 
 import androidx.annotation.StringRes
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -111,4 +114,36 @@ fun LocalModels(call: (name: String, args: String) -> String, source: String, on
         }
     }
     OutlinedTextField(source, onSource, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.model_source)) }, singleLine = true)
+}
+
+// AddModelFile copies a GGUF model file on this phone, and its mmproj file if it has one, picked
+// together, into Go's models; onAdded gets the model's name.
+@Composable
+fun AddModelFile(sources: Sources, onAdded: suspend (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var copying by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf<String?>(null) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { picked ->
+        if (picked.isEmpty()) return@rememberLauncherForActivityResult
+        failed = null
+        copying = true
+        scope.launch {
+            try {
+                onAdded(sources.addFile(context.contentResolver, picked))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failed = context.said(e.message.orEmpty())
+            } finally {
+                copying = false
+            }
+        }
+    }
+    OutlinedButton({ pick.launch(arrayOf("*/*")) }, enabled = !copying) { Text(stringResource(R.string.model_add_file)) }
+    if (copying) {
+        Text(stringResource(R.string.model_copying), style = MaterialTheme.typography.labelLarge)
+        LinearProgressIndicator({ sources.adding }, Modifier.fillMaxWidth())
+    }
+    failed?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 }

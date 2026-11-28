@@ -110,8 +110,8 @@ private fun PairDialog(device: String, call: Call, close: () -> Unit) {
     )
 }
 
-// Any device of the network running xenon shows its screen, but an iPhone's, which it can't share yet.
-private fun watchable(peer: XenonApp.Peer) = peer.state.platform in listOf("android", "macos", "windows", "linux")
+// Phones and computers running xenon show their screens; an iPhone once the person there starts it.
+private fun watchable(peer: XenonApp.Peer) = peer.state.platform in listOf("android", "ios", "macos", "windows", "linux")
 
 // A device can be pressed on itself, or through a buddy online that pairs with it.
 fun pressable(peer: XenonApp.Peer): Boolean {

@@ -43,7 +43,7 @@ fun PeerRow(peer: XenonApp.Peer, call: Call) {
         if (pressable) {
             TextButton(onClick = { control(peer, call) }) { Text("Control") }
         }
-        if (state.platform in listOf("android", "macos")) TextButton(onClick = { watch(peer.name) }) { Text("Watch") } // one not sharing is asked to
+        if (state.platform in listOf("android", "macos")) TextButton(onClick = { watch(peer.name) }) { Text("Watch") } // the apps that send their screen
     }
 }
 
@@ -172,7 +172,6 @@ private fun control(peer: XenonApp.Peer, call: Call) {
     call("control", JSONObject().put("target", peer.name)) {
         if (XenonApp.said != null) return@call // it couldn't start, and the words say why: no remote
         XenonApp.controlling = peer.name
-        if (peer.state.sharing) watch(peer.name)
     }
 }
 

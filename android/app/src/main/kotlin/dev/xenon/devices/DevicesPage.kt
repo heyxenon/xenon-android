@@ -35,10 +35,8 @@ import dev.xenon.Peer
 import dev.xenon.design.Look.Space
 import dev.xenon.design.PageScaffold
 import dev.xenon.design.XenonTheme
-import dev.xenon.said
+import dev.xenon.design.tryTo
 import dev.xenon.shared.R
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 @Composable
 fun DevicesPage(
@@ -106,14 +104,8 @@ private fun LeaveNetwork(alone: Boolean, leave: suspend (anyway: Boolean) -> Uni
         asking = false
         refused = null
         leaving = true
-        scope.launch {
-            try {
-                leave(anyway)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                refused = context.said(e.message.orEmpty())
-            }
+        scope.tryTo(context, { refused = it; leaving = false }) {
+            leave(anyway)
             leaving = false
         }
     }

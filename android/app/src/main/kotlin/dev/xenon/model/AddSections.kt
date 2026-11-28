@@ -30,11 +30,11 @@ import dev.xenon.Model
 import dev.xenon.XenonApp
 import dev.xenon.design.Look.Space
 import dev.xenon.design.Picker
+import dev.xenon.design.tryTo
 import dev.xenon.devices.Heading
 import dev.xenon.firstrun.Busy
 import dev.xenon.said
 import dev.xenon.shared.R
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -95,20 +95,14 @@ private fun AccountButton(app: XenonApp, account: Account, picked: () -> Unit) {
     fun signIn() {
         failed = null
         cancelled = false
-        scope.launch {
-            try {
-                val signedIn = app.accounts.signIn(account.provider)
-                val model = signedIn.email.takeIf { it.isNotEmpty() }?.let { app.accounts.firstModel(account.provider) }
-                if (model != null) {
-                    app.useModel(model)
-                    picked()
-                } else if (!cancelled) {
-                    failed = signedIn.problem.ifEmpty { null }?.let { context.said(it) } ?: context.getString(R.string.account_sign_in_failed, account.name)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (!cancelled) failed = context.said(e.message.orEmpty())
+        scope.tryTo(context, { if (!cancelled) failed = it }) {
+            val signedIn = app.accounts.signIn(account.provider)
+            val model = signedIn.email.takeIf { it.isNotEmpty() }?.let { app.accounts.firstModel(account.provider) }
+            if (model != null) {
+                app.useModel(model)
+                picked()
+            } else if (!cancelled) {
+                failed = signedIn.problem.ifEmpty { null }?.let { context.said(it) } ?: context.getString(R.string.account_sign_in_failed, account.name)
             }
         }
     }
@@ -148,16 +142,11 @@ private fun KeyForm(app: XenonApp, picked: () -> Unit) {
         val chosen = provider ?: return
         val model = Model(chosen.getString("id"), modelId ?: return, typed, chosen.getString("name"))
         failed = null
-        scope.launch {
-            try {
-                app.useModel(model)
-                key.clearText()
-                picked()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                failed = context.said(e.message.orEmpty()) // Go's reason, such as a key that doesn't work
-            }
+        // Go's reason, such as a key that doesn't work.
+        scope.tryTo(context, { failed = it }) {
+            app.useModel(model)
+            key.clearText()
+            picked()
         }
     }
     Picker(stringResource(R.string.model_provider), providers.map { it.getString("name") }, providers.indexOf(provider)) {

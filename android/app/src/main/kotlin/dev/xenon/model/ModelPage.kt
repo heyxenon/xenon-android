@@ -36,11 +36,9 @@ import dev.xenon.design.Look.Space
 import dev.xenon.design.PageScaffold
 import dev.xenon.design.XenonTheme
 import dev.xenon.design.said
-import dev.xenon.said
+import dev.xenon.design.tryTo
 import dev.xenon.shared.R
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 
@@ -101,15 +99,7 @@ private fun ThisDevice(app: XenonApp) {
     var failed by remember { mutableStateOf<String?>(null) }
     fun tryTo(action: suspend () -> Unit) {
         failed = null
-        scope.launch {
-            try {
-                action()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                failed = context.said(e.message.orEmpty())
-            }
-        }
+        scope.tryTo(context, { failed = it }, action)
     }
     val sources = app.sources.list
     for (source in sources) {

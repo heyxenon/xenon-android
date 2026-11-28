@@ -2,7 +2,6 @@ package dev.xenon
 
 import android.Manifest
 import android.app.Activity
-import android.app.NotificationManager
 import android.app.PictureInPictureParams
 import android.app.role.RoleManager
 import android.content.Intent
@@ -50,14 +49,8 @@ class MainActivity : DeviceActivity() {
 
     private val allowing = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
 
-    // Whatever the person answers Android goes to Go, so a device waiting to watch hears no as well.
     private val capturing = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val app = application as XenonApp
-        if (result.resultCode == Activity.RESULT_OK) app.share(result.data!!) else app.refuse()
-        if (XenonApp.broughtUp) { // only to answer the ask: back to what was on screen, which is what is watched
-            XenonApp.broughtUp = false
-            moveTaskToBack(true)
-        }
+        if (result.resultCode == Activity.RESULT_OK) (application as XenonApp).share(result.data!!)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -80,19 +73,10 @@ class MainActivity : DeviceActivity() {
         openedBy(intent)
     }
 
-    // The person may have just chosen xenon as the assistant in Settings. And
-    // Android shows its capture question only over an app in front, so an ask
-    // that came while this one was away waits for it here.
+    // The person may have just chosen xenon as the assistant in Settings.
     override fun onResume() {
         super.onResume()
         isAssistant = isPhonesAssistant()
-        resumed = this
-        if (XenonApp.askedBy != null) capture()
-    }
-
-    override fun onPause() {
-        resumed = null
-        super.onPause()
     }
 
     // Before Android 12 a watched picture goes to the corner when the person leaves.
@@ -112,11 +96,7 @@ class MainActivity : DeviceActivity() {
 
     /** capture asks the person whether Android may let this phone's screen be watched. */
     fun capture() {
-        val asked = XenonApp.askedBy != null
-        XenonApp.askedBy = null
-        getSystemService(NotificationManager::class.java).cancel(Notices.ASKED)
         capturing.launch(captureIntent())
-        if (asked) Presser.current?.share()
     }
 
     private fun openedBy(intent: Intent) {
@@ -191,10 +171,6 @@ class MainActivity : DeviceActivity() {
     }
 
     companion object {
-        /** resumed is this screen while it is in front, where Android can ask. */
-        var resumed: MainActivity? = null
-            private set
-
         /** inCorner is true while a watched picture plays small over other apps. */
         var inCorner by mutableStateOf(false)
             private set

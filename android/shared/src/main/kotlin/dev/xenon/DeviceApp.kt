@@ -92,9 +92,9 @@ abstract class DeviceApp : Application(), Host {
     }
 
     // It can take a minute, so call it off the main thread; when it throws, the device stays on the network.
+    // Go then says "removed", which rejoins.
     fun leave(anyway: Boolean) {
         call("leave", JSONObject().put("anyway", anyway).toString())
-        main.post { rejoin() }
     }
 
     private fun join() {

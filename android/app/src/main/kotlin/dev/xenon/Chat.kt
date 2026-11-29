@@ -23,7 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,10 +34,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.xenon.access.Gate
 import java.util.UUID
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -133,31 +128,12 @@ fun ChatScreen(chat: Chat, gate: Gate, focusInput: Boolean, onFocused: () -> Uni
     }
 }
 
-// LOCAL is the provider for models that run on this device; they need no key.
-const val LOCAL = "local"
-
 @Composable
 fun ModelPicker(call: (name: String, args: String) -> String, onPicked: (provider: String, model: String, key: String) -> Unit) {
     val providers = remember { JSONArray(call("models", "{}")).objects() }
     var provider by remember { mutableStateOf<JSONObject?>(null) }
     var model by remember { mutableStateOf<JSONObject?>(null) }
     var key by remember { mutableStateOf("") }
-    var source by remember { mutableStateOf("") }
-    var query by remember { mutableStateOf("") }
-    var repos by remember { mutableStateOf(listOf<String>()) }
-    var quants by remember { mutableStateOf(listOf<String>()) }
-    var failure by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    suspend fun find(name: String, args: JSONObject): List<String> = try {
-        val found = JSONArray(withContext(Dispatchers.IO) { call(name, args.toString()) })
-        failure = null
-        List(found.length()) { found.getString(it) }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        failure = e.message ?: "Couldn't reach Hugging Face."
-        emptyList()
-    }
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Model", style = MaterialTheme.typography.titleMedium)
         Pick("Provider", providers, provider) {
@@ -165,36 +141,9 @@ fun ModelPicker(call: (name: String, args: String) -> String, onPicked: (provide
             model = null
         }
         provider?.let { Pick("Model", it.getJSONArray("models").objects(), model) { model = it } }
-        val local = provider?.getString("id") == LOCAL
-        if (local) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(query, { query = it }, Modifier.weight(1f), placeholder = { Text("Search Hugging Face") }, singleLine = true)
-                Button(
-                    onClick = {
-                        scope.launch {
-                            quants = emptyList()
-                            repos = find("search_models", JSONObject().put("query", query.trim()))
-                        }
-                    },
-                    enabled = query.isNotBlank(),
-                ) { Text("Search") }
-            }
-            failure?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            for (repo in repos) {
-                TextButton(onClick = {
-                    scope.launch { quants = find("quants", JSONObject().put("repo", repo)) }
-                }) { Text(repo) }
-            }
-            for (quant in quants) {
-                TextButton(onClick = { source = quant }) { Text(quant) }
-            }
-            OutlinedTextField(source, { source = it }, Modifier.fillMaxWidth(), placeholder = { Text("Or a Hugging Face URL or org/repo:QUANT") }, singleLine = true)
-        } else {
-            OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth(), placeholder = { Text("API key") }, visualTransformation = PasswordVisualTransformation())
-        }
-        val name = if (local && source.isNotBlank()) source.trim() else model?.getString("id")
-        val ready = name != null && (local || key.isNotBlank())
-        Button(onClick = { onPicked(provider!!.getString("id"), name!!, if (local) "" else key) }, enabled = ready) { Text("Save") }
+        OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth(), placeholder = { Text("API key") }, visualTransformation = PasswordVisualTransformation())
+        val name = model?.getString("id")
+        Button(onClick = { onPicked(provider!!.getString("id"), name!!, key) }, enabled = name != null && key.isNotBlank()) { Text("Save") }
     }
 }
 

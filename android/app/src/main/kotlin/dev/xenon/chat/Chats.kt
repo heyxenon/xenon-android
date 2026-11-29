@@ -172,7 +172,14 @@ class Chats(
     private fun takeTurn(turn: Turn) {
         heardAt["turn ${turn.chat}"] = heard
         keepTurn(turn)
-        if (turn.state == Turn.RUNNING) return
+        if (turn.state == Turn.RUNNING) {
+            // A new turn here tries its tools again, so what an older one lacked no longer stands.
+            if (isHere(turn.device)) {
+                gate.continued()
+                continueIn = null
+            }
+            return
+        }
         if (turn.chat == open) steps = emptyList()
         // This device runs one turn at a time, so a tool that lacked access
         // here belongs to the turn that just ended here.

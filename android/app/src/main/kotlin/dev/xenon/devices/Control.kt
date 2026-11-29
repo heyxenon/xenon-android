@@ -57,8 +57,8 @@ private fun Pairing(row: XenonApp.ControlRow, buddy: Boolean, call: Call) {
     var pairing by remember { mutableStateOf(false) }
     val busy = when {
         row.busy.isEmpty() -> null
-        buddy -> stringResource(R.string.control_busy_through_phone, row.busy)
-        else -> stringResource(R.string.control_busy, row.busy)
+        buddy -> stringResource(R.string.control_busy_through_phone, XenonApp.app.network.labelOf(row.busy))
+        else -> stringResource(R.string.control_busy, XenonApp.app.network.labelOf(row.busy))
     }
     ListItem(
         headlineContent = {
@@ -93,10 +93,10 @@ private fun PairDialog(device: String, call: Call, close: () -> Unit) {
     var bluetooth by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = close,
-        title = { Text(stringResource(R.string.pair_title, device)) },
+        title = { Text(stringResource(R.string.pair_title, XenonApp.app.network.labelOf(device))) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
-                Text(stringResource(R.string.pair_how, device))
+                Text(stringResource(R.string.pair_how, XenonApp.app.network.labelOf(device)))
                 OutlinedTextField(bluetooth, { bluetooth = it }, label = { Text(stringResource(R.string.pair_name)) })
             }
         },

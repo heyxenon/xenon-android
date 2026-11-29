@@ -186,7 +186,7 @@ class XenonApp : DeviceApp() {
                 val device = ended.getString("device")
                 if (watching != device) return@let
                 // A watch that failed already said why; else Go may say why it ended.
-                said = said ?: ended.optString("error").ifEmpty { null }?.let { said(it) } ?: getString(R.string.control_watch_ended, device)
+                said = said ?: ended.optString("error").ifEmpty { null }?.let { said(it) } ?: getString(R.string.control_watch_ended, network.labelOf(device))
                 watching = null
                 if (controlling == device) release(device)
             }
@@ -350,7 +350,7 @@ class XenonApp : DeviceApp() {
         val showing = getString(R.string.share_showing_phone, ListFormatter.getInstance().format(watchers))
         val notice = Notification.Builder(this, "asks")
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(if (by.isNotEmpty()) getString(R.string.control_controlled_by, by) else showing)
+            .setContentTitle(if (by.isNotEmpty()) getString(R.string.control_controlled_by, network.labelOf(by)) else showing)
             .setContentText(if (by.isNotEmpty() && watchers.isNotEmpty()) showing else null)
             .setContentIntent(PendingIntent.getActivity(this, 0, packageManager.getLaunchIntentForPackage(packageName)!!, PendingIntent.FLAG_IMMUTABLE))
             .setOngoing(true)

@@ -34,7 +34,7 @@ fun Shown(app: XenonApp, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
             Column(Modifier.statusBarsPadding()) {
-                if (by.isNotEmpty()) Shown(stringResource(R.string.control_controlled_by, by), stringResource(R.string.common_stop), app::stopControl)
+                if (by.isNotEmpty()) Shown(stringResource(R.string.control_controlled_by, app.network.labelOf(by)), stringResource(R.string.common_stop), app::stopControl)
                 if (watchers.isNotEmpty()) {
                     val devices = ListFormatter.getInstance().format(watchers)
                     Shown(stringResource(R.string.share_showing_phone, devices), stringResource(R.string.share_stop_showing), app::stopShowing)

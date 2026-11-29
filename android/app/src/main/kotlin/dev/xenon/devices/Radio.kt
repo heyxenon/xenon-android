@@ -15,6 +15,8 @@ import android.os.Build
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
+import dev.xenon.MainActivity
+import dev.xenon.bluetoothAllowed
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -76,6 +78,7 @@ class Radio(private val context: Context) {
     fun run(op: String) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) throw Exception(CANT)
         if (!adapter.isEnabled) throw Exception("Bluetooth is off.")
+        allowed()
         val o = JSONObject(op)
         val name = o.getString("name")
         when (o.getString("do")) {
@@ -90,6 +93,19 @@ class Radio(private val context: Context) {
             "send" -> send(name, o.getJSONArray("reports"))
             "unlink" -> unlink(name)
             "forget" -> forget(name)
+        }
+    }
+
+    // allowed has xenon ask for Nearby devices, as Go may need Bluetooth before
+    // the person opened xenon here, and waits up to 2 minutes for a yes.
+    private fun allowed() {
+        if (context.bluetoothAllowed()) return
+        context.startActivity(Intent(context, MainActivity::class.java).setAction(MainActivity.ALLOW_BLUETOOTH)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        val end = SystemClock.elapsedRealtime() + PAIR_MS
+        while (!context.bluetoothAllowed()) {
+            if (SystemClock.elapsedRealtime() >= end) throw Exception("Allow Nearby devices for xenon on this phone.")
+            Thread.sleep(POLL_MS)
         }
     }
 

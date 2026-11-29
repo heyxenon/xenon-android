@@ -431,11 +431,11 @@ class XenonApp : DeviceApp() {
     }
 }
 
-/** bluetoothPermissions are what Android asks the person before this phone shows itself as a keyboard and pairs: Nearby devices from Android 12, location before it. */
+/** bluetoothPermissions are what Android asks the person before this phone shows itself as a keyboard: Nearby devices, from Android 12. */
 val bluetoothPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
     arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
 } else {
-    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+    emptyArray()
 }
 
 /** bluetoothAllowed is true once the person allows bluetoothPermissions. */

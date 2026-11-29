@@ -1,12 +1,10 @@
 package dev.xenon.devices
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -86,25 +84,19 @@ private fun Pairing(row: XenonApp.ControlRow, buddy: Boolean, call: Call) {
 private fun about(row: XenonApp.ControlRow, buddy: Boolean) =
     if (buddy) JSONObject().put("device", XenonApp.app.network.name).put("buddy", row.device) else JSONObject().put("device", row.device)
 
-// PairDialog asks for the Bluetooth name of an iPhone or iPad, which it
-// can't tell the network itself, then pairs with it as its keyboard.
+// PairDialog says how the iPhone or iPad pairs with this phone, from its own
+// Bluetooth settings, then has this phone wait to be its keyboard.
 @Composable
 private fun PairDialog(device: String, call: Call, close: () -> Unit) {
-    var bluetooth by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = close,
         title = { Text(stringResource(R.string.pair_title, device)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
-                Text(stringResource(R.string.pair_how, device))
-                OutlinedTextField(bluetooth, { bluetooth = it }, label = { Text(stringResource(R.string.pair_name)) })
-            }
-        },
+        text = { Text(stringResource(R.string.pair_how, device)) },
         confirmButton = {
             TextButton(onClick = {
                 close()
-                call("pair", JSONObject().put("device", device).put("bluetooth", bluetooth)) {}
-            }, enabled = bluetooth.isNotBlank()) { Text(stringResource(R.string.control_pair)) }
+                call("pair", JSONObject().put("device", device)) {}
+            }) { Text(stringResource(R.string.control_pair)) }
         },
         dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.common_cancel)) } },
     )

@@ -8,8 +8,9 @@ import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.integration.android.AndroidKeysetManager
 
-// Keys stores API keys and account sign-ins in shared preferences,
-// encrypted with Tink using a key held in the Android Keystore.
+// Keys stores secrets, such as API keys, account sign-ins and the network
+// identity, in shared preferences, encrypted with Tink using a key held in
+// the Android Keystore.
 class Keys(context: Context) {
     private val saved = context.getSharedPreferences("keys", Context.MODE_PRIVATE)
     private val aead: Aead
@@ -31,7 +32,9 @@ class Keys(context: Context) {
         String(aead.decrypt(sealed, name.toByteArray()))
     }.getOrNull()
 
+    // An empty secret deletes it.
     operator fun set(name: String, secret: String) {
+        if (secret.isEmpty()) return saved.edit().remove(name).apply()
         val sealed = aead.encrypt(secret.toByteArray(), name.toByteArray())
         saved.edit().putString(name, Base64.encodeToString(sealed, Base64.NO_WRAP)).apply()
     }

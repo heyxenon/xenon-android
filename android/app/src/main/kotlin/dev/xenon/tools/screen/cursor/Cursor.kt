@@ -9,7 +9,9 @@ import android.os.Looper
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 // Cursor shows the person where and how xenon acts, in an accessibility overlay
 // that needs no other permission.
@@ -91,9 +93,12 @@ class Cursor(private val service: AccessibilityService) {
                 result.completeExceptionally(failure)
             }
         }
+        // An interrupt still ends the call, as when its turn was stopped.
         return try {
             result.get(MAIN_WAIT_MS, TimeUnit.MILLISECONDS)
-        } catch (_: Exception) {
+        } catch (_: TimeoutException) {
+            null
+        } catch (_: ExecutionException) {
             null
         }
     }

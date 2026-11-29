@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="288dp"
+            android:height="288dp"
+            android:viewportWidth="288"
+            android:viewportHeight="288">
+            <group
+                android:translateX="48"
+                android:translateY="48"
+                android:scaleX="0.8"
+                android:scaleY="0.8">
+                <path
+                    android:pathData="M24 120h14c40 0 46-100 82 0s42 0 82 0h14"
+                    android:strokeColor="@color/splashBlue"
+                    android:strokeWidth="18"
+                    android:strokeLineCap="round"
+                    android:name="voice"
+                    android:trimPathEnd="0" />
+                <path
+                    android:pathData="M24 120h14c40 0 46 100 82 0s42 0 82 0h14"
+                    android:strokeColor="@color/splashInk"
+                    android:strokeWidth="18"
+                    android:strokeLineCap="round"
+                    android:name="answer"
+                    android:trimPathStart="1" />
+                <group
+                    android:name="glow"
+                    android:pivotX="120"
+                    android:pivotY="120"
+                    android:scaleX="0.3"
+                    android:scaleY="0.3">
+                    <path
+                        android:name="glowDot"
+                        android:pathData="M120 84a36 36 0 1 1 0 72a36 36 0 1 1 0-72z"
+                        android:fillAlpha="0">
+                        <aapt:attr name="android:fillColor">
+                            <gradient
+                                android:type="radial"
+                                android:centerX="120"
+                                android:centerY="120"
+                                android:gradientRadius="36"
+                                android:startColor="@color/markGlow"
+                                android:endColor="#00000000" />
+                        </aapt:attr>
+                    </path>
+                </group>
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="voice">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator
+                    android:propertyName="trimPathEnd"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:startOffset="0"
+                    android:duration="@integer/splash_draw_ms">
+                    <aapt:attr name="android:interpolator">
+                        <pathInterpolator android:controlX1="0.5" android:controlY1="0" android:controlX2="0.15" android:controlY2="1" />
+                    </aapt:attr>
+                </objectAnimator>
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="answer">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator
+                    android:propertyName="trimPathStart"
+                    android:valueFrom="1"
+                    android:valueTo="0"
+                    android:startOffset="0"
+                    android:duration="@integer/splash_draw_ms">
+                    <aapt:attr name="android:interpolator">
+                        <pathInterpolator android:controlX1="0.5" android:controlY1="0" android:controlX2="0.15" android:controlY2="1" />
+                    </aapt:attr>
+                </objectAnimator>
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="glow">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator
+                    android:propertyName="scaleX"
+                    android:valueFrom="0.3"
+                    android:valueTo="1.1"
+                    android:startOffset="@integer/splash_flash_at_ms"
+                    android:duration="@integer/splash_rise_ms">
+                    <aapt:attr name="android:interpolator">
+                        <pathInterpolator android:controlX1="0.16" android:controlY1="1" android:controlX2="0.3" android:controlY2="1" />
+                    </aapt:attr>
+                </objectAnimator>
+                <objectAnimator
+                    android:propertyName="scaleX"
+                    android:valueFrom="1.1"
+                    android:valueTo="1.6"
+                    android:startOffset="@integer/splash_fade_at_ms"
+                    android:duration="@integer/splash_fade_ms">
+                    <aapt:attr name="android:interpolator">
+                        <pathInterpolator android:controlX1="0.65" android:controlY1="0" android:controlX2="0.35" android:controlY2="1" />
+                    </aapt:attr>
+                </objectAnimator>
+                <objectAnimator
+                    android:propertyName="scaleY"
+                    android:valueFrom="0.3"
+                    android:valueTo="1.1"
+                    android:startOffset="@integer/splash_flash_at_ms"
+                    android:duration="@integer/splash_rise_ms">
+                    <aapt:attr name="android:interpolator">
+                        <pathInterpolator android:controlX1="0.16" android:controlY1="1" android:controlX2="0.3" android:controlY2="1" />
+                    </aapt:attr>
+                </objectAnimator>
+                <objectAnimator
+                    android:propertyName="scaleY"
+                    android:valueFrom="1.1"
+                    android:valueTo="1.6"
+                    android:startOffset="@integer/splash_fade_at_ms"
+                    android:duration="@integer/splash_fade_ms">
+                    <aapt:attr name="android:interpolator">
+                        <pathInterpolator android:controlX1="0.65" android:controlY1="0" android:controlX2="0.35" android:controlY2="1" />
+                    </aapt:attr>
+                </objectAnimator>
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="glowDot">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator
+                    android:propertyName="fillAlpha"
+                    android:valueFrom="0"
+                    android:valueTo="1"
+                    android:startOffset="@integer/splash_flash_at_ms"
+                    android:duration="@integer/splash_rise_ms">
+                    <aapt:attr name="android:interpolator">
+                        <pathInterpolator android:controlX1="0.16" android:controlY1="1" android:controlX2="0.3" android:controlY2="1" />
+                    </aapt:attr>
+                </objectAnimator>
+                <objectAnimator
+                    android:propertyName="fillAlpha"
+                    android:valueFrom="1"
+                    android:valueTo="0"
+                    android:startOffset="@integer/splash_fade_at_ms"
+                    android:duration="@integer/splash_fade_ms">
+                    <aapt:attr name="android:interpolator">
+                        <pathInterpolator android:controlX1="0.65" android:controlY1="0" android:controlX2="0.35" android:controlY2="1" />
+                    </aapt:attr>
+                </objectAnimator>
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>

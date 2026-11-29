@@ -1,0 +1,128 @@
+package dev.xenon.permissions
+
+import android.Manifest
+import android.app.role.RoleManager
+import android.content.Context
+import android.os.Build
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import dev.xenon.XenonApp
+import dev.xenon.access.Access
+import dev.xenon.access.Permission
+import dev.xenon.accessibility.presserAllowance
+import dev.xenon.design.Look.Space
+import dev.xenon.design.PageScaffold
+import dev.xenon.design.XenonTheme
+import dev.xenon.shared.R
+import dev.xenon.tools.calendar.CalendarAccess
+import dev.xenon.tools.files.filesAccess
+import dev.xenon.tools.notices.NoticeListener
+import dev.xenon.tools.ring.ringNeeds
+import dev.xenon.tools.screen.ScreenAccess
+
+// Allowance is one row: on says whether it's allowed now, and turnOn asks for it.
+class Allowance(
+    @DrawableRes val icon: Int,
+    @StringRes val title: Int,
+    val on: (Context) -> Boolean,
+    val turnOn: () -> Unit,
+)
+
+// One row can cover several accesses, such as reading and adding to the calendar.
+private fun accesses(@DrawableRes icon: Int, @StringRes title: Int, accesses: List<Access>, ask: (List<Access>) -> Unit) =
+    Allowance(icon, title, { context -> accesses.all { it.granted(context) } }) { ask(accesses) }.takeIf { accesses.isNotEmpty() }
+
+// In the order the person most needs them.
+fun allowances(context: Context, app: XenonApp, ask: (List<Access>) -> Unit, chooseAssistant: () -> Unit) = listOfNotNull(
+    Allowance(R.drawable.icon_assistant, R.string.permissions_assistant, ::isAssistant, chooseAssistant),
+    presserAllowance(context) ?: accesses(R.drawable.icon_control, R.string.permissions_accessibility, listOf(ScreenAccess), ask),
+    accesses(R.drawable.icon_notifications, R.string.permissions_notifications, notifyAccess(), ask),
+    accesses(R.drawable.icon_devices, R.string.permissions_local_network, localNetworkAccess(), ask),
+    accesses(R.drawable.icon_permissions, R.string.permissions_calendar, CalendarAccess, ask),
+    accesses(R.drawable.icon_permissions, R.string.permissions_files, listOf(filesAccess(context)), ask),
+    accesses(R.drawable.icon_notifications, R.string.permissions_notices, listOf(NoticeListener.access(context)), ask),
+    accesses(R.drawable.icon_phone, R.string.permissions_ring, ringNeeds(context), ask),
+)
+
+// Android only says which app is the assistant from Android 10.
+fun isAssistant(context: Context) =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && context.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT)
+
+// Android 13 shows that xenon is on only once notifications are allowed.
+private fun notifyAccess() =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) listOf(Permission(Manifest.permission.POST_NOTIFICATIONS, "notifications")) else emptyList()
+
+// Android 17 lets an app reach devices on its own Wi-Fi only once this is allowed.
+private fun localNetworkAccess() =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) listOf(Permission(Manifest.permission.ACCESS_LOCAL_NETWORK, "your local network")) else emptyList()
+
+// The system's own screens grant these, so the page checks again each time it
+// comes back into view. A row stays when it's turned on; only its state changes.
+// In onboarding it has no way back but Continue, which never waits for a row.
+@Composable
+fun PermissionsPage(allowances: List<Allowance>, back: (() -> Unit)?, onboarding: (() -> Unit)? = null) {
+    val context = LocalContext.current
+    var looked by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        looked++
+        onPauseOrDispose {}
+    }
+    val title = stringResource(if (onboarding != null) R.string.permissions_may_use_phone else R.string.permissions_title)
+    val bottomBar = @Composable {
+        if (onboarding != null) {
+            Button(onClick = onboarding, Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.l, vertical = Space.m)) {
+                Text(stringResource(R.string.common_continue))
+            }
+        }
+    }
+    PageScaffold(title, back, bottomBar) { padding ->
+        LazyColumn(contentPadding = padding) {
+            items(allowances) { allowance ->
+                // Read on each look, and as the app's state changes.
+                val on = looked.let { allowance.on(context) }
+                AllowanceRow(allowance, on) {
+                    if (on) Icon(painterResource(R.drawable.icon_check), null, tint = XenonTheme.colors.ok)
+                }
+            }
+        }
+    }
+}
+
+// A row is its icon and name. One still to turn on stands out in the accent
+// colour and turns on when tapped.
+@Composable
+private fun AllowanceRow(allowance: Allowance, on: Boolean, trailing: @Composable () -> Unit) {
+    val ask = !on
+    val colors = MaterialTheme.colorScheme
+    ListItem(
+        headlineContent = { Text(stringResource(allowance.title)) },
+        Modifier.padding(horizontal = Space.s, vertical = Space.xs).clip(MaterialTheme.shapes.medium)
+            .then(if (ask) Modifier.clickable(onClick = allowance.turnOn) else Modifier),
+        leadingContent = { Icon(painterResource(allowance.icon), null, tint = if (ask) colors.primary else colors.onSurfaceVariant) },
+        trailingContent = trailing,
+        colors = if (ask) ListItemDefaults.colors(containerColor = colors.primaryContainer, headlineColor = colors.onPrimaryContainer, supportingColor = colors.onPrimaryContainer) else ListItemDefaults.colors(),
+    )
+}

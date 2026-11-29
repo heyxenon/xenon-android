@@ -27,12 +27,11 @@ object Ringer {
     // title is what the ringing screen says while ringing, or null.
     val title: StateFlow<String?> = ringing.asStateFlow()
 
-    // start rings, even on silent, and shows the ringing screen with who asked.
     @Synchronized
     fun start(context: Context, from: String) {
         stop(context)
         play(context)
-        val title = if (from.isEmpty()) "xenon is ringing" else "$from is ringing this phone"
+        val title = if (from.isEmpty()) context.getString(R.string.ring_ringing_unknown) else context.getString(R.string.ring_ringing_for, from)
         ringing.value = title
         notify(context, title)
     }
@@ -75,7 +74,7 @@ object Ringer {
     // screen over the lock screen; its Stop button and swiping it away stop.
     private fun notify(context: Context, title: String) {
         val notices = context.getSystemService(NotificationManager::class.java)
-        val channel = NotificationChannel(CHANNEL, "Ringing", NotificationManager.IMPORTANCE_HIGH)
+        val channel = NotificationChannel(CHANNEL, context.getString(R.string.ring_channel), NotificationManager.IMPORTANCE_HIGH)
         channel.setSound(null, null)
         notices.createNotificationChannel(channel)
         val screen = PendingIntent.getActivity(context, 0, Intent(context, RingingActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
@@ -88,7 +87,7 @@ object Ringer {
             .setFullScreenIntent(screen, true)
             .setContentIntent(screen)
             .setDeleteIntent(stop)
-            .addAction(Notification.Action.Builder(null, "Stop", stop).build())
+            .addAction(Notification.Action.Builder(null, context.getString(R.string.common_stop), stop).build())
             .build()
         notices.notify(Notices.RINGING, notice)
     }

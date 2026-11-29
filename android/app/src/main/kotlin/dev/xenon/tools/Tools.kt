@@ -57,5 +57,7 @@ class Tools(context: Context, gate: Gate) : AppTools(gate) {
         Type(),
     )
 
-    override val accesses = mapOf("files" to filesAccess(context))
+    override val accesses = mapOf(
+        "files" to filesAccess(context),
+    )
 }

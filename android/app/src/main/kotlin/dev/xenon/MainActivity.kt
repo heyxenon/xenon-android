@@ -1,83 +1,145 @@
 package dev.xenon
 
-import android.Manifest
+import android.animation.ObjectAnimator
 import android.app.Activity
+import android.app.NotificationManager
 import android.app.PictureInPictureParams
-import android.app.role.RoleManager
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.splashscreen.SplashScreenViewProvider
 import androidx.lifecycle.Lifecycle
 import dev.xenon.accessibility.Presser
-import dev.xenon.accessibility.TurnOnPresser
-import dev.xenon.control.Pairings
-import dev.xenon.control.PeerRow
-import dev.xenon.control.RemoteScreen
-import dev.xenon.control.closeRemote
-import dev.xenon.screen.ShareSwitch
-import dev.xenon.screen.captureIntent
+import dev.xenon.chat.ChatScreen
+import dev.xenon.design.Look
+import dev.xenon.design.XenonTheme
+import dev.xenon.design.landingSpot
+import dev.xenon.design.said
+import dev.xenon.devices.DevicesPage
+import dev.xenon.devices.Pairings
+import dev.xenon.devices.PeerActions
+import dev.xenon.devices.Shown
+import dev.xenon.firstrun.JoinFailed
+import dev.xenon.firstrun.Joining
+import dev.xenon.firstrun.SignIn
+import dev.xenon.model.ModelPage
+import dev.xenon.permissions.Allowance
+import dev.xenon.permissions.PermissionsPage
+import dev.xenon.permissions.allowances
+import dev.xenon.shared.R
+import dev.xenon.sharing.captureIntent
+import dev.xenon.watch.WatchView
+import dev.xenon.watch.closeWatch
 import kotlin.concurrent.thread
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 class MainActivity : DeviceActivity() {
-    // assisted is set when xenon opens as the phone's assistant, until the
-    // message box has the focus and the keyboard is up.
-    private var assisted by mutableStateOf(false)
-    private var isAssistant by mutableStateOf(false)
-
     private val allowing = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
 
+    // A no ends the watches waiting for the picture.
     private val capturing = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) (application as XenonApp).share(result.data!!)
+        val app = application as XenonApp
+        if (result.resultCode == Activity.RESULT_OK) app.share(result.data!!) else app.refuse()
+        answered()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        // xenon:// from the sign-in page opens over its browser tab: go back to
+        // the xenon under it instead, which closes the tab.
+        if (intent.data?.scheme == "xenon" && !isTaskRoot) {
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            finish()
+            return
+        }
+        shown = this
+        enableEdgeToEdge()
         val app = application as XenonApp
-        // Android 13 shows that xenon is on only once notifications are allowed.
-        val notifications = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
-        // Android 17 lets an app reach devices on its own Wi-Fi only once this is
-        // allowed; until then every screen and press goes through the server.
-        val network = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) listOf(Manifest.permission.ACCESS_LOCAL_NETWORK) else emptyList()
-        val asks = (notifications + network).filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-        if (asks.isNotEmpty()) allowing.launch(asks.toTypedArray())
-        // A saved state means the screen was only rebuilt, not opened again.
-        if (savedInstanceState == null) openedBy(intent)
-        setContent { MaterialTheme { Screen(app) } }
+        // The splash stays only until the first screen is laid out, never for its own animation.
+        var laidOut = false
+        splash.setKeepOnScreenCondition { !laidOut }
+        splash.setOnExitAnimationListener(::land)
+        setContent {
+            XenonTheme {
+                Surface(Modifier.fillMaxSize()) { Screen(app) }
+            }
+            LaunchedEffect(Unit) { laidOut = true }
+        }
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        openedBy(intent)
+    // land flies the splash's mark onto the first screen's, or fades it out when that screen shows none.
+    private fun land(splash: SplashScreenViewProvider) {
+        // The compat library throws when Android shows the splash without an icon, as on some relaunches.
+        val icon = runCatching { splash.iconView }.getOrNull()
+        val target = landingSpot
+        if (icon == null || target == null || icon.width == 0) {
+            splash.view.animate().alpha(0f).setDuration(Look.Motion.swap.toLong()).withEndAction(splash::remove)
+            return
+        }
+        val move = Look.Motion.move.toLong()
+        val at = IntArray(2).also(icon::getLocationInWindow)
+        // The mark's box fills two thirds of the splash icon.
+        val scale = target.width / (icon.width * 2f / 3f)
+        splash.view.background?.let { ObjectAnimator.ofInt(it, "alpha", 255, 0).setDuration(move).start() }
+        icon.animate()
+            .setDuration(move)
+            .setInterpolator { Look.Curve.markDraw.transform(it) }
+            .translationX(target.center.x - (at[0] + icon.width / 2f))
+            .translationY(target.center.y - (at[1] + icon.height / 2f))
+            .scaleX(scale)
+            .scaleY(scale)
+            .withEndAction(splash::remove)
     }
 
-    // The person may have just chosen xenon as the assistant in Settings.
+    // Android shows its capture question only over an app in front, so a
+    // watcher that came while this one was away waits for it here.
     override fun onResume() {
         super.onResume()
-        isAssistant = isPhonesAssistant()
+        resumed = this
+        if ((application as XenonApp).waitsForCapture) capture()
     }
+
+    override fun onPause() {
+        resumed = null
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        if (shown === this) shown = null
+        super.onDestroy()
+    }
+
+    /** openSignIn opens a sign-in page in a browser tab over this screen, which closeSignIn closes once it's done. */
+    @Suppress("DEPRECATION") // finishActivity needs the request code, which the result API keeps to itself
+    fun openSignIn(url: String) {
+        startActivityForResult(CustomTabsIntent.Builder().build().intent.setData(Uri.parse(url)), SIGN_IN)
+    }
+
+    // Closing the tab needs no start from the background, which Android refuses while the tab is in front.
+    fun closeSignIn() = finishActivity(SIGN_IN)
 
     // Before Android 12 a watched picture goes to the corner when the person leaves.
     override fun onUserLeaveHint() {
@@ -89,24 +151,22 @@ class MainActivity : DeviceActivity() {
     override fun onPictureInPictureModeChanged(corner: Boolean, config: Configuration) {
         super.onPictureInPictureModeChanged(corner, config)
         inCorner = corner
-        if (corner) actionBar?.hide() else actionBar?.show()
         val remote = XenonApp.controlling ?: XenonApp.watching
-        if (!corner && remote != null && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) closeRemote(remote, ::call)
+        if (!corner && remote != null && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) closeWatch(remote, ::call)
     }
 
-    /** capture asks the person whether Android may let this phone's screen be watched. */
+    /** capture asks the person whether Android may let this phone's screen be watched; Presser answers it when on. */
     fun capture() {
+        getSystemService(NotificationManager::class.java).cancel(Notices.ASKED)
         capturing.launch(captureIntent())
+        Presser.current?.share()
     }
 
-    private fun openedBy(intent: Intent) {
-        if (intent.action == Intent.ACTION_ASSIST) assisted = true
-    }
-
-    // Android only says which app is the assistant from Android 10.
-    private fun isPhonesAssistant(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
-        return getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT)
+    /** answered goes back to what was on screen when xenon came up only to answer, as that is what is watched or controlled. */
+    fun answered() {
+        if (!XenonApp.broughtUp) return
+        XenonApp.broughtUp = false
+        moveTaskToBack(true)
     }
 
     // Android lets no app ask to be the assistant, so this opens the default
@@ -136,43 +196,79 @@ class MainActivity : DeviceActivity() {
     private fun Screen(app: XenonApp) {
         val (error, link, name) = app.network
         val remote = XenonApp.controlling ?: XenonApp.watching
-        var choosing by remember { mutableStateOf(!app.hasModel) }
-        Column(if (inCorner) Modifier else Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            when {
-                error != null -> Text("Couldn't join: $error")
-                link != null -> Button(onClick = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }) {
-                    Text("Sign in")
-                }
-                name == null -> Text("Joining…")
-                remote != null -> RemoteScreen(remote, ::call, Modifier.weight(1f))
-                else -> {
-                    Text("This is $name", style = MaterialTheme.typography.titleLarge)
-                    ShareSwitch(::capture)
-                    for (peer in XenonApp.peers) key(peer.name) { PeerRow(peer, ::call) }
-                    Pairings(::call)
-                    if (Presser.current == null) TurnOnPresser()
-                }
-            }
-            if (!inCorner) XenonApp.said?.let { Text(it) }
-            if (remote == null) {
-                if (!isAssistant) {
-                    TextButton(onClick = ::chooseAssistant) { Text("Choose xenon as your digital assistant app") }
-                }
-                if (choosing) {
-                    ModelPicker(app::call) { provider, model, key ->
-                        app.useModel(Model(provider, model, key))
-                        choosing = false
-                    }
-                } else {
-                    ChatScreen(app.chat, app.gate, focusInput = assisted, onFocused = { assisted = false }, modifier = Modifier.weight(1f)) { choosing = true }
-                }
-            }
+        // Kept here, so closing another device's screen goes back to the page it was opened from.
+        var page by rememberSaveable { mutableStateOf(Page.Chat) }
+        // The first run joins, then asks who answers, then what xenon may use.
+        when {
+            error != null -> JoinFailed(error, app::rejoin)
+            link != null -> SignIn(link)
+            name == null -> Joining()
+            !app.welcomed -> ModelPage(app, back = null, onboarding = app::welcome)
+            !app.permissionsAsked -> PermissionsPage(allowances(app), back = null, onboarding = app::askedPermissions)
+            remote != null -> WatchView(remote, ::call, Modifier.fillMaxSize())
+            else -> Shown(app) { Joined(app, page) { page = it } }
         }
     }
 
+    @Composable
+    private fun Joined(app: XenonApp, page: Page, open: (Page) -> Unit) {
+        LaunchedEffect(Unit) {
+            runCatching { app.accounts.load() }
+        }
+        val toChat = { open(Page.Chat) }
+        when (page) {
+            Page.Chat -> ChatScreen(
+                app.chats,
+                app.gate,
+                version = version(),
+                answers = app.answers,
+                status = app.status?.let { said(it) },
+                open = open,
+            )
+            Page.Model -> ModelPage(app, back = toChat)
+            Page.Devices -> DevicesPage(
+                app.network,
+                leave = { anyway -> leave(app, anyway) },
+                back = toChat,
+                peerActions = { peer -> PeerActions(peer, ::call) },
+                pairings = { Pairings(::call) },
+            )
+            Page.Permissions -> PermissionsPage(allowances(app), toChat)
+        }
+    }
+
+    @Composable
+    private fun version(): String {
+        val version = remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() }
+        return stringResource(R.string.app_version, version)
+    }
+
+    @Composable
+    private fun allowances(app: XenonApp): List<Allowance> {
+        val context = LocalContext.current
+        return remember { allowances(context, app, { app.gate.asker?.ask(it) }, ::chooseAssistant) }
+    }
+
+    private suspend fun leave(app: XenonApp, anyway: Boolean) {
+        withContext(Dispatchers.IO) { app.leave(anyway) }
+        app.chats.show(null)
+    }
+
     companion object {
+        /** resumed is this screen while it is in front, where Android can ask. */
+        var resumed: MainActivity? = null
+            private set
+
+        /** shown is this screen while it exists, also under a sign-in tab. */
+        var shown: MainActivity? = null
+            private set
+
+        private const val SIGN_IN = 1
+
         /** inCorner is true while a watched picture plays small over other apps. */
         var inCorner by mutableStateOf(false)
             private set
     }
 }
+
+enum class Page { Chat, Model, Devices, Permissions }

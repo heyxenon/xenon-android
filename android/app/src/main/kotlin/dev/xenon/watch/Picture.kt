@@ -1,4 +1,4 @@
-package dev.xenon.screen
+package dev.xenon.watch
 
 import android.app.Activity
 import android.app.PictureInPictureParams
@@ -27,7 +27,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.xenon.XenonApp
-import dev.xenon.control.Call
+import dev.xenon.devices.Call
+import dev.xenon.sharing.realSize
 import java.nio.ByteBuffer
 import org.json.JSONObject
 
@@ -80,7 +81,8 @@ class Player(private val surface: Surface) {
             val index = free.removeFirst()
             val frame = waiting.removeFirst()
             codec.getInputBuffer(index)!!.put(frame)
-            codec.queueInputBuffer(index, 0, frame.size, 0, 0)
+            // Decoders expect each frame's time after the last one's; when it is fed is near enough.
+            codec.queueInputBuffer(index, 0, frame.size, System.nanoTime() / 1000, 0)
         }
     }
 
@@ -157,8 +159,10 @@ fun Picture(device: String, controlling: Boolean, call: Call, modifier: Modifier
 
                     override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
                         surface = Surface(texture).also { player = Player(it).also { p -> XenonApp.player = p } }
-                        // A new surface starts from a key frame, and a new watch asks for one.
-                        call("watch", JSONObject().put("device", device)) {}
+                        // A new surface starts from a key frame, and a new watch asks for one;
+                        // a watch Go opened for a tool already does.
+                        if (XenonApp.openedByTool == device) XenonApp.openedByTool = null
+                        else call("watch", JSONObject().put("device", device).put("size", context.realSize().let { maxOf(it.first, it.second) })) {}
                     }
 
                     override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) = Unit

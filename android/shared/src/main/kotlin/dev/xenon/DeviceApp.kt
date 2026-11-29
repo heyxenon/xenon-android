@@ -10,6 +10,7 @@ import bind.Host
 import bind.Xenon
 import dev.xenon.access.Gate
 import dev.xenon.tools.AppTools
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.thread
 import org.json.JSONObject
 
@@ -42,16 +43,31 @@ abstract class DeviceApp : Application(), Host {
     // call runs one of Xenon's calls, such as "send" or "models".
     fun call(name: String, args: String): String = xenon.call(name, args)
 
-    // event takes Xenon's events. A tool runs on the Go thread that asked, as it
-    // can take a while; everything else moves to the main thread.
+    // runningTools are the tool calls under way, by id, each on its own thread.
+    private val runningTools = ConcurrentHashMap<String, Thread>()
+
+    // event takes Xenon's events. A tool runs on a thread of its own, as it can
+    // take a while; everything else moves to the main thread.
     override fun event(topic: String, body: String) {
-        if (topic == "tool") {
-            val answer = tools.answer(body)
-            // After a rejoin no call waits for this answer, and Xenon says so.
-            runCatching { xenon.call("result", answer) }
-            return
+        when (topic) {
+            "tool" -> runTool(body)
+            // Nothing waits for the call's result any more, as when its turn was stopped.
+            "cancel_tool" -> runningTools[JSONObject(body).getString("id")]?.interrupt()
+            else -> main.post { show(topic, body) }
         }
-        main.post { show(topic, body) }
+    }
+
+    // runTool runs the call in a "tool" event; interrupting its thread stops it.
+    private fun runTool(body: String) {
+        val id = JSONObject(body).getString("id")
+        val running = thread(start = false) {
+            val answer = tools.answer(body)
+            runningTools.remove(id)
+            // After a rejoin or a cancel no call waits for this answer, and Xenon says so.
+            runCatching { xenon.call("result", answer) }
+        }
+        runningTools[id] = running
+        running.start()
     }
 
     // show applies an event to the network, on the main thread. An app that
@@ -63,10 +79,8 @@ abstract class DeviceApp : Application(), Host {
         }
     }
 
-    // rejoin swaps in a fresh Xenon, after a settings change or this device's
-    // removal. Stopping the old one can take seconds, as it lets go of what it
-    // controls, so it stops off the main thread and the new one joins after.
-    protected open fun rejoin() {
+    // Stopping the old Go side can take seconds, as it lets go of what it controls, so it stops off the main thread.
+    open fun rejoin() {
         val old = xenon
         thread {
             old.stop()
@@ -75,6 +89,12 @@ abstract class DeviceApp : Application(), Host {
                 join()
             }
         }
+    }
+
+    // It can take a minute, so call it off the main thread; when it throws, the device stays on the network.
+    fun leave(anyway: Boolean) {
+        call("leave", JSONObject().put("anyway", anyway).toString())
+        main.post { rejoin() }
     }
 
     private fun join() {

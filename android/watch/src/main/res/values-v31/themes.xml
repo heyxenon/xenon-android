@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The mark draws itself and glows on the logo's black. -->
+    <style name="Launch" parent="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+        <item name="android:windowSplashScreenBackground">@color/backdrop</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/avd_xenon_splash</item>
+        <item name="android:windowSplashScreenAnimationDuration">600</item>
+    </style>
+</resources>

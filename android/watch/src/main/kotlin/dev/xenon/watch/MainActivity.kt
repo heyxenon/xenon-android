@@ -1,27 +1,55 @@
 package dev.xenon.watch
 
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.Composable
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
-import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.wear.compose.material3.AppScaffold
-import androidx.wear.compose.material3.Button
-import androidx.wear.compose.material3.ListHeader
-import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
-import androidx.wear.compose.material3.Text
+import androidx.wear.compose.navigation.SwipeDismissableNavHost
+import androidx.wear.compose.navigation.composable
+import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import androidx.wear.remote.interactions.RemoteActivityHelper
 import dev.xenon.DeviceActivity
 
 class MainActivity : DeviceActivity() {
+    private val main = Handler(Looper.getMainLooper())
+
+    // Set only after a few seconds without a network, so a brief drop doesn't flash the note.
+    private var offline by mutableStateOf(false)
+    private val goneOffline = Runnable { offline = true }
+    private val connectivity = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            main.removeCallbacks(goneOffline)
+            main.post { offline = false }
+        }
+
+        override fun onLost(network: Network) {
+            main.postDelayed(goneOffline, OFFLINE_MS)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val app = application as WatchApp
-        setContent { MaterialTheme { AppScaffold { Screen(app) } } }
+        setContent {
+            WatchTheme {
+                AppScaffold {
+                    val nav = rememberSwipeDismissableNavController()
+                    SwipeDismissableNavHost(nav, startDestination = HOME) {
+                        composable(HOME) { Home(app, offline, ::signIn, ::wifi) { nav.navigate(DEVICES) } }
+                        composable(DEVICES) { Devices(app.network) }
+                    }
+                }
+            }
+        }
     }
 
     // The watch has no Continue button, so the gate is done once DeviceActivity
@@ -29,28 +57,30 @@ class MainActivity : DeviceActivity() {
     override fun onStart() {
         super.onStart()
         (application as WatchApp).gate.continued()
+        // Offline until the network says otherwise, so a watch with none says so.
+        main.postDelayed(goneOffline, OFFLINE_MS)
+        getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(connectivity)
     }
 
-    @Composable
-    private fun Screen(app: WatchApp) {
-        val (error, link, name, peers) = app.network
-        val list = rememberTransformingLazyColumnState()
-        ScreenScaffold(list) { padding ->
-            TransformingLazyColumn(state = list, contentPadding = padding) {
-                when {
-                    error != null -> item { Text("Couldn't join: $error") }
-                    // A watch has no browser, so the link opens on the paired phone.
-                    link != null -> item {
-                        val browse = Intent(Intent.ACTION_VIEW, Uri.parse(link)).addCategory(Intent.CATEGORY_BROWSABLE)
-                        Button(onClick = { RemoteActivityHelper(this@MainActivity).startRemoteActivity(browse) }) { Text("Sign in on phone") }
-                    }
-                    name == null -> item { Text("Joining…") }
-                    else -> {
-                        item { ListHeader { Text(name) } }
-                        items(peers) { peer -> Text("$peer") }
-                    }
-                }
-            }
-        }
+    override fun onStop() {
+        main.removeCallbacks(goneOffline)
+        getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(connectivity)
+        super.onStop()
+    }
+
+    // A watch has no browser, so the page opens on the paired phone.
+    private fun signIn(link: String) {
+        val browse = Intent(Intent.ACTION_VIEW, Uri.parse(link)).addCategory(Intent.CATEGORY_BROWSABLE)
+        RemoteActivityHelper(this).startRemoteActivity(browse)
+    }
+
+    private fun wifi() {
+        startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+    }
+
+    private companion object {
+        const val HOME = "home"
+        const val DEVICES = "devices"
+        const val OFFLINE_MS = 5_000L
     }
 }

@@ -11,9 +11,22 @@ import kotlin.concurrent.thread
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Peer(val name: String, val online: Boolean) {
-    override fun toString() = if (online) "$name · online" else "$name · offline"
-}
+// label is what the device calls itself, such as "Studio Mac".
+// model is the model it answers with, or "" when it can't be thought on.
+// platform is the system xenon runs on there, or "" on a device without xenon.
+// presses is true while it can press on itself, buddyFor are the devices it
+// presses on through a Bluetooth pairing, and controlledBy is who controls it, or "".
+data class Peer(
+    val name: String,
+    val online: Boolean,
+    val label: String = name,
+    val kind: String = "",
+    val model: String = "",
+    val platform: String = "",
+    val presses: Boolean = false,
+    val buddyFor: List<String> = emptyList(),
+    val controlledBy: String = "",
+)
 
 // Network is where this device stands on the network, for a screen to show.
 data class Network(
@@ -49,15 +62,37 @@ fun startXenon(settings: JSONObject, host: Host, failed: (String?) -> Unit): Xen
         try {
             xenon.start()
         } catch (e: Exception) {
-            failed(e.message)
+            // An error with no message still has to show, or joining seems to go on.
+            failed(e.message ?: e.toString())
         }
     }
     return xenon
 }
 
+// peerOf reads what a device tells the others about itself. It tells its label
+// and kind only while online, so its system stands in for its kind.
+fun peerOf(name: String, online: Boolean, os: String, state: JSONObject) = Peer(
+    name,
+    online,
+    state.optString("label").ifEmpty { name },
+    state.optString("kind").ifEmpty { kindOf(os) },
+    state.optString("model"),
+    state.optString("platform"),
+    state.optBoolean("presses"),
+    state.optJSONArray("buddyFor")?.let { list -> List(list.length()) { list.getString(it) } }.orEmpty(), // null when none
+    state.optString("controlledBy"),
+)
+
 private fun peersOf(list: JSONArray) = List(list.length()) {
     val peer = list.getJSONObject(it)
-    Peer(peer.getString("Name"), peer.getBoolean("Online"))
+    peerOf(peer.getString("Name"), peer.getBoolean("Online"), peer.optString("OS"), peer.optJSONObject("State") ?: JSONObject())
+}
+
+private fun kindOf(os: String) = when (os) {
+    "android", "iOS" -> "phone"
+    "macOS" -> "laptop"
+    "windows", "linux" -> "desktop"
+    else -> ""
 }
 
 // Android doesn't let Go read the interface list itself, so the app hands it over.

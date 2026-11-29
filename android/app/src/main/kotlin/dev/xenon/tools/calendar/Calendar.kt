@@ -7,6 +7,7 @@ import android.content.Context
 import android.provider.CalendarContract.Calendars
 import android.provider.CalendarContract.Events
 import dev.xenon.access.Permission
+import dev.xenon.shared.R
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -18,8 +19,8 @@ import java.time.format.DateTimeParseException
 // CalendarAccess is what every calendar tool needs. Reading and writing go
 // together, so the person is asked once, not again when xenon first adds an event.
 val CalendarAccess = listOf(
-    Permission(Manifest.permission.READ_CALENDAR, "your calendar"),
-    Permission(Manifest.permission.WRITE_CALENDAR, "your calendar"),
+    Permission(Manifest.permission.READ_CALENDAR, "your calendar", R.string.access_needs_calendar),
+    Permission(Manifest.permission.WRITE_CALENDAR, "your calendar", R.string.access_needs_calendar),
 )
 
 // The calendar tools take and give local times as 2026-11-02 15:30.

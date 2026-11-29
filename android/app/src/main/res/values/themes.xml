@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The canvas colour of design/Theme.kt, so opening the app doesn't flash another colour. -->
+    <style name="Xenon" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/canvas</item>
+    </style>
+    <!-- The mark draws itself on the canvas, then hands over to the app's theme. -->
+    <style name="Xenon.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/canvas</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/avd_xenon_splash</item>
+        <item name="windowSplashScreenAnimationDuration">@integer/splash_ms</item>
+        <item name="postSplashScreenTheme">@style/Xenon</item>
+    </style>
+    <!-- See-through, so the panel sits over the app in front with nothing dimmed. -->
+    <style name="Xenon.Ask" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>

@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
+import android.net.Uri
 import android.os.Build
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -97,6 +98,17 @@ class XenonApp : DeviceApp() {
 
     override fun frame(device: String, frame: ByteArray) {
         if (device == watching) player?.play(frame)
+    }
+
+    // The browser comes back to Go in this process, which the Running service keeps alive.
+    override fun openURL(url: String) {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    override fun secret(name: String) = keys[name].orEmpty()
+
+    override fun setSecret(name: String, secret: String) {
+        keys[name] = secret
     }
 
     override fun show(topic: String, body: String) {

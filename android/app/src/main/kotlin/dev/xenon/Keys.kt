@@ -8,8 +8,8 @@ import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.integration.android.AndroidKeysetManager
 
-// Keys stores API keys in shared preferences, encrypted with Tink using a key
-// held in the Android Keystore.
+// Keys stores API keys and account sign-ins in shared preferences,
+// encrypted with Tink using a key held in the Android Keystore.
 class Keys(context: Context) {
     private val saved = context.getSharedPreferences("keys", Context.MODE_PRIVATE)
     private val aead: Aead
@@ -26,13 +26,13 @@ class Keys(context: Context) {
     }
 
     // null if missing or unreadable, e.g. restored from another device's backup.
-    operator fun get(provider: String): String? = runCatching {
-        val sealed = Base64.decode(saved.getString(provider, null), Base64.NO_WRAP)
-        String(aead.decrypt(sealed, provider.toByteArray()))
+    operator fun get(name: String): String? = runCatching {
+        val sealed = Base64.decode(saved.getString(name, null), Base64.NO_WRAP)
+        String(aead.decrypt(sealed, name.toByteArray()))
     }.getOrNull()
 
-    operator fun set(provider: String, key: String) {
-        val sealed = aead.encrypt(key.toByteArray(), provider.toByteArray())
-        saved.edit().putString(provider, Base64.encodeToString(sealed, Base64.NO_WRAP)).apply()
+    operator fun set(name: String, secret: String) {
+        val sealed = aead.encrypt(secret.toByteArray(), name.toByteArray())
+        saved.edit().putString(name, Base64.encodeToString(sealed, Base64.NO_WRAP)).apply()
     }
 }

@@ -68,7 +68,7 @@ private fun Pairing(row: XenonApp.ControlRow, buddy: Boolean, call: Call) {
     }
     ListItem(
         headlineContent = {
-            Text(row.device, color = if (row.online) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(XenonApp.app.network.labelOf(row.device), color = if (row.online) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
         },
         supportingContent = {
             Column {

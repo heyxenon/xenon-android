@@ -43,6 +43,8 @@ import dev.xenon.access.Gate
 import dev.xenon.access.needs
 import dev.xenon.design.Look.Space
 import dev.xenon.design.tryTo
+import dev.xenon.model.Source
+import dev.xenon.model.StartStop
 import dev.xenon.shared.R
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -56,6 +58,8 @@ fun ChatScreen(
     answers: Boolean,
     status: String?,
     open: (Page) -> Unit,
+    local: Source? = null,
+    runModel: suspend (start: Boolean) -> Unit = {},
 ) {
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -115,11 +119,18 @@ fun ChatScreen(
             Column(Modifier.fillMaxSize().padding(padding)) {
                 if (chats.opening) LinearProgressIndicator(Modifier.fillMaxWidth())
                 val content = Modifier.fillMaxWidth().weight(1f)
+                // Start or Stop for the model on this phone, while it isn't running.
+                val startStop: @Composable () -> Unit = {
+                    if (local != null) StartStop(local, whileRunning = false) { start -> scope.launch { runCatching { runModel(start) } } }
+                }
                 when {
-                    chats.open == null -> EmptyChat(content, chooseModel = { open(Page.Model) }.takeUnless { answers }, status)
+                    chats.open == null -> EmptyChat(content, chooseModel = { open(Page.Model) }.takeUnless { answers }, status, startStop)
                     chats.failed != null -> OpenFailed(chats.failed.orEmpty(), { scope.launch { chats.reload() } }, content)
                     holdsNothing(chats) -> NothingYet(content)
                     else -> Feed(chats, { tryTo(R.string.chat_unqueue_failed) { chats.unqueue(it) } }, content)
+                }
+                if (chats.open != null) {
+                    Box(Modifier.align(Alignment.End).padding(horizontal = Space.m)) { startStop() }
                 }
             }
         }

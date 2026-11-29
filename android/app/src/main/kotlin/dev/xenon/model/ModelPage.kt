@@ -99,6 +99,11 @@ private fun ThisDevice(app: XenonApp) {
     val sources = app.sources.list
     for (source in sources) {
         SourceRow(app, source, use = { tryTo { use(app, source) } }, remove = { tryTo { app.sources.remove(source) } })
+        if (source == app.local) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = Space.l), horizontalArrangement = Arrangement.End) {
+                StartStop(source, whileRunning = true) { start -> tryTo { app.runModel(start) } }
+            }
+        }
     }
     failed?.let { Text(it, Modifier.padding(horizontal = Space.l), color = MaterialTheme.colorScheme.error) }
     if (sources.isNotEmpty() && !adding) {
@@ -140,10 +145,24 @@ private fun SourceRow(app: XenonApp, source: Source, use: () -> Unit, remove: ()
 private fun mark(app: XenonApp, source: Source) =
     if (source.state == "ready" && source.inUse && app.thinkingOn == null) ChoiceMark.Chosen else ChoiceMark.None
 
-// Why it failed, the account's email, or the model a provider answers with.
+// StartStop starts the model on this phone while it is stopped or failed,
+// and stops it while it starts, and while it runs too where whileRunning.
+@Composable
+fun StartStop(source: Source, whileRunning: Boolean, run: (start: Boolean) -> Unit) {
+    when {
+        source.state == "stopped" || source.state == "failed" -> Button({ run(true) }) { Text(stringResource(R.string.common_start)) }
+        source.state == "starting" || whileRunning -> TextButton({ run(false) }) { Text(stringResource(R.string.common_stop)) }
+    }
+}
+
+// Why it failed, how a model on this phone starts, the account's email, or
+// the model a provider answers with.
 @Composable
 private fun detail(app: XenonApp, source: Source) = when {
     source.state == "failed" -> said(source.why)
+    source.state == "starting" && source.downloaded > 0 -> stringResource(R.string.model_downloading, source.downloaded)
+    source.state == "starting" -> stringResource(R.string.model_starting)
+    source.state == "stopped" -> stringResource(R.string.model_stopped)
     source.email.isNotEmpty() -> source.email
     source.kind == "cloud" && source.model.isNotEmpty() -> app.modelName(source.model)
     else -> null

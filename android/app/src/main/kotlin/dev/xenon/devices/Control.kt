@@ -2,6 +2,7 @@ package dev.xenon.devices
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
@@ -28,10 +29,15 @@ import org.json.JSONObject
 /** Call runs one of Go's calls off the UI thread, then done on it. */
 typealias Call = (name: String, args: JSONObject, done: () -> Unit) -> Unit
 
+// PeerActions offers to watch an online device that shows its screen, and to
+// control it when something can press on it.
 @Composable
 fun PeerActions(peer: Peer, call: Call) {
-    if (!peer.online || !(watchable(peer) || pressable(peer))) return
-    TextButton(onClick = { control(peer, call) }) { Text(stringResource(R.string.control_take)) }
+    if (!peer.online) return
+    Row {
+        if (watchable(peer)) TextButton(onClick = { XenonApp.watching = peer.name }) { Text(stringResource(R.string.control_watch)) }
+        if (pressable(peer)) TextButton(onClick = { control(peer, call) }) { Text(stringResource(R.string.control_take)) }
+    }
 }
 
 /** Pairings show who controls this phone and what it controls, each through a Bluetooth pairing. */

@@ -36,6 +36,8 @@ class Do(private val tools: Tools) : Tool {
             val step = steps.getJSONObject(i)
             val kind = step.keys().next()
             val failure = runCatching { take(screen, kind, step.getString(kind), tapped[i]) }.exceptionOrNull()
+            // A stopped call ends at once instead of failing its step.
+            if (failure is InterruptedException) throw failure
             if (failure != null) return stopped(screen, "Step ${i + 1}, $kind: ${failure.message}")
             if (kind == "open_app") front = screen.frontPackage()
         }

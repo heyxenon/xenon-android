@@ -32,7 +32,7 @@ class Heard(private val context: Context, private val plugins: Plugins) {
     private val moved = object : TriggerEventListener() {
         override fun onTrigger(event: TriggerEvent) {
             plugins.event(JSONObject().put("kind", "motion"))
-            sensors.requestTriggerSensor(this, motion)
+            sensors.requestTriggerSensor(this, event.sensor)
         }
     }
 

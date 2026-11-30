@@ -16,11 +16,13 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.xenon.XenonApp
 import dev.xenon.access.Access
@@ -41,6 +44,8 @@ import dev.xenon.accessibility.presserAllowance
 import dev.xenon.design.Look.Space
 import dev.xenon.design.PageScaffold
 import dev.xenon.design.XenonTheme
+import dev.xenon.plugins.allowAppSignals
+import dev.xenon.plugins.appSignalsOn
 import dev.xenon.shared.R
 import dev.xenon.tools.calendar.CalendarAccess
 import dev.xenon.tools.files.filesAccess
@@ -49,10 +54,13 @@ import dev.xenon.tools.ring.ringNeeds
 import dev.xenon.tools.screen.ScreenAccess
 
 // Allowance is one row: on says whether it's allowed now, and turnOn asks for it.
+// A row the person may also turn off has turnOff, and shows a switch with about under its name.
 class Allowance(
     @DrawableRes val icon: Int,
     @StringRes val title: Int,
     val on: (Context) -> Boolean,
+    val turnOff: (() -> Unit)? = null,
+    @StringRes val about: Int? = null,
     val turnOn: () -> Unit,
 )
 
@@ -62,7 +70,7 @@ private fun accesses(@DrawableRes icon: Int, @StringRes title: Int, accesses: Li
 
 // In the order the person most needs them.
 fun allowances(context: Context, app: XenonApp, ask: (List<Access>) -> Unit, chooseAssistant: () -> Unit) = listOfNotNull(
-    Allowance(R.drawable.icon_assistant, R.string.permissions_assistant, ::isAssistant, chooseAssistant),
+    Allowance(R.drawable.icon_assistant, R.string.permissions_assistant, ::isAssistant, turnOn = chooseAssistant),
     presserAllowance(context) ?: accesses(R.drawable.icon_control, R.string.permissions_accessibility, listOf(ScreenAccess), ask),
     accesses(R.drawable.icon_notifications, R.string.permissions_notifications, notifyAccess(), ask),
     accesses(R.drawable.icon_devices, R.string.permissions_local_network, localNetworkAccess(), ask),
@@ -73,6 +81,13 @@ fun allowances(context: Context, app: XenonApp, ask: (List<Access>) -> Unit, cho
     locationAllowance(context, ask),
     accesses(R.drawable.icon_devices, R.string.permissions_nearby_devices, nearbyDevices(), ask),
     accesses(R.drawable.icon_plugins, R.string.permissions_exact_alarms, exactAlarms(context), ask),
+    Allowance(
+        R.drawable.icon_plugins,
+        R.string.permissions_app_signals,
+        { it.appSignalsOn() },
+        turnOff = { context.allowAppSignals(false) },
+        about = R.string.permissions_app_signals_about,
+    ) { context.allowAppSignals(true) },
 )
 
 // Android 11 and later ask for location all the time on its own, after location in use, so each tap asks for the next.
@@ -143,8 +158,12 @@ fun PermissionsPage(allowances: List<Allowance>, back: (() -> Unit)?, onboarding
             items(allowances) { allowance ->
                 // Read on each look, and as the app's state changes.
                 val on = looked.let { allowance.on(context) }
-                AllowanceRow(allowance, on) {
-                    if (on) Icon(painterResource(R.drawable.icon_check), null, tint = XenonTheme.colors.ok)
+                AllowanceRow(allowance, on, changed = { looked++ }) {
+                    if (allowance.turnOff != null) {
+                        Switch(on, onCheckedChange = null)
+                    } else if (on) {
+                        Icon(painterResource(R.drawable.icon_check), null, tint = XenonTheme.colors.ok)
+                    }
                 }
             }
         }
@@ -152,15 +171,25 @@ fun PermissionsPage(allowances: List<Allowance>, back: (() -> Unit)?, onboarding
 }
 
 // A row is its icon and name. One still to turn on stands out in the accent
-// colour and turns on when tapped.
+// colour and turns on when tapped; one with a switch turns on and off, and
+// changed reads it again, as no other screen comes between.
 @Composable
-private fun AllowanceRow(allowance: Allowance, on: Boolean, trailing: @Composable () -> Unit) {
-    val ask = !on
+private fun AllowanceRow(allowance: Allowance, on: Boolean, changed: () -> Unit, trailing: @Composable () -> Unit) {
+    val turnOff = allowance.turnOff
+    val ask = !on && turnOff == null
     val colors = MaterialTheme.colorScheme
+    val tap = when {
+        turnOff != null -> Modifier.toggleable(on, role = Role.Switch) { turnOn ->
+            if (turnOn) allowance.turnOn() else turnOff()
+            changed()
+        }
+        ask -> Modifier.clickable(onClick = allowance.turnOn)
+        else -> Modifier
+    }
     ListItem(
         headlineContent = { Text(stringResource(allowance.title)) },
-        Modifier.padding(horizontal = Space.s, vertical = Space.xs).clip(MaterialTheme.shapes.medium)
-            .then(if (ask) Modifier.clickable(onClick = allowance.turnOn) else Modifier),
+        Modifier.padding(horizontal = Space.s, vertical = Space.xs).clip(MaterialTheme.shapes.medium).then(tap),
+        supportingContent = allowance.about?.let { about -> { Text(stringResource(about)) } },
         leadingContent = { Icon(painterResource(allowance.icon), null, tint = if (ask) colors.primary else colors.onSurfaceVariant) },
         trailingContent = trailing,
         colors = if (ask) ListItemDefaults.colors(containerColor = colors.primaryContainer, headlineColor = colors.onPrimaryContainer, supportingColor = colors.onPrimaryContainer) else ListItemDefaults.colors(),

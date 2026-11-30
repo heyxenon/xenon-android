@@ -50,20 +50,20 @@ fun PluginsPage(plugins: Plugins, label: (device: String) -> String, back: () ->
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var failed by remember { mutableStateOf<String?>(null) }
-    fun tryTo(action: suspend () -> Unit) {
+    fun attempt(action: suspend () -> Unit) {
         failed = null
         scope.tryTo(context, { failed = it }, action)
     }
     // Each of Go's "plugins" events loads every device's again, as it opens too.
-    LaunchedEffect(plugins.told) { tryTo { plugins.loadEverywhere() } }
+    LaunchedEffect(plugins.told) { attempt { plugins.loadEverywhere() } }
     PageScaffold(stringResource(R.string.plugins_title), back) { padding ->
         LazyColumn(contentPadding = padding) {
-            item { PauseAll(plugins.paused) { on -> tryTo { plugins.pause(on) } } }
+            item { PauseAll(plugins.paused) { on -> attempt { plugins.pause(on) } } }
             for (at in plugins.everywhere.filter { it.plugins.isNotEmpty() || !it.online || it.problem.isNotEmpty() }) {
                 val name = label(at.device)
                 item(key = at.device) { DeviceHeading(at, name) }
                 items(at.plugins, key = { "${at.device}/${it.name}" }) { plugin ->
-                    PluginRow(plugins, at, name, plugin, ::tryTo, openPermissions)
+                    PluginRow(plugins, at, name, plugin, ::attempt, openPermissions)
                 }
             }
             if (plugins.everywhere.all { it.plugins.isEmpty() }) {
@@ -188,7 +188,8 @@ private fun outcomeWord(outcome: String) = when (outcome) {
     "late" -> R.string.plugins_run_late
     "skipped" -> R.string.plugins_run_skipped
     "failed" -> R.string.plugins_run_failed
-    else -> R.string.plugins_run_refused
+    "refused" -> R.string.plugins_run_refused
+    else -> R.string.plugins_run_ran // an outcome this app doesn't know yet, followed by its why
 }
 
 @StringRes

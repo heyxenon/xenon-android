@@ -6,12 +6,16 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
 import dev.xenon.XenonApp
 import java.time.OffsetDateTime
 import org.json.JSONObject
 
 // Due wakes Go for the next schedule of a plugin, as Go's own look each minute stops while Android dozes.
+// A restart clears the alarm; xenon starts at boot, and Go's first look for schedules sets it again.
 object Due {
+    private const val AWAKE_MS = 2 * 60 * 1000L // as long as Go lets a run go on
+
     // set rings one alarm at the time Go's event plugins.next says, or none when it says null.
     fun set(context: Context, body: String) {
         val next = JSONObject(body)
@@ -27,11 +31,17 @@ object Due {
         }
     }
 
-    // Rang tells Go a schedule came due, holding the phone awake until Go has run it.
+    // Rang tells Go a schedule came due. goAsync keeps the receiver only seconds, so a wake lock
+    // keeps the phone awake until Go has run what came due, for 2 minutes at most.
     class Rang : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            val awake = goAsync()
-            XenonApp.app.plugins.due(awake::finish)
+            val receiving = goAsync()
+            val awake = context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "xenon:plugins-due")
+            awake.acquire(AWAKE_MS)
+            XenonApp.app.plugins.due {
+                if (awake.isHeld) awake.release()
+                receiving.finish()
+            }
         }
     }
 }

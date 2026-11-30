@@ -12,7 +12,6 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import dev.xenon.XenonApp
-import dev.xenon.tools.notices.appName
 import org.json.JSONObject
 
 // Heard tells the plugins of the power, the screen, Bluetooth and places; NoticeListener tells of notices and Do Not Disturb.
@@ -119,16 +118,13 @@ class Heard(private val context: Context, private val plugins: Plugins) {
             val signal = JSONObject()
                 .put("name", name)
                 .put("text", intent.getStringExtra("text"))
-                .put("from", sender?.let { context.appName(it) } ?: ANOTHER_APP)
+                .put("from", sender ?: "app")
             XenonApp.app.plugins.signal(signal)
         }
     }
 
     private companion object {
         const val PLUGIN = "plugin"
-
-        // ANOTHER_APP is Go's word for a sender Android didn't name, so it reads in the person's language.
-        val ANOTHER_APP = JSONObject().put("word", "plugins.another_app").toString()
     }
 }
 

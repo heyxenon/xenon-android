@@ -36,12 +36,14 @@ class Radio(private val context: Context) {
     @Volatile private var refused = false
     @Volatile private var host: BluetoothDevice? = null
     @Volatile private var answered: BluetoothDevice? = null
+    @Volatile private var bonded: BluetoothDevice? = null
 
     private val heard = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val device = IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java) ?: return
             when (intent.action) {
                 BluetoothDevice.ACTION_ACL_CONNECTED -> answered = device
+                BluetoothDevice.ACTION_BOND_STATE_CHANGED -> if (device.bondState == BluetoothDevice.BOND_BONDED) bonded = device
             }
         }
     }
@@ -71,7 +73,7 @@ class Radio(private val context: Context) {
     }
 
     init {
-        ContextCompat.registerReceiver(context, heard, IntentFilter(BluetoothDevice.ACTION_ACL_CONNECTED), ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(context, heard, IntentFilter(BluetoothDevice.ACTION_ACL_CONNECTED).apply { addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED) }, ContextCompat.RECEIVER_EXPORTED)
     }
 
     /** run does one of Go's radio ops and returns once it is done. */
@@ -156,13 +158,13 @@ class Radio(private val context: Context) {
     // pairs from its own Bluetooth settings within 2 minutes, under name.
     private fun pair(name: String) {
         if (paired(name) != null) return
-        val before = adapter.bondedDevices.map { it.address }.toSet()
+        bonded = null
         context.startActivity(Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
             .putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, (PAIR_MS / 1000).toInt())
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val end = SystemClock.elapsedRealtime() + PAIR_MS
         while (SystemClock.elapsedRealtime() < end) {
-            adapter.bondedDevices.firstOrNull { it.address !in before }?.let {
+            bonded?.let {
                 names.edit().putString(name, it.address).apply()
                 return
             }
@@ -200,7 +202,7 @@ class Radio(private val context: Context) {
 
     private fun unlink(name: String) {
         val linked = host
-        if (linked == null || named(linked, name)) down()
+        if (linked == null || linked == paired(name)) down()
     }
 
     // Only the system may remove a pairing; the hidden call that does it is refused on newer Android.
@@ -211,21 +213,12 @@ class Radio(private val context: Context) {
         if (!removed) throw Exception("Unpair $name in this phone's Bluetooth settings.")
     }
 
-    // paired is the bonded device pair took under name, or else the one whose
-    // Bluetooth name has name's words.
+    // paired is the bonded device pair took under name: going by its Bluetooth
+    // name would take another phone of the same name.
     private fun paired(name: String): BluetoothDevice? {
-        val address = names.getString(name, null)
-        return adapter.bondedDevices.firstOrNull { it.address == address } ?: adapter.bondedDevices.firstOrNull { named(it, name) }
+        val address = names.getString(name, null) ?: return null
+        return adapter.bondedDevices.firstOrNull { it.address == address }
     }
-
-    // named is true when the device's name has all of name's words, e.g. "S26" in "Galaxy S26 Ultra".
-    // A blank name matches nothing, not the first bonded device.
-    private fun named(device: BluetoothDevice, name: String): Boolean {
-        val wanted = words(name)
-        return wanted.isNotEmpty() && words(device.name.orEmpty()).containsAll(wanted)
-    }
-
-    private fun words(name: String) = name.lowercase().split(Regex("[^\\p{L}\\p{Nd}]+")).filter(String::isNotEmpty)
 
     private companion object {
         const val CANT = "This device can't be a Bluetooth keyboard."

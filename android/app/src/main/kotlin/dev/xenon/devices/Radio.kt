@@ -23,14 +23,16 @@ import java.util.concurrent.Executors
 import org.json.JSONArray
 import org.json.JSONObject
 
-// Radio makes this phone another device's Bluetooth keyboard and mouse. The
-// Bluetooth HID device came in Android 9, so run refuses before it.
+// Radio makes this phone another device's Bluetooth keyboard and mouse, with
+// a doorbell beside it for an iPhone's xenon. The Bluetooth HID device came in
+// Android 9, so run refuses before it.
 @SuppressLint("MissingPermission", "NewApi")
 class Radio(private val context: Context) {
     private val adapter = context.getSystemService(BluetoothManager::class.java).adapter
     private val callbacks = Executors.newSingleThreadExecutor()
     private val names = context.getSharedPreferences("bluetooth-names", Context.MODE_PRIVATE) // pair's devices, by Go's name
     private val sent = ConcurrentHashMap<Int, ByteArray>()
+    private val doorbell = Doorbell(context)
     @Volatile private var hid: BluetoothHidDevice? = null
     @Volatile private var registered = false
     @Volatile private var refused = false
@@ -74,6 +76,8 @@ class Radio(private val context: Context) {
 
     init {
         ContextCompat.registerReceiver(context, heard, IntentFilter(BluetoothDevice.ACTION_ACL_CONNECTED).apply { addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED) }, ContextCompat.RECEIVER_EXPORTED)
+        // An iPhone that paired listens for the doorbell from the start.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && adapter.isEnabled && context.bluetoothAllowed() && names.all.isNotEmpty()) doorbell.serve()
     }
 
     /** run does one of Go's radio ops and returns once it is done. */
@@ -81,6 +85,7 @@ class Radio(private val context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) throw Exception(CANT)
         if (!adapter.isEnabled) throw Exception("Bluetooth is off.")
         allowed()
+        doorbell.serve()
         val o = JSONObject(op)
         val name = o.getString("name")
         when (o.getString("do")) {
@@ -95,6 +100,7 @@ class Radio(private val context: Context) {
             "send" -> send(name, o.getJSONArray("reports"))
             "unlink" -> unlink(name)
             "forget" -> forget(name)
+            "ring" -> doorbell.ring(o.getString("bell"))
         }
     }
 
@@ -114,6 +120,7 @@ class Radio(private val context: Context) {
     /** close lets go of Bluetooth when the app goes. */
     fun close() {
         context.unregisterReceiver(heard)
+        doorbell.close()
         down()
     }
 

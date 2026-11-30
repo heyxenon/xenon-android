@@ -46,19 +46,19 @@ fun PluginsPage(plugins: Plugins, back: () -> Unit, openPermissions: () -> Unit)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var failed by remember { mutableStateOf<String?>(null) }
-    fun tryTo(action: suspend () -> Unit) {
+    fun attempt(action: suspend () -> Unit) {
         failed = null
         scope.tryTo(context, { failed = it }, action)
     }
-    LaunchedEffect(Unit) { tryTo { plugins.load() } }
+    LaunchedEffect(Unit) { attempt { plugins.load() } }
     PageScaffold(stringResource(R.string.plugins_title), back) { padding ->
         LazyColumn(contentPadding = padding) {
             items(plugins.list, key = { it.name }) { plugin ->
                 PluginRow(
                     plugin,
-                    turn = { on -> tryTo { plugins.setOn(plugin, on) } },
-                    run = { tryTo { plugins.run(plugin) } },
-                    remove = { tryTo { plugins.remove(plugin) } },
+                    turn = { on -> attempt { plugins.setOn(plugin, on) } },
+                    run = { attempt { plugins.run(plugin) } },
+                    remove = { attempt { plugins.remove(plugin) } },
                     openPermissions = openPermissions,
                 )
             }

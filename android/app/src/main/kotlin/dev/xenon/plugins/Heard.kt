@@ -16,12 +16,8 @@ import org.json.JSONObject
 
 // Heard tells the plugins of the power, the screen, Bluetooth and places; NoticeListener tells of notices and Do Not Disturb.
 class Heard(private val context: Context, private val plugins: Plugins) {
-    // The power as last told, as Android tells it again for every small change.
-    private var plugged: Boolean? = null
-    private var percent = -1
-
-    // The circles watched now, by plugin name.
-    private val armed = mutableMapOf<String, When>()
+    // The circles armed, by plugin name, kept past the process: Android keeps watching them until the phone restarts.
+    private val armed = context.getSharedPreferences("places", Context.MODE_PRIVATE)
 
     private val heard = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -50,9 +46,6 @@ class Heard(private val context: Context, private val plugins: Plugins) {
     private fun power(intent: Intent) {
         val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
         val percent = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
-        if (plugged == this.plugged && percent == this.percent) return
-        this.plugged = plugged
-        this.percent = percent
         plugins.event(JSONObject().put("kind", "power").put("plugged", plugged).put("percent", percent))
     }
 
@@ -67,33 +60,44 @@ class Heard(private val context: Context, private val plugins: Plugins) {
         plugins.event(JSONObject().put("kind", "bluetooth").put("state", state).put("name", name))
     }
 
-    // A circle armed again tells of entering at once while the phone is inside it, so one already watched is left alone.
+    // A circle armed again tells of entering at once while the phone is inside it, so one
+    // Android still watches is left alone, also when xenon starts again.
     fun arm(list: List<Plugin>) {
-        val places = list.filter { it.on }.mapNotNull { plugin -> plugin.triggers.find { it.on == "place" }?.let { plugin.name to it } }.toMap()
+        val places = list.filter { it.on }.mapNotNull { plugin -> plugin.triggers.find { it.on == "place" }?.let { plugin.name to circle(it) } }.toMap()
         val locations = context.getSystemService(LocationManager::class.java)
-        for (name in armed.keys - places.keys) {
+        for (name in armed.all.keys - places.keys) {
             locations.removeProximityAlert(crossing(name))
-            armed.remove(name)
+            armed.edit().remove(name).apply()
         }
-        for ((name, place) in places) {
-            if (armed[name] == place) continue
+        for ((name, circle) in places) {
+            if (armed.getString(name, null) == circle && watched(name)) continue
             val crossing = crossing(name)
             locations.removeProximityAlert(crossing)
+            val (lat, lon, metres) = circle.split(",").map { it.toDouble() }
             try {
-                locations.addProximityAlert(place.lat, place.lon, place.metres.toFloat(), -1, crossing)
-                armed[name] = place
+                locations.addProximityAlert(lat, lon, metres.toFloat(), -1, crossing)
+                armed.edit().putString(name, circle).apply()
             } catch (_: SecurityException) {
                 // Location all the time is off, which the plugin's row says.
             }
         }
     }
 
+    private fun circle(place: When) = "${place.lat},${place.lon},${place.metres}"
+
+    // A restart forgets every circle and its intent, so a circle is still watched while its intent is.
+    private fun watched(name: String): Boolean {
+        val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+        return PendingIntent.getBroadcast(context, name.hashCode(), crossed(name), PendingIntent.FLAG_NO_CREATE or mutable) != null
+    }
+
     // Mutable, as Android adds whether the phone went in or out.
     private fun crossing(name: String): PendingIntent {
         val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
-        val intent = Intent(context, Crossed::class.java).putExtra(PLUGIN, name)
-        return PendingIntent.getBroadcast(context, name.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or mutable)
+        return PendingIntent.getBroadcast(context, name.hashCode(), crossed(name), PendingIntent.FLAG_UPDATE_CURRENT or mutable)
     }
+
+    private fun crossed(name: String) = Intent(context, Crossed::class.java).putExtra(PLUGIN, name)
 
     // Crossed hears the phone go in or out of a place plugin's circle.
     class Crossed : BroadcastReceiver() {
@@ -108,3 +112,6 @@ class Heard(private val context: Context, private val plugins: Plugins) {
         const val PLUGIN = "plugin"
     }
 }
+
+// hears is what Heard and NoticeListener tell plugins of, which Go is told as the phone joins.
+val hears = listOf("notice", "notice_removed", "power", "screen", "place", "bluetooth", "focus")

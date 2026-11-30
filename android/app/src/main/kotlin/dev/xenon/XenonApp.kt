@@ -40,6 +40,8 @@ import dev.xenon.watch.Player
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -127,7 +129,7 @@ class XenonApp : DeviceApp() {
         super.onCreate()
         heard = Heard(this, plugins)
         // Android forgets the places it watched when the phone restarts.
-        thread { runCatching { call("plugins", "{}") }.onSuccess { main.post { plugins.onEvent(it) } } }
+        MainScope().launch { runCatching { plugins.load() } }
     }
 
     // deviceSettings also tells what this phone can do for control as it
@@ -404,6 +406,8 @@ class XenonApp : DeviceApp() {
     private fun yesOrNo(question: String, yes: String): Boolean {
         val asked = Question(said(question), said(yes))
         main.post {
+            // One question shows at a time, so a new one answers the one before no.
+            this.question?.answer?.complete(false)
             this.question = asked
             if (MainActivity.resumed == null) ask(asked.text, null)
         }

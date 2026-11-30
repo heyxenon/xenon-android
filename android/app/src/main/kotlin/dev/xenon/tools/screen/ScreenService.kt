@@ -233,6 +233,9 @@ class ScreenService : AccessibilityService() {
 
         val running get() = service != null
 
+        // current is the service while it runs, for what works on a locked screen too.
+        val current get() = service
+
         // ready returns the service once the screen is unlocked. The gate has
         // already checked that it's running.
         fun ready(): ScreenService {

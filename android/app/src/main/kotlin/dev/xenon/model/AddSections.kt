@@ -15,20 +15,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import dev.xenon.Model
 import dev.xenon.XenonApp
 import dev.xenon.design.Look.Space
 import dev.xenon.design.tryTo
-import dev.xenon.said
 import dev.xenon.shared.R
 import kotlinx.coroutines.launch
 
@@ -77,8 +75,7 @@ private fun Sheet(title: String, close: () -> Unit, content: @Composable () -> U
     }
 }
 
-// SignInRow signs in to ChatGPT with its plan in the browser, which needs no
-// key, then answers with its first model.
+// SignInRow signs in to ChatGPT with its plan, which needs no key.
 @Composable
 private fun SignInRow(app: XenonApp, account: Account) {
     val scope = rememberCoroutineScope()
@@ -88,15 +85,7 @@ private fun SignInRow(app: XenonApp, account: Account) {
     fun signIn() {
         failed = null
         cancelled = false
-        scope.tryTo(context, { if (!cancelled) failed = it }) {
-            val signedIn = app.accounts.signIn(account.provider)
-            val model = signedIn.email.takeIf { it.isNotEmpty() }?.let { firstModel(app, account.provider) }
-            if (model != null) {
-                app.useModel(model)
-            } else if (!cancelled) {
-                failed = signedIn.problem.ifEmpty { null }?.let { context.said(it) } ?: context.getString(R.string.account_sign_in_failed, account.name)
-            }
-        }
+        scope.tryTo(context, { if (!cancelled) failed = it }) { app.useAccount(account.provider) }
     }
     val signingIn = app.accounts.signingIn != null
     ChoiceRow(
@@ -118,11 +107,4 @@ private fun SignInRow(app: XenonApp, account: Account) {
         },
         onClick = ::signIn,
     )
-}
-
-// The first model the account's plan offers, which Go lists only once it's signed in.
-private suspend fun firstModel(app: XenonApp, provider: String): Model? {
-    app.loadModels()
-    val first = firstModelOf(app, provider) ?: return null
-    return Model(provider, first, "", app.providers.first { it.getString("id") == provider }.getString("name"))
 }

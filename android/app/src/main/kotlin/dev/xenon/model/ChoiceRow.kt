@@ -34,23 +34,15 @@ import dev.xenon.shared.R
 
 enum class ChoiceMark { None, Chosen }
 
-// Group is a card of rows, with a title over it and a quiet line under it.
+// Group is a card of rows, with a title over it.
 @Composable
-fun Group(title: String?, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Group(title: String?, content: @Composable ColumnScope.() -> Unit) {
     if (title != null) Heading(title)
     OutlinedCard(
         Modifier.fillMaxWidth().padding(horizontal = Space.l, vertical = if (title == null) Space.s else 0.dp),
         colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         content = content,
     )
-    if (footer != null) {
-        Text(
-            footer,
-            Modifier.padding(horizontal = Space.xl, vertical = Space.s),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
 }
 
 // A line between two rows of a group.

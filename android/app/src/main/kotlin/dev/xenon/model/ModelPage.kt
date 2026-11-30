@@ -199,10 +199,6 @@ private suspend fun use(app: XenonApp, source: Source) {
 // nothing changes.
 private suspend fun choose(app: XenonApp, source: Source) {
     if (app.providers.isEmpty()) app.loadModels()
-    val name = source.model.ifEmpty { firstModelOf(app, source.provider) ?: return }
+    val name = source.model.ifEmpty { app.firstModelOf(source.provider) ?: return }
     app.useModel(Model(source.provider, name, "", source.name))
 }
-
-// firstModelOf is the first model provider lists, or null before the list is loaded.
-fun firstModelOf(app: XenonApp, provider: String): String? =
-    app.providers.find { it.getString("id") == provider }?.models()?.firstOrNull()?.getString("id")

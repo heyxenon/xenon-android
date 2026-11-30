@@ -20,19 +20,21 @@ class WhereAmI(private val context: Context) : Tool {
     override val name = "where_am_i"
     override val needs = locationAlways()
 
+    // The location and its place name share one deadline, so the model waits 15 seconds at most.
     override fun run(args: JSONObject): JSONObject {
-        val location = locate()
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(LIMIT_SECONDS)
+        val location = locate(deadline)
         val found = JSONObject()
             .put("latitude", location.latitude)
             .put("longitude", location.longitude)
             .put("accuracy_meters", location.accuracy.toInt())
-        place(location)?.let { found.put("place", it) }
+        place(location, deadline)?.let { found.put("place", it) }
         return found
     }
 
     // The fused provider is quickest and from Android 12; else the network's, else GPS.
     @Suppress("MissingPermission") // the gate has checked it
-    private fun locate(): Location {
+    private fun locate(deadline: Long): Location {
         val locations = context.getSystemService(LocationManager::class.java)
         val provider = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
             .firstOrNull { locations.isProviderEnabled(it) } ?: error("Location is off on this phone.")
@@ -40,7 +42,7 @@ class WhereAmI(private val context: Context) : Tool {
         val cancel = CancellationSignal()
         LocationManagerCompat.getCurrentLocation(locations, provider, cancel, ContextCompat.getMainExecutor(context)) { found.complete(it) }
         val location = try {
-            found.get(LIMIT_SECONDS, TimeUnit.SECONDS)
+            found.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)
         } catch (_: TimeoutException) {
             null
         } finally {
@@ -49,11 +51,19 @@ class WhereAmI(private val context: Context) : Tool {
         return location ?: error("The phone couldn't find where it is within $LIMIT_SECONDS seconds.")
     }
 
-    // place names the spot, as in "Brigade Road, Bengaluru, India"; it needs the network, so it may not come.
-    private fun place(location: Location): String? {
+    // place names the spot, as in "Brigade Road, Bengaluru, India"; it needs the network, so it may not
+    // come in time, and then the answer goes without it.
+    private fun place(location: Location, deadline: Long): String? {
         if (!Geocoder.isPresent()) return null
-        @Suppress("DEPRECATION") // the listener form needs Android 13; this runs on a tool's own thread
-        val address = runCatching { Geocoder(context).getFromLocation(location.latitude, location.longitude, 1)?.firstOrNull() }.getOrNull() ?: return null
+        val naming = CompletableFuture.supplyAsync {
+            @Suppress("DEPRECATION") // the listener form needs Android 13; this runs off the main thread
+            runCatching { Geocoder(context).getFromLocation(location.latitude, location.longitude, 1)?.firstOrNull() }.getOrNull()
+        }
+        val address = try {
+            naming.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)
+        } catch (_: TimeoutException) {
+            null
+        } ?: return null
         return listOfNotNull(address.featureName, address.locality, address.countryName).distinct().joinToString(", ").ifEmpty { null }
     }
 

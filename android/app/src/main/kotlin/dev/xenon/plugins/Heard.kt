@@ -4,9 +4,11 @@ import android.app.KeyguardManager
 import android.app.PendingIntent
 import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.hardware.TriggerEvent
@@ -178,4 +180,13 @@ fun Context.motionSensor(): Sensor? = getSystemService(SensorManager::class.java
 fun Context.hears(): List<String> {
     val always = listOf("notice", "notice_removed", "power", "screen", "place", "bluetooth", "focus")
     return if (motionSensor() != null) always + "motion" else always
+}
+
+// Other apps may set off plugins until the person turns it off on the Permissions page, which disables Signaled.
+fun Context.appSignalsOn() =
+    packageManager.getComponentEnabledSetting(ComponentName(this, Heard.Signaled::class.java)) != PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+
+fun Context.allowAppSignals(on: Boolean) {
+    val state = if (on) PackageManager.COMPONENT_ENABLED_STATE_DEFAULT else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+    packageManager.setComponentEnabledSetting(ComponentName(this, Heard.Signaled::class.java), state, PackageManager.DONT_KILL_APP)
 }

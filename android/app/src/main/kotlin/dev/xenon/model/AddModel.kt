@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import dev.xenon.Model
 import dev.xenon.XenonApp
 import dev.xenon.design.Look.Space
@@ -141,7 +142,13 @@ private fun DownloadRow(app: XenonApp, model: JSONObject, source: Source?, downl
         supportingContent = {
             when {
                 downloading -> Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                    LinearProgressIndicator({ source.downloaded / 100f }, Modifier.fillMaxWidth().padding(top = Space.xs), color = XenonTheme.colors.link)
+                    LinearProgressIndicator(
+                        { source.downloaded / 100f },
+                        Modifier.fillMaxWidth().padding(top = Space.xs),
+                        color = XenonTheme.colors.link,
+                        gapSize = 0.dp,
+                        drawStopIndicator = {},
+                    )
                     Text(stringResource(R.string.model_downloading_short, source.downloaded))
                 }
                 source?.state == "failed" -> Text(said(source.why), color = MaterialTheme.colorScheme.error)

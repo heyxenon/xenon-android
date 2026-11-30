@@ -117,7 +117,7 @@ private fun ThisDevice(app: XenonApp) {
         }
     }
     failed?.let { Text(it, Modifier.padding(horizontal = Space.xl, vertical = Space.s), color = MaterialTheme.colorScheme.error) }
-    AddGroup(app)
+    AddSections(app)
 }
 
 // SourceRow is one source, with Remove in its long-press menu; Go refuses to remove the one in use.
@@ -194,16 +194,15 @@ private suspend fun use(app: XenonApp, source: Source) {
     }
 }
 
-// choose has source answer: an account or a provider with the model it used
-// last, else its default, and Go's saved key.
+// choose has source answer with the model Go says it used last, else the
+// first its provider lists, and Go's saved key; with no model listed yet,
+// nothing changes.
 private suspend fun choose(app: XenonApp, source: Source) {
-    val name = source.model.ifEmpty {
-        app.pickedModel()?.takeIf { it.provider == source.provider }?.name ?: defaultModel(app, source.provider)
-    }
+    if (app.providers.isEmpty()) app.loadModels()
+    val name = source.model.ifEmpty { firstModelOf(app, source.provider) ?: return }
     app.useModel(Model(source.provider, name, "", source.name))
 }
 
-private fun defaultModel(app: XenonApp, provider: String): String {
-    val listed = app.providers.first { it.getString("id") == provider }
-    return listed.optString("default_large_model_id").ifEmpty { listed.models().first().getString("id") }
-}
+// firstModelOf is the first model provider lists, or null before the list is loaded.
+fun firstModelOf(app: XenonApp, provider: String): String? =
+    app.providers.find { it.getString("id") == provider }?.models()?.firstOrNull()?.getString("id")

@@ -12,14 +12,13 @@ import org.json.JSONObject
 
 // Due wakes Go for the next schedule of a plugin, as Go's own look each minute stops while Android dozes.
 object Due {
-    // set rings one alarm at the time Go's event plugins.next says, or none for null or Go's zero time.
+    // set rings one alarm at the time Go's event plugins.next says, or none when it says null.
     fun set(context: Context, body: String) {
         val next = JSONObject(body)
-        val at = if (next.isNull("at")) null else OffsetDateTime.parse(next.getString("at"))
         val alarms = context.getSystemService(AlarmManager::class.java)
         val ring = PendingIntent.getBroadcast(context, 0, Intent(context, Rang::class.java), PendingIntent.FLAG_IMMUTABLE)
-        if (at == null || at.year <= 1) return alarms.cancel(ring)
-        val millis = at.toInstant().toEpochMilli()
+        if (next.isNull("at")) return alarms.cancel(ring)
+        val millis = OffsetDateTime.parse(next.getString("at")).toInstant().toEpochMilli()
         // Without the person's leave for exact alarms, Android rings within some minutes, and Go keeps the run as late.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
             alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, ring)
@@ -28,10 +27,11 @@ object Due {
         }
     }
 
-    // Rang tells Go a schedule came due.
+    // Rang tells Go a schedule came due, holding the phone awake until Go has run it.
     class Rang : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            XenonApp.app.plugins.due()
+            val awake = goAsync()
+            XenonApp.app.plugins.due(awake::finish)
         }
     }
 }

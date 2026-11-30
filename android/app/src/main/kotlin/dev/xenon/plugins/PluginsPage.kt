@@ -184,11 +184,11 @@ private fun Runs(plugins: Plugins, at: DevicePlugins, plugin: Plugin, tryTo: (su
 
 @StringRes
 private fun outcomeWord(outcome: String) = when (outcome) {
+    "ran" -> R.string.plugins_run_ran
     "late" -> R.string.plugins_run_late
     "skipped" -> R.string.plugins_run_skipped
     "failed" -> R.string.plugins_run_failed
-    "refused" -> R.string.plugins_run_refused
-    else -> R.string.plugins_run_ran
+    else -> R.string.plugins_run_refused
 }
 
 @StringRes

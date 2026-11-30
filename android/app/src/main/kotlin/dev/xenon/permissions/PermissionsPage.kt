@@ -65,7 +65,34 @@ fun allowances(context: Context, app: XenonApp, ask: (List<Access>) -> Unit, cho
     accesses(R.drawable.icon_permissions, R.string.permissions_files, listOf(filesAccess(context)), ask),
     accesses(R.drawable.icon_notifications, R.string.permissions_notices, listOf(NoticeListener.access(context)), ask),
     accesses(R.drawable.icon_phone, R.string.permissions_ring, ringNeeds(context), ask),
+    locationAllowance(context, ask),
+    accesses(R.drawable.icon_devices, R.string.permissions_nearby_devices, nearbyDevices(), ask),
 )
+
+// Android 11 and later ask for location all the time on its own, after location in use, so each tap asks for the next.
+private fun locationAllowance(context: Context, ask: (List<Access>) -> Unit): Allowance {
+    val always = locationAlways()
+    val inUse = always.filter { it.name != Manifest.permission.ACCESS_BACKGROUND_LOCATION }
+    return Allowance(R.drawable.icon_permissions, R.string.permissions_location_always, { always.all { access -> access.granted(it) } }) {
+        val first = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !inUse.all { it.granted(context) }
+        ask(if (first) inUse else always)
+    }
+}
+
+// Place plugins need location while xenon is in the background, a permission of its own from Android 10.
+fun locationAlways() = listOfNotNull(
+    Permission(Manifest.permission.ACCESS_FINE_LOCATION, "your location", R.string.access_needs_location),
+    Permission(Manifest.permission.ACCESS_COARSE_LOCATION, "your location", R.string.access_needs_location),
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        Permission(Manifest.permission.ACCESS_BACKGROUND_LOCATION, "your location all the time", R.string.access_needs_location)
+    } else {
+        null
+    },
+)
+
+// Android 12 and later name Bluetooth devices only with Nearby devices allowed.
+fun nearbyDevices() =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listOf(Permission(Manifest.permission.BLUETOOTH_CONNECT, "nearby devices")) else emptyList()
 
 // Android only says which app is the assistant from Android 10.
 fun isAssistant(context: Context) =

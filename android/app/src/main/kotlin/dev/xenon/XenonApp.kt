@@ -27,6 +27,7 @@ import dev.xenon.chat.Chats
 import dev.xenon.devices.Radio
 import dev.xenon.model.Accounts
 import dev.xenon.model.Sources
+import dev.xenon.plugins.Heard
 import dev.xenon.plugins.Plugins
 import dev.xenon.shared.R
 import dev.xenon.sharing.Encoding
@@ -73,7 +74,8 @@ class XenonApp : DeviceApp() {
 
     val accounts = Accounts(::call)
     val sources = Sources(::call)
-    val plugins = Plugins(::call)
+    val plugins = Plugins(::call) { heard.arm(it) }
+    private lateinit var heard: Heard
 
     // Who answers, as the person last chose: this phone's own model, the
     // device it thinks on, both, or neither.
@@ -118,6 +120,9 @@ class XenonApp : DeviceApp() {
         model = pickedModel()
         thinkingOn = getSharedPreferences(PICKED, MODE_PRIVATE).getString("think_on", null)
         super.onCreate()
+        heard = Heard(this, plugins)
+        // Android forgets the places it watched when the phone restarts.
+        thread { runCatching { call("plugins", "{}") }.onSuccess { main.post { plugins.onEvent(it) } } }
     }
 
     // deviceSettings also tells what this phone can do for control as it

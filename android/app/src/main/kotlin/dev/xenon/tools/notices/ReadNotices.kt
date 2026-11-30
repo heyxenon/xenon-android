@@ -56,7 +56,7 @@ class ReadNotices(private val context: Context) : Tool {
         }
         return JSONObject()
             .put("key", sbn.key)
-            .put("app", appName(sbn.packageName))
+            .put("app", context.appName(sbn.packageName))
             .put("from", sender ?: title)
             .put("title", title)
             .put("text", text)
@@ -81,18 +81,15 @@ class ReadNotices(private val context: Context) : Tool {
         if (view !is ViewGroup) return emptyList()
         return (0 until view.childCount).flatMap { wordsIn(view.getChildAt(it)) }
     }
-
-    // appName is the app's name, or its package for one that has gone.
-    private fun appName(app: String): String {
-        val packages = context.packageManager
-        return try {
-            packages.getApplicationLabel(packages.getApplicationInfo(app, 0)).toString()
-        } catch (_: PackageManager.NameNotFoundException) {
-            app
-        }
-    }
-
-    // summarizes is true for a group's summary, which repeats the notices under it.
-    private fun StatusBarNotification.summarizes(all: Array<StatusBarNotification>) =
-        NotificationCompat.isGroupSummary(notification) && all.any { it !== this && it.groupKey == groupKey }
 }
+
+// appName is the app's name, or its package for one that has gone.
+fun Context.appName(app: String): String = try {
+    packageManager.getApplicationLabel(packageManager.getApplicationInfo(app, 0)).toString()
+} catch (_: PackageManager.NameNotFoundException) {
+    app
+}
+
+// summarizes is true for a group's summary, which repeats the notices under it.
+fun StatusBarNotification.summarizes(all: Array<out StatusBarNotification>) =
+    NotificationCompat.isGroupSummary(notification) && all.any { it !== this && it.groupKey == groupKey }

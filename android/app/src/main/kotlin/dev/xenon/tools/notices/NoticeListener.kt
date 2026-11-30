@@ -8,11 +8,15 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import dev.xenon.XenonApp
 import dev.xenon.access.Setting
 import dev.xenon.shared.R
+import org.json.JSONObject
 
 // NoticeListener lets the notice tools read and act on other apps' notices,
 // once the person allows it in Settings, Notification read, reply & control.
+// It also tells the plugins of each notice and of Do Not Disturb.
 class NoticeListener : NotificationListenerService() {
     override fun onListenerConnected() {
         connected = this
@@ -20,6 +24,25 @@ class NoticeListener : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         connected = null
+    }
+
+    // A group's summary only repeats the notices under it.
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        if (sbn.packageName == packageName || sbn.summarizes(activeNotifications.orEmpty())) return
+        val extras = sbn.notification.extras
+        val notice = JSONObject()
+            .put("kind", "notice")
+            .put("key", sbn.key)
+            .put("app", appName(sbn.packageName))
+            .put("title", extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty())
+            .put("text", extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty())
+        XenonApp.app.plugins.event(notice)
+    }
+
+    override fun onInterruptionFilterChanged(interruptionFilter: Int) {
+        if (interruptionFilter == INTERRUPTION_FILTER_UNKNOWN) return
+        val state = if (interruptionFilter == INTERRUPTION_FILTER_ALL) "off" else "on"
+        XenonApp.app.plugins.event(JSONObject().put("kind", "focus").put("state", state))
     }
 
     companion object {

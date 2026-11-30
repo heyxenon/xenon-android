@@ -240,7 +240,7 @@ class MainActivity : DeviceActivity() {
                 pairings = { Pairings(::call) },
             )
             Page.Permissions -> PermissionsPage(allowances(app), toChat)
-            Page.Plugins -> PluginsPage(app.plugins, toChat)
+            Page.Plugins -> PluginsPage(app.plugins, toChat, openPermissions = { open(Page.Permissions) })
         }
     }
 

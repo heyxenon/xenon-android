@@ -133,6 +133,11 @@ class Plugins(private val call: (name: String, args: String) -> String, private 
     fun signal(signal: JSONObject) {
         telling.execute { runCatching { call("plugin.signal", signal.toString()) } }
     }
+
+    // due runs the schedules that came due, as Due's alarm rings.
+    fun due() {
+        telling.execute { runCatching { call("plugins.due", "{}") } }
+    }
 }
 
 private fun plugins(listed: JSONArray) = List(listed.length()) { Plugin(listed.getJSONObject(it)) }

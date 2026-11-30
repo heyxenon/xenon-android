@@ -234,6 +234,7 @@ class MainActivity : DeviceActivity() {
                 leave = { anyway -> leave(app, anyway) },
                 back = toChat,
                 peerActions = { peer -> PeerActions(peer, ::call) },
+                remove = { peer -> call("devices.remove", JSONObject().put("device", peer.name)) {} },
                 pairings = { Pairings(::call) },
             )
             Page.Permissions -> PermissionsPage(allowances(app), toChat)

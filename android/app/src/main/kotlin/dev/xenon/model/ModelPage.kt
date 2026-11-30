@@ -98,11 +98,9 @@ private fun ThisDevice(app: XenonApp) {
     }
     val sources = app.sources.list
     for (source in sources) {
-        SourceRow(app, source, use = { tryTo { use(app, source) } }, remove = { tryTo { app.sources.remove(source) } })
-        if (source == app.local) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Space.l), horizontalArrangement = Arrangement.End) {
-                StartStop(source, whileRunning = true) { start -> tryTo { app.runModel(start) } }
-            }
+        SourceRow(app, source, use = { tryTo { use(app, source) } }, remove = { tryTo { app.sources.remove(source) } }) {
+            // The model on this phone starts or stops from its row.
+            if (source == app.local) StartStop(source, whileRunning = true) { start -> tryTo { app.runModel(start) } }
         }
     }
     failed?.let { Text(it, Modifier.padding(horizontal = Space.l), color = MaterialTheme.colorScheme.error) }
@@ -118,7 +116,7 @@ private fun ThisDevice(app: XenonApp) {
 
 // SourceRow is one source, with Remove in its long-press menu; Go refuses to remove the one in use.
 @Composable
-private fun SourceRow(app: XenonApp, source: Source, use: () -> Unit, remove: () -> Unit) {
+private fun SourceRow(app: XenonApp, source: Source, use: () -> Unit, remove: () -> Unit, actions: @Composable () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box {
         ChoiceRow(
@@ -127,6 +125,7 @@ private fun SourceRow(app: XenonApp, source: Source, use: () -> Unit, remove: ()
             mark(app, source),
             failed = source.state == "failed",
             onLongClick = if (source.inUse) null else ({ menu = true }),
+            actions = actions,
             onClick = use,
         )
         DropdownMenu(menu, { menu = false }) {

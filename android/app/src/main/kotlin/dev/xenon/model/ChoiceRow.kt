@@ -2,16 +2,20 @@ package dev.xenon.model
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import dev.xenon.design.Look.Space
 import dev.xenon.design.XenonTheme
 import dev.xenon.devices.DeviceBadge
 import dev.xenon.shared.R
@@ -19,7 +23,7 @@ import dev.xenon.shared.R
 enum class ChoiceMark { None, Chosen }
 
 // ChoiceRow is a row to choose: a device's badge when it is one, a name with
-// a line under it, and on the right a check on the chosen one.
+// a line under it, and on the right its actions and a check on the chosen one.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ChoiceRow(
@@ -31,6 +35,7 @@ fun ChoiceRow(
     failed: Boolean = false, // the line says why it failed
     enabled: Boolean = true,
     onLongClick: (() -> Unit)? = null,
+    actions: @Composable () -> Unit = {},
     onClick: () -> Unit,
 ) {
     ListItem(
@@ -44,9 +49,12 @@ fun ChoiceRow(
         },
         leadingContent = icon?.let { { DeviceBadge(it, online) } },
         trailingContent = {
-            when (mark) {
-                ChoiceMark.Chosen -> Icon(painterResource(R.drawable.icon_check), null, tint = XenonTheme.colors.link)
-                ChoiceMark.None -> {}
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
+                actions()
+                when (mark) {
+                    ChoiceMark.Chosen -> Icon(painterResource(R.drawable.icon_check), null, tint = XenonTheme.colors.link)
+                    ChoiceMark.None -> {}
+                }
             }
         },
     )

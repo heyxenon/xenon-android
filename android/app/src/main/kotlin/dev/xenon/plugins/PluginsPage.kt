@@ -113,8 +113,8 @@ private fun PluginRow(plugins: Plugins, at: DevicePlugins, device: String, plugi
             Modifier.combinedClickable(onLongClick = { menu = true }) { open = !open },
             supportingContent = {
                 Column {
-                    Text(plugin.about)
                     Text(kindLine(plugins.paused, device.takeIf { !at.here }, plugin).joinToString(" · "))
+                    Text(plugin.about)
                     if (plugin.prompt.isNotEmpty()) {
                         Text("“${plugin.prompt}”", maxLines = 3, overflow = TextOverflow.Ellipsis)
                     } else {

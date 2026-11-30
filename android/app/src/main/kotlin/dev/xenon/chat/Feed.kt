@@ -338,7 +338,8 @@ private fun Ended(said: String, failed: Boolean) {
     Text(said, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium, color = color)
 }
 
-private fun toolName(tool: String) = tool.replace('_', ' ').replaceFirstChar { it.uppercase() }
+// open_app reads "Open app".
+fun toolName(tool: String) = tool.replace('_', ' ').replaceFirstChar { it.uppercase() }
 
 private val MarkdownMarks = Regex("[*`#>]")
 

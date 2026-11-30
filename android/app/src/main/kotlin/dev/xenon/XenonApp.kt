@@ -169,10 +169,7 @@ class XenonApp : DeviceApp() {
         super.show(topic, body)
         when (topic) {
             "status" -> status = body.takeIf { JSONObject(it).has("word") }
-            "up" -> {
-                MainActivity.shown?.closeSignIn()
-                bluetooth.serve(JSONObject(body).getString("IP")) // the doorbell shows this phone's address
-            }
+            "up" -> MainActivity.shown?.closeSignIn()
             "state" -> {
                 own = peerOf(network.name.orEmpty(), true, "", JSONObject(body))
                 shownNotice()

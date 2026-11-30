@@ -31,7 +31,6 @@ class Radio(private val context: Context) {
     private val adapter = context.getSystemService(BluetoothManager::class.java).adapter
     private val callbacks = Executors.newSingleThreadExecutor()
     private val names = context.getSharedPreferences("bluetooth-names", Context.MODE_PRIVATE) // pair's devices, by Go's name
-    private val network = context.getSharedPreferences("bluetooth-network", Context.MODE_PRIVATE) // this phone's address on the network, for the doorbell
     private val sent = ConcurrentHashMap<Int, ByteArray>()
     private val doorbell = Doorbell(context)
     @Volatile private var hid: BluetoothHidDevice? = null
@@ -91,18 +90,11 @@ class Radio(private val context: Context) {
         runCatching { serveDoorbell() } // a doorbell that can't open now opens once Bluetooth turns on
     }
 
-    /** serve keeps this phone's address on the network, which the doorbell shows, and opens the doorbell if it can now. */
-    fun serve(address: String) {
-        network.edit().putString("address", address).apply()
-        runCatching { serveDoorbell() }
-    }
-
     // serveDoorbell opens the doorbell when this phone is someone's keyboard
     // and Nearby devices is allowed; it never asks for that itself.
     private fun serveDoorbell() {
-        val address = network.getString("address", null) ?: return
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || !adapter.isEnabled || !context.bluetoothAllowed() || names.all.isEmpty()) return
-        doorbell.serve(address)
+        doorbell.serve()
     }
 
     /** run does one of Go's radio ops and returns once it is done. */
@@ -116,7 +108,8 @@ class Radio(private val context: Context) {
             "pair" -> {
                 up(o.getString("descriptor"))
                 pair(name)
-                serveDoorbell()
+                runCatching { serveDoorbell() } // the pairing stands; the next ring opens it again
+
             }
             "link" -> {
                 up(o.getString("descriptor"))
@@ -127,7 +120,7 @@ class Radio(private val context: Context) {
             "forget" -> forget(name)
             "ring" -> {
                 serveDoorbell()
-                doorbell.ring(o.getString("bell"))
+                doorbell.ring(o.getString("bell"), o.getString("answer"))
             }
         }
     }

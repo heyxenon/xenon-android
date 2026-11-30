@@ -9,17 +9,19 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 // Source is one way this phone can answer, as Go lists it: an account signed
-// in, or a cloud provider with a saved key.
+// in, a cloud provider with a saved key, or the model in use, which may run
+// on this phone.
 data class Source(
     val id: String,
-    val kind: String, // "account" or "cloud"
+    val kind: String, // "account", "cloud" or "local"
     val provider: String,
     val name: String,
     val email: String,
     val model: String, // for an account or a provider, the model in use, or ""
-    val state: String, // "ready" or "failed"
+    val state: String, // "ready" or "failed"; a local model also "starting" or "stopped"
     val why: String,
     val inUse: Boolean,
+    val downloaded: Int, // the percent of a local model downloaded, while it starts
 ) {
     constructor(json: JSONObject) : this(
         json.getString("id"),
@@ -31,6 +33,7 @@ data class Source(
         json.optString("state"),
         json.optString("why"),
         json.optBoolean("inUse"),
+        json.optInt("downloaded"),
     )
 }
 

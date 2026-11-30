@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ListItem
@@ -30,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import dev.xenon.chat.toolName
+import dev.xenon.design.Heading
 import dev.xenon.design.Look.Space
 import dev.xenon.design.PageScaffold
 import dev.xenon.design.tryTo
@@ -40,7 +42,7 @@ import dev.xenon.shared.R
 import dev.xenon.tools.notices.NoticeListener
 import java.time.Instant
 
-// The programs xenon wrote to run here, each with a switch; Run now and Remove are on a long press.
+// Every device's plugins, this phone's first, each with a switch. A tap shows a plugin's last runs; Run now and Remove are on a long press.
 @Composable
 fun PluginsPage(plugins: Plugins, back: () -> Unit, openPermissions: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -50,19 +52,18 @@ fun PluginsPage(plugins: Plugins, back: () -> Unit, openPermissions: () -> Unit)
         failed = null
         scope.tryTo(context, { failed = it }, action)
     }
-    LaunchedEffect(Unit) { tryTo { plugins.load() } }
+    // Go's event "plugins" changes this phone's list, and the page loads every device's again.
+    LaunchedEffect(plugins.list) { tryTo { plugins.loadEverywhere() } }
     PageScaffold(stringResource(R.string.plugins_title), back) { padding ->
         LazyColumn(contentPadding = padding) {
-            items(plugins.list, key = { it.name }) { plugin ->
-                PluginRow(
-                    plugin,
-                    turn = { on -> tryTo { plugins.setOn(plugin, on) } },
-                    run = { tryTo { plugins.run(plugin) } },
-                    remove = { tryTo { plugins.remove(plugin) } },
-                    openPermissions = openPermissions,
-                )
+            item { PauseAll(plugins.paused) { on -> tryTo { plugins.pause(on) } } }
+            for (at in plugins.everywhere.filter { it.plugins.isNotEmpty() || !it.online || it.problem.isNotEmpty() }) {
+                item(key = at.device) { DeviceHeading(at) }
+                items(at.plugins, key = { "${at.device}/${it.name}" }) { plugin ->
+                    PluginRow(plugins, at, plugin, ::tryTo, openPermissions)
+                }
             }
-            if (plugins.list.isEmpty()) {
+            if (plugins.everywhere.all { it.plugins.isEmpty() }) {
                 item {
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.plugins_none)) },
@@ -75,22 +76,42 @@ fun PluginsPage(plugins: Plugins, back: () -> Unit, openPermissions: () -> Unit)
     }
 }
 
-// What the plugin does, what sets it off, how its last run went and what it waits for; a tap turns it on or off.
+// Pause all stops the plugins on every device, but for Run now.
+@Composable
+private fun PauseAll(paused: Boolean, pause: (Boolean) -> Unit) {
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.plugins_pause_all)) },
+        Modifier.toggleable(paused, role = Role.Switch, onValueChange = pause),
+        trailingContent = { Switch(paused, onCheckedChange = null) },
+    )
+}
+
+// The device's name, and why its plugins can't be listed, if they can't.
+@Composable
+private fun DeviceHeading(at: DevicePlugins) {
+    val context = LocalContext.current
+    Heading(at.device)
+    val why = if (!at.online) stringResource(R.string.plugins_away, at.device) else context.said(at.problem)
+    if (why.isNotEmpty()) Text(why, Modifier.padding(horizontal = Space.l), color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+// What the plugin does, what sets it off, how its last run went and what it
+// waits for; a tap opens its last runs, and the switch turns it on or off.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PluginRow(plugin: Plugin, turn: (Boolean) -> Unit, run: () -> Unit, remove: () -> Unit, openPermissions: () -> Unit) {
+private fun PluginRow(plugins: Plugins, at: DevicePlugins, plugin: Plugin, tryTo: (suspend () -> Unit) -> Unit, openPermissions: () -> Unit) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     var menu by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf(false) }
     Box {
         ListItem(
             headlineContent = { Text(plugin.title) },
-            Modifier.combinedClickable(role = Role.Switch, onLongClick = { menu = true }) { turn(!plugin.on) },
+            Modifier.combinedClickable(onLongClick = { menu = true }) { open = !open },
             supportingContent = {
                 Column {
                     Text(plugin.about)
-                    val how = stringResource(if (plugin.prompt.isNotEmpty()) R.string.plugins_thinks else R.string.plugins_runs_code)
-                    Text((listOf(how) + plugin.triggers.map { stringResource(triggerWord(it)) }).joinToString(" · "))
+                    Text(kindLine(plugins.paused, at, plugin).joinToString(" · "))
                     if (plugin.prompt.isNotEmpty()) {
                         Text("“${plugin.prompt}”", maxLines = 3, overflow = TextOverflow.Ellipsis)
                     } else {
@@ -100,34 +121,70 @@ private fun PluginRow(plugin: Plugin, turn: (Boolean) -> Unit, run: () -> Unit, 
                     if (plugin.problem.isNotEmpty()) {
                         Text(stringResource(R.string.plugins_failed, context.said(plugin.problem)), color = colors.error)
                     }
-                    plugin.triggers.mapNotNull { needed(context, it.on) }.distinct().forEach { permission ->
-                        Text(
-                            stringResource(R.string.plugins_needs, stringResource(permission)),
-                            Modifier.clickable(role = Role.Button, onClick = openPermissions),
-                            color = colors.primary,
-                        )
+                    // Only this phone's permissions can be seen and opened here.
+                    if (at.here) {
+                        plugin.triggers.mapNotNull { needed(context, it.on) }.distinct().forEach { permission ->
+                            Text(
+                                stringResource(R.string.plugins_needs, stringResource(permission)),
+                                Modifier.clickable(role = Role.Button, onClick = openPermissions),
+                                color = colors.primary,
+                            )
+                        }
                     }
+                    if (open) Runs(plugins, at, plugin, tryTo)
                 }
             },
-            trailingContent = { Switch(plugin.on, onCheckedChange = null) },
+            trailingContent = { Switch(plugin.on, onCheckedChange = { on -> tryTo { plugins.setOn(at, plugin, on) } }) },
         )
         DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.plugins_run_now)) },
                 onClick = {
                     menu = false
-                    run()
+                    tryTo { plugins.run(at, plugin) }
                 },
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.common_remove), color = colors.error) },
                 onClick = {
                     menu = false
-                    remove()
+                    tryTo { plugins.remove(at, plugin) }
                 },
             )
         }
     }
+}
+
+// kindLine is whether all are paused, the device it is on unless this phone, whether it thinks or runs code, and what sets it off.
+@Composable
+private fun kindLine(paused: Boolean, at: DevicePlugins, plugin: Plugin) = listOfNotNull(
+    stringResource(R.string.plugins_paused).takeIf { paused },
+    stringResource(R.string.plugins_on_device, at.device).takeIf { !at.here },
+    stringResource(if (plugin.prompt.isNotEmpty()) R.string.plugins_thinks else R.string.plugins_runs_code),
+) + plugin.triggers.map { stringResource(triggerWord(it)) }
+
+// Runs loads the plugin's last runs as it opens: one line each, newest first, with why and the tools it used.
+@Composable
+private fun Runs(plugins: Plugins, at: DevicePlugins, plugin: Plugin, tryTo: (suspend () -> Unit) -> Unit) {
+    val context = LocalContext.current
+    var runs by remember { mutableStateOf<List<Ran>?>(null) }
+    LaunchedEffect(Unit) { tryTo { runs = plugins.runs(at, plugin) } }
+    Text(stringResource(R.string.plugins_runs), Modifier.padding(top = Space.s), style = MaterialTheme.typography.labelLarge)
+    val shown = runs ?: return
+    if (shown.isEmpty()) Text(stringResource(R.string.plugins_never_ran))
+    for (ran in shown) {
+        Text(stringResource(outcomeWord(ran.outcome), shortTime(context, ran.at)), Modifier.padding(top = Space.xs))
+        if (ran.why.isNotEmpty()) Text(context.said(ran.why))
+        if (ran.tools.isNotEmpty()) Text(stringResource(R.string.plugins_uses, ran.tools.joinToString(", ") { toolName(it) }))
+    }
+}
+
+@StringRes
+private fun outcomeWord(outcome: String) = when (outcome) {
+    "skipped" -> R.string.plugins_run_skipped
+    "failed" -> R.string.plugins_run_failed
+    "refused" -> R.string.plugins_run_refused
+    else -> R.string.plugins_run_ran
 }
 
 @StringRes

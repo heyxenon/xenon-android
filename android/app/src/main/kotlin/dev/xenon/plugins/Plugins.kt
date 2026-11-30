@@ -47,35 +47,77 @@ data class Plugin(
     )
 }
 
+// DevicePlugins is one device's plugins, as plugins.everywhere lists them;
+// here is this phone, listed first, and an away device lists none.
+data class DevicePlugins(val device: String, val here: Boolean, val online: Boolean, val plugins: List<Plugin>, val problem: String) {
+    constructor(json: JSONObject, here: Boolean) : this(
+        json.getString("device"),
+        here,
+        json.getBoolean("online"),
+        plugins(json.getJSONArray("plugins")),
+        json.optString("problem"),
+    )
+}
+
+// Ran is one time something set a plugin off: when, how it went, the tools it used, and why it was skipped, failed or refused.
+data class Ran(val at: Instant, val outcome: String, val tools: List<String>, val why: String) {
+    constructor(json: JSONObject) : this(
+        OffsetDateTime.parse(json.getString("at")).toInstant(),
+        json.getString("outcome"),
+        json.optJSONArray("tools")?.let { tools -> List(tools.length()) { tools.getString(it) } }.orEmpty(),
+        json.optString("why"),
+    )
+}
+
 // Plugins is Go's list of plugins, which its event "plugins" refreshes; changed hears each new list.
 class Plugins(private val call: (name: String, args: String) -> String, private val changed: (List<Plugin>) -> Unit) {
     var list by mutableStateOf(emptyList<Plugin>())
         private set
 
+    // everywhere is every device's plugins, for the Plugins page; loadEverywhere fills it.
+    var everywhere by mutableStateOf(emptyList<DevicePlugins>())
+        private set
+
+    // paused is Pause all, which stops the plugins on every device but for Run now.
+    var paused by mutableStateOf(false)
+        private set
+
     // One thread tells Go what the phone heard, so it hears it in order.
     private val telling = Executors.newSingleThreadExecutor()
 
-    suspend fun load() {
-        onEvent(withContext(Dispatchers.IO) { call("plugins", "{}") })
-    }
-
     fun onEvent(body: String) {
-        val listed = JSONArray(body)
-        list = List(listed.length()) { Plugin(listed.getJSONObject(it)) }
+        list = plugins(JSONArray(body))
         changed(list)
     }
 
-    suspend fun setOn(plugin: Plugin, on: Boolean) {
-        withContext(Dispatchers.IO) { call("plugin.on", JSONObject().put("name", plugin.name).put("on", on).toString()) }
+    suspend fun loadEverywhere() {
+        val all = JSONObject(withContext(Dispatchers.IO) { call("plugins.everywhere", "{}") })
+        val devices = all.getJSONArray("devices")
+        everywhere = List(devices.length()) { DevicePlugins(devices.getJSONObject(it), here = it == 0) }
+        paused = all.getBoolean("paused")
     }
 
-    suspend fun run(plugin: Plugin) {
-        withContext(Dispatchers.IO) { call("plugin.run", JSONObject().put("name", plugin.name).toString()) }
+    suspend fun pause(on: Boolean) = change("plugins.pause", JSONObject().put("on", on))
+
+    suspend fun setOn(at: DevicePlugins, plugin: Plugin, on: Boolean) = change("plugin.on", named(at, plugin).put("on", on))
+
+    suspend fun run(at: DevicePlugins, plugin: Plugin) = change("plugin.run", named(at, plugin))
+
+    suspend fun remove(at: DevicePlugins, plugin: Plugin) = change("plugin.remove", named(at, plugin))
+
+    // change loads everywhere again after it, as another device's change sends no event here.
+    private suspend fun change(name: String, args: JSONObject) {
+        withContext(Dispatchers.IO) { call(name, args.toString()) }
+        loadEverywhere()
     }
 
-    suspend fun remove(plugin: Plugin) {
-        withContext(Dispatchers.IO) { call("plugin.remove", JSONObject().put("name", plugin.name).toString()) }
+    suspend fun runs(at: DevicePlugins, plugin: Plugin): List<Ran> {
+        val runs = JSONArray(withContext(Dispatchers.IO) { call("plugin.runs", named(at, plugin).toString()) })
+        return List(runs.length()) { Ran(runs.getJSONObject(it)) }
     }
+
+    // named names the plugin to Go, with its device unless it is this phone's.
+    private fun named(at: DevicePlugins, plugin: Plugin) = JSONObject().put("device", if (at.here) "" else at.device).put("name", plugin.name)
 
     // Before Go starts there's no one to tell, so the error is dropped.
     fun event(heard: JSONObject) {
@@ -87,3 +129,5 @@ class Plugins(private val call: (name: String, args: String) -> String, private 
         telling.execute { runCatching { call("plugin.answer", answer.toString()) } }
     }
 }
+
+private fun plugins(listed: JSONArray) = List(listed.length()) { Plugin(listed.getJSONObject(it)) }

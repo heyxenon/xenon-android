@@ -29,7 +29,7 @@ class Heard(private val context: Context, private val plugins: Plugins) {
     private val armed = mutableMapOf<String, When>()
 
     private val sensors = context.getSystemService(SensorManager::class.java)
-    private val motion: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)
+    private val motion = context.motionSensor()
     private var watchingMotion = false
 
     // The sensor tells once and then stops, so each time it is asked again.
@@ -155,5 +155,11 @@ class Heard(private val context: Context, private val plugins: Plugins) {
     }
 }
 
-// hasMotionSensor is true when the device has a sensor that tells it started to move; not every device does.
-fun Context.hasMotionSensor() = getSystemService(SensorManager::class.java).getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION) != null
+// motionSensor tells the device started to move; not every device has one.
+fun Context.motionSensor(): Sensor? = getSystemService(SensorManager::class.java).getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)
+
+// hears is what Heard and NoticeListener tell plugins of on this device, which Go is told as it joins.
+fun Context.hears(): List<String> {
+    val always = listOf("notice", "notice_removed", "power", "screen", "place", "bluetooth", "focus")
+    return if (motionSensor() != null) always + "motion" else always
+}

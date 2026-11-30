@@ -19,7 +19,7 @@ import dev.xenon.shared.R
 enum class ChoiceMark { None, Chosen }
 
 // ChoiceRow is a row to choose: a device's badge when it is one, a name with
-// a line under it, and on the right a check on the chosen one.
+// a line under it, and on the right a check on the chosen one, or trailing.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ChoiceRow(
@@ -31,6 +31,7 @@ fun ChoiceRow(
     failed: Boolean = false, // the line says why it failed
     enabled: Boolean = true,
     onLongClick: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     ListItem(
@@ -43,7 +44,7 @@ fun ChoiceRow(
             { Text(it, color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
         },
         leadingContent = icon?.let { { DeviceBadge(it, online) } },
-        trailingContent = {
+        trailingContent = trailing ?: {
             when (mark) {
                 ChoiceMark.Chosen -> Icon(painterResource(R.drawable.icon_check), null, tint = XenonTheme.colors.link)
                 ChoiceMark.None -> {}

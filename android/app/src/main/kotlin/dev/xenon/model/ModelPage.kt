@@ -83,7 +83,8 @@ fun ModelPage(app: XenonApp, back: (() -> Unit)?, onboarding: (() -> Unit)? = nu
     }
 }
 
-// This phone's models, a tap to answer with one, and Remove on a long press.
+// This phone's models, a tap to answer with one, Start or Stop on the row of
+// the model on this phone in use, and Remove on a long press.
 // Add a model opens the ways to add one in place, and they show from the
 // start while there's none.
 @Composable
@@ -98,12 +99,13 @@ private fun ThisDevice(app: XenonApp) {
     }
     val sources = app.sources.list
     for (source in sources) {
-        SourceRow(app, source, use = { tryTo { use(app, source) } }, remove = { tryTo { app.sources.remove(source) } })
-        if (source == app.local) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Space.l), horizontalArrangement = Arrangement.End) {
-                StartStop(source, whileRunning = true) { start -> tryTo { app.runModel(start) } }
-            }
-        }
+        SourceRow(
+            app,
+            source,
+            use = { tryTo { use(app, source) } },
+            remove = { tryTo { app.sources.remove(source) } },
+            trailing = if (source == app.local) ({ StartStop(source, whileRunning = true) { start -> tryTo { app.runModel(start) } } }) else null,
+        )
     }
     failed?.let { Text(it, Modifier.padding(horizontal = Space.l), color = MaterialTheme.colorScheme.error) }
     if (sources.isNotEmpty() && !adding) {
@@ -118,7 +120,7 @@ private fun ThisDevice(app: XenonApp) {
 
 // SourceRow is one source, with Remove in its long-press menu; Go refuses to remove the one in use.
 @Composable
-private fun SourceRow(app: XenonApp, source: Source, use: () -> Unit, remove: () -> Unit) {
+private fun SourceRow(app: XenonApp, source: Source, use: () -> Unit, remove: () -> Unit, trailing: (@Composable () -> Unit)?) {
     var menu by remember { mutableStateOf(false) }
     Box {
         ChoiceRow(
@@ -127,6 +129,7 @@ private fun SourceRow(app: XenonApp, source: Source, use: () -> Unit, remove: ()
             mark(app, source),
             failed = source.state == "failed",
             onLongClick = if (source.inUse) null else ({ menu = true }),
+            trailing = trailing,
             onClick = use,
         )
         DropdownMenu(menu, { menu = false }) {
@@ -146,23 +149,26 @@ private fun mark(app: XenonApp, source: Source) =
     if (source.state == "ready" && source.inUse && app.thinkingOn == null) ChoiceMark.Chosen else ChoiceMark.None
 
 // StartStop starts the model on this phone while it is stopped or failed,
-// and stops it while it starts, and while it runs too where whileRunning.
+// and stops it while it starts, which cancels a download, and while it runs
+// too where whileRunning.
 @Composable
 fun StartStop(source: Source, whileRunning: Boolean, run: (start: Boolean) -> Unit) {
     when {
         source.state == "stopped" || source.state == "failed" -> Button({ run(true) }) { Text(stringResource(R.string.common_start)) }
+        source.state == "starting" && source.downloaded > 0 -> TextButton({ run(false) }) { Text(stringResource(R.string.common_cancel)) }
         source.state == "starting" || whileRunning -> TextButton({ run(false) }) { Text(stringResource(R.string.common_stop)) }
     }
 }
 
-// Why it failed, how a model on this phone starts, the account's email, or
-// the model a provider answers with.
+// Why it failed, how a model on this phone starts or that it runs here, the
+// account's email, or the model a provider answers with.
 @Composable
 private fun detail(app: XenonApp, source: Source) = when {
     source.state == "failed" -> said(source.why)
     source.state == "starting" && source.downloaded > 0 -> stringResource(R.string.model_downloading, source.downloaded)
     source.state == "starting" -> stringResource(R.string.model_starting)
     source.state == "stopped" -> stringResource(R.string.model_stopped)
+    source.kind == "local" -> stringResource(R.string.model_on_this_phone)
     source.email.isNotEmpty() -> source.email
     source.kind == "cloud" && source.model.isNotEmpty() -> app.modelName(source.model)
     else -> null

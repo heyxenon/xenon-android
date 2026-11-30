@@ -53,16 +53,18 @@ fun AddSections(app: XenonApp, cancel: (() -> Unit)?, picked: () -> Unit) {
     Section(stringResource(R.string.model_key)) { KeyForm(app, picked) }
 }
 
-// The models xenon offers to run on this phone: one tap answers with it,
-// which downloads and starts it, and the chat shows how far along it is.
+// The models xenon offers to run on this phone that aren't here yet: one tap
+// answers with it, which downloads and starts it, and its row in the list
+// above shows how far along it is.
 @Composable
 private fun OnThisPhone(app: XenonApp, picked: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var failed by remember { mutableStateOf<String?>(null) }
-    val models = app.providers.find { it.getString("id") == LOCAL }?.models().orEmpty()
+    val here = app.sources.list.filter { it.kind == LOCAL }.map { it.model }
+    val models = app.providers.find { it.getString("id") == LOCAL }?.models().orEmpty().filter { it.getString("id") !in here }
     if (models.isEmpty()) return
-    Heading(stringResource(R.string.model_on_this_phone))
+    Heading(stringResource(R.string.model_download))
     for (model in models) {
         ChoiceRow(model.getString("name"), null, ChoiceMark.None) {
             failed = null
@@ -72,6 +74,12 @@ private fun OnThisPhone(app: XenonApp, picked: () -> Unit) {
             }
         }
     }
+    Text(
+        stringResource(R.string.model_local_about),
+        Modifier.padding(horizontal = Space.l),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
     failed?.let { Text(it, Modifier.padding(horizontal = Space.l), color = MaterialTheme.colorScheme.error) }
 }
 

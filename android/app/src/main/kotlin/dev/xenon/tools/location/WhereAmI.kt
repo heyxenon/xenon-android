@@ -34,7 +34,6 @@ class WhereAmI(private val context: Context) : Tool {
     @Suppress("MissingPermission") // the gate has checked it
     private fun locate(): Location {
         val locations = context.getSystemService(LocationManager::class.java)
-        if (!LocationManagerCompat.isLocationEnabled(locations)) error("Location is off on this phone.")
         val provider = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
             .firstOrNull { locations.isProviderEnabled(it) } ?: error("Location is off on this phone.")
         val found = CompletableFuture<Location?>()

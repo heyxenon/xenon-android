@@ -12,7 +12,6 @@ import android.os.Build
 import dev.xenon.Notices
 import dev.xenon.XenonApp
 import dev.xenon.openXenon
-import dev.xenon.said
 import dev.xenon.shared.R
 import java.util.concurrent.atomic.AtomicInteger
 import org.json.JSONArray
@@ -34,7 +33,6 @@ object PluginNotice {
     private val noticesShown = AtomicInteger((System.currentTimeMillis() / 1000).toInt())
 
     // Each notice is told apart by its id as the tag, so many can show at once.
-    // Its words may be Go's, and a button goes back to Go as Go wrote it.
     fun show(context: Context, body: String) {
         val notice = JSONObject(body)
         val id = notice.getString("id")
@@ -42,10 +40,10 @@ object PluginNotice {
         val notices = context.getSystemService(NotificationManager::class.java)
         notices.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.plugins_title), NotificationManager.IMPORTANCE_DEFAULT))
         val first = noticesShown.getAndIncrement() * ACTIONS
-        val text = context.said(notice.optString("text"))
+        val text = notice.optString("text")
         val shown = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(context.said(notice.getString("title")))
+            .setContentTitle(notice.getString("title"))
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(context.openXenon())
@@ -54,10 +52,10 @@ object PluginNotice {
         for (i in 0 until buttons.length()) {
             val button = buttons.getString(i)
             val press = answered(context, plugin, id).putExtra(BUTTON, button)
-            shown.addAction(Notification.Action.Builder(null, context.said(button), broadcast(context, first + i, press, PendingIntent.FLAG_IMMUTABLE)).build())
+            shown.addAction(Notification.Action.Builder(null, button, broadcast(context, first + i, press, PendingIntent.FLAG_IMMUTABLE)).build())
         }
         notice.optString("reply").ifEmpty { null }?.let { hint ->
-            shown.addAction(replyAction(context, first + buttons.length(), answered(context, plugin, id), context.said(hint)))
+            shown.addAction(replyAction(context, first + buttons.length(), answered(context, plugin, id), hint))
         }
         notices.notify(id, Notices.PLUGIN, shown.build())
     }
@@ -77,13 +75,14 @@ object PluginNotice {
     private fun broadcast(context: Context, code: Int, intent: Intent, flags: Int) =
         PendingIntent.getBroadcast(context, code, intent, PendingIntent.FLAG_UPDATE_CURRENT or flags)
 
-    // Answered hears a button pressed or a reply typed, and tells Go even for
-    // a notice no plugin posted, such as a drafted reply's Send.
+    // Answered hears a button pressed or a reply typed. A notice from a chat
+    // has no plugin waiting for its answer, so it only goes away.
     class Answered : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val plugin = intent.getStringExtra(PLUGIN).orEmpty()
             val id = intent.getStringExtra(NOTICE).orEmpty()
             context.getSystemService(NotificationManager::class.java).cancel(id, Notices.PLUGIN)
+            if (plugin.isEmpty()) return
             val answer = JSONObject().put("plugin", plugin).put("notice", id)
             intent.getStringExtra(BUTTON)?.let { answer.put("button", it) }
             RemoteInput.getResultsFromIntent(intent)?.getCharSequence(TEXT)?.let { answer.put("text", it.toString()) }

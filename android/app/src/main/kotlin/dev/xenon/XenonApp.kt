@@ -376,7 +376,7 @@ class XenonApp : DeviceApp() {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(if (by.isNotEmpty()) getString(R.string.control_controlled_by, by) else showing)
             .setContentText(if (by.isNotEmpty() && watchers.isNotEmpty()) showing else null)
-            .setContentIntent(PendingIntent.getActivity(this, 0, packageManager.getLaunchIntentForPackage(packageName)!!, PendingIntent.FLAG_IMMUTABLE))
+            .setContentIntent(openXenon())
             .setOngoing(true)
             .setOnlyAlertOnce(true)
         if (by.isNotEmpty()) notice.addAction(stopAction(STOP_CONTROL, R.string.common_stop))
@@ -427,7 +427,7 @@ class XenonApp : DeviceApp() {
                 .setContentTitle(title)
                 .setContentText(text)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentIntent(PendingIntent.getActivity(this@XenonApp, 0, packageManager.getLaunchIntentForPackage(packageName)!!, PendingIntent.FLAG_IMMUTABLE))
+                .setContentIntent(openXenon())
                 .setAutoCancel(true)
                 .build())
         }
@@ -472,6 +472,10 @@ class XenonApp : DeviceApp() {
         @Volatile var player: Player? = null
     }
 }
+
+// openXenon is what a notice tapped opens: xenon, as it was last left.
+fun Context.openXenon(): PendingIntent =
+    PendingIntent.getActivity(this, 0, packageManager.getLaunchIntentForPackage(packageName)!!, PendingIntent.FLAG_IMMUTABLE)
 
 /** bluetoothPermissions are what Android asks the person before this phone finds and pairs with a device: Nearby devices from Android 12, location before it. */
 val bluetoothPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

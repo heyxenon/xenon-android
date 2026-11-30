@@ -44,8 +44,9 @@ import dev.xenon.tools.notices.NoticeListener
 import java.time.Instant
 
 // Every device's plugins, this phone's first, each with a switch. A tap shows a plugin's last runs; Run now and Remove are on a long press.
+// label names a device as the Devices page does.
 @Composable
-fun PluginsPage(plugins: Plugins, back: () -> Unit, openPermissions: () -> Unit) {
+fun PluginsPage(plugins: Plugins, label: (device: String) -> String, back: () -> Unit, openPermissions: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var failed by remember { mutableStateOf<String?>(null) }
@@ -53,15 +54,16 @@ fun PluginsPage(plugins: Plugins, back: () -> Unit, openPermissions: () -> Unit)
         failed = null
         scope.tryTo(context, { failed = it }, action)
     }
-    // Go's event "plugins" changes this phone's list, and the page loads every device's again.
-    LaunchedEffect(plugins.list) { tryTo { plugins.loadEverywhere() } }
+    // Each of Go's "plugins" events loads every device's again, as it opens too.
+    LaunchedEffect(plugins.told) { tryTo { plugins.loadEverywhere() } }
     PageScaffold(stringResource(R.string.plugins_title), back) { padding ->
         LazyColumn(contentPadding = padding) {
             item { PauseAll(plugins.paused) { on -> tryTo { plugins.pause(on) } } }
             for (at in plugins.everywhere.filter { it.plugins.isNotEmpty() || !it.online || it.problem.isNotEmpty() }) {
-                item(key = at.device) { DeviceHeading(at) }
+                val name = label(at.device)
+                item(key = at.device) { DeviceHeading(at, name) }
                 items(at.plugins, key = { "${at.device}/${it.name}" }) { plugin ->
-                    PluginRow(plugins, at, plugin, ::tryTo, openPermissions)
+                    PluginRow(plugins, at, name, plugin, ::tryTo, openPermissions)
                 }
             }
             if (plugins.everywhere.all { it.plugins.isEmpty() }) {
@@ -89,10 +91,10 @@ private fun PauseAll(paused: Boolean, pause: (Boolean) -> Unit) {
 
 // The device's name, and why its plugins can't be listed, if they can't.
 @Composable
-private fun DeviceHeading(at: DevicePlugins) {
+private fun DeviceHeading(at: DevicePlugins, name: String) {
     val context = LocalContext.current
-    Heading(at.device)
-    val why = if (!at.online) stringResource(R.string.plugins_away, at.device) else context.said(at.problem)
+    Heading(name)
+    val why = if (!at.online) stringResource(R.string.plugins_away, name) else context.said(at.problem)
     if (why.isNotEmpty()) Text(why, Modifier.padding(horizontal = Space.l), color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
@@ -100,7 +102,7 @@ private fun DeviceHeading(at: DevicePlugins) {
 // waits for; a tap opens its last runs, and the switch turns it on or off.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PluginRow(plugins: Plugins, at: DevicePlugins, plugin: Plugin, tryTo: (suspend () -> Unit) -> Unit, openPermissions: () -> Unit) {
+private fun PluginRow(plugins: Plugins, at: DevicePlugins, device: String, plugin: Plugin, tryTo: (suspend () -> Unit) -> Unit, openPermissions: () -> Unit) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     var menu by remember { mutableStateOf(false) }
@@ -112,7 +114,7 @@ private fun PluginRow(plugins: Plugins, at: DevicePlugins, plugin: Plugin, tryTo
             supportingContent = {
                 Column {
                     Text(plugin.about)
-                    Text(kindLine(plugins.paused, at, plugin).joinToString(" · "))
+                    Text(kindLine(plugins.paused, device.takeIf { !at.here }, plugin).joinToString(" · "))
                     if (plugin.prompt.isNotEmpty()) {
                         Text("“${plugin.prompt}”", maxLines = 3, overflow = TextOverflow.Ellipsis)
                     } else {
@@ -156,11 +158,11 @@ private fun PluginRow(plugins: Plugins, at: DevicePlugins, plugin: Plugin, tryTo
     }
 }
 
-// kindLine is whether all are paused, the device it is on unless this phone, whether it thinks or runs code, and what sets it off.
+// kindLine is whether all are paused, the device it is on elsewhere, whether it thinks or runs code, and what sets it off.
 @Composable
-private fun kindLine(paused: Boolean, at: DevicePlugins, plugin: Plugin) = listOfNotNull(
+private fun kindLine(paused: Boolean, elsewhere: String?, plugin: Plugin) = listOfNotNull(
     stringResource(R.string.plugins_paused).takeIf { paused },
-    stringResource(R.string.plugins_on_device, at.device).takeIf { !at.here },
+    elsewhere?.let { stringResource(R.string.plugins_on_device, it) },
     stringResource(if (plugin.prompt.isNotEmpty()) R.string.plugins_thinks else R.string.plugins_runs_code),
 ) + plugin.triggers.map { stringResource(triggerWord(it)) }
 

@@ -1,6 +1,7 @@
 package dev.xenon.plugins
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.time.Instant
@@ -78,6 +79,10 @@ class Plugins(private val call: (name: String, args: String) -> String, private 
     var everywhere by mutableStateOf(emptyList<DevicePlugins>())
         private set
 
+    // told counts Go's "plugins" events, each a change to some device's plugins or to Pause all, even when this list looks the same.
+    var told by mutableIntStateOf(0)
+        private set
+
     // paused is Pause all, which stops the plugins on every device but for Run now.
     var paused by mutableStateOf(false)
         private set
@@ -87,6 +92,7 @@ class Plugins(private val call: (name: String, args: String) -> String, private 
 
     fun onEvent(body: String) {
         list = plugins(JSONArray(body))
+        told++
         changed(list)
     }
 
@@ -97,6 +103,7 @@ class Plugins(private val call: (name: String, args: String) -> String, private 
         paused = all.getBoolean("paused")
     }
 
+    // Each change comes back as Go's event "plugins", from whichever device it was on, and the page loads again then.
     suspend fun pause(on: Boolean) = change("plugins.pause", JSONObject().put("on", on))
 
     suspend fun setOn(at: DevicePlugins, plugin: Plugin, on: Boolean) = change("plugin.on", named(at, plugin).put("on", on))
@@ -105,10 +112,8 @@ class Plugins(private val call: (name: String, args: String) -> String, private 
 
     suspend fun remove(at: DevicePlugins, plugin: Plugin) = change("plugin.remove", named(at, plugin))
 
-    // change loads everywhere again after it, as another device's change sends no event here.
     private suspend fun change(name: String, args: JSONObject) {
         withContext(Dispatchers.IO) { call(name, args.toString()) }
-        loadEverywhere()
     }
 
     suspend fun runs(at: DevicePlugins, plugin: Plugin): List<Ran> {

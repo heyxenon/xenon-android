@@ -2,5 +2,6 @@
 build/
 local.properties
 app/libs/
+app/src/*/jniLibs/
 .idea/
 .kotlin/

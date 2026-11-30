@@ -188,7 +188,8 @@ private fun outcomeWord(outcome: String) = when (outcome) {
     "late" -> R.string.plugins_run_late
     "skipped" -> R.string.plugins_run_skipped
     "failed" -> R.string.plugins_run_failed
-    else -> R.string.plugins_run_refused
+    "refused" -> R.string.plugins_run_refused
+    else -> R.string.plugins_run_ran // an outcome this app doesn't know yet, followed by its why
 }
 
 @StringRes

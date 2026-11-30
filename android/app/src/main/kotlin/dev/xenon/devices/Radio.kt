@@ -1,23 +1,32 @@
 package dev.xenon.devices
 
 import android.annotation.SuppressLint
-import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothGatt
+import android.bluetooth.BluetoothGattCharacteristic
+import android.bluetooth.BluetoothGattServer
+import android.bluetooth.BluetoothGattServerCallback
+import android.bluetooth.BluetoothGattService
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothHidDevice
 import android.bluetooth.BluetoothHidDeviceAppSdpSettings
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
+import android.bluetooth.le.AdvertiseCallback
+import android.bluetooth.le.AdvertiseData
+import android.bluetooth.le.AdvertiseSettings
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import android.os.ParcelUuid
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import dev.xenon.MainActivity
 import dev.xenon.bluetoothAllowed
 import java.util.Base64
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import org.json.JSONArray
@@ -47,6 +56,18 @@ class Radio(private val context: Context) {
             }
         }
     }
+
+    @Volatile private var gatt: BluetoothGattServer? = null
+
+    // readable answers a read of the pairing value, which Android lets
+    // through only once the reader paired.
+    private val readable = object : BluetoothGattServerCallback() {
+        override fun onCharacteristicReadRequest(device: BluetoothDevice, requestId: Int, offset: Int, characteristic: BluetoothGattCharacteristic) {
+            gatt?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, 0, byteArrayOf(1))
+        }
+    }
+
+    private val advertising = object : AdvertiseCallback() {}
 
     // Made when the proxy connects: Android 8 has no BluetoothHidDevice.Callback.
     private val callback by lazy {
@@ -154,23 +175,35 @@ class Radio(private val context: Context) {
         refused = false
     }
 
-    // pair shows this phone as a keyboard nearby and takes the device that
-    // pairs from its own Bluetooth settings within 2 minutes, under name.
+    // pair shows xenon's pairing service over Bluetooth LE, whose one value
+    // only a paired device may read, and takes the device that pairs reading
+    // it from xenon there within 2 minutes, under name.
     private fun pair(name: String) {
         if (paired(name) != null) return
         bonded = null
-        context.startActivity(Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
-            .putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, (PAIR_MS / 1000).toInt())
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        val end = SystemClock.elapsedRealtime() + PAIR_MS
-        while (SystemClock.elapsedRealtime() < end) {
-            bonded?.let {
-                names.edit().putString(name, it.address).apply()
-                return
+        val served = context.getSystemService(BluetoothManager::class.java).openGattServer(context, readable)
+        gatt = served
+        served.addService(BluetoothGattService(PAIRING, BluetoothGattService.SERVICE_TYPE_PRIMARY).apply {
+            addCharacteristic(BluetoothGattCharacteristic(PAIRED, BluetoothGattCharacteristic.PROPERTY_READ, BluetoothGattCharacteristic.PERMISSION_READ_ENCRYPTED))
+        })
+        val advertiser = adapter.bluetoothLeAdvertiser ?: throw Exception(CANT)
+        val settings = AdvertiseSettings.Builder().setConnectable(true).setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY).build()
+        advertiser.startAdvertising(settings, AdvertiseData.Builder().addServiceUuid(ParcelUuid(PAIRING)).build(), advertising)
+        try {
+            val end = SystemClock.elapsedRealtime() + PAIR_MS
+            while (SystemClock.elapsedRealtime() < end) {
+                bonded?.let {
+                    names.edit().putString(name, it.address).apply()
+                    return
+                }
+                Thread.sleep(POLL_MS)
             }
-            Thread.sleep(POLL_MS)
+            throw Exception("$name didn't pair. Tap Pair in xenon there.")
+        } finally {
+            advertiser.stopAdvertising(advertising)
+            served.close()
+            gatt = null
         }
-        throw Exception("$name didn't pair. Tap this phone in its Bluetooth settings.")
     }
 
     private fun linked(name: String): BluetoothDevice {
@@ -221,6 +254,9 @@ class Radio(private val context: Context) {
     }
 
     private companion object {
+        // xenon's Bluetooth LE pairing service and its one value, the same on every buddy and on the iPhone.
+        val PAIRING: UUID = UUID.fromString("467fd1c1-b93d-4d88-bf24-dbae665f1920")
+        val PAIRED: UUID = UUID.fromString("ca3268b8-20c2-41db-b718-e60cebeb1da3")
         const val CANT = "This device can't be a Bluetooth keyboard."
         const val AWAY = "It's out of reach."
         const val FORGOTTEN = "It forgot this phone. Pair again."

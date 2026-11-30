@@ -166,6 +166,8 @@ class MainActivity : DeviceActivity() {
     fun answered() {
         if (!XenonApp.broughtUp) return
         XenonApp.broughtUp = false
+        // Leaving xenon puts a watch in the corner, so that is where it was.
+        if (XenonApp.watching != null && enterPictureInPictureMode(PictureInPictureParams.Builder().build())) return
         moveTaskToBack(true)
     }
 

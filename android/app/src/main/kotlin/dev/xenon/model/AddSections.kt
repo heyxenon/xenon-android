@@ -39,8 +39,8 @@ import dev.xenon.shared.R
 import kotlinx.coroutines.launch
 
 // AddSections are the ways to add a model, each its own section: a ChatGPT
-// plan until it's signed in, or a cloud service's API key. cancel closes
-// them, when there's a model already.
+// plan until it's signed in, a model to run on this phone, or a cloud
+// service's API key. cancel closes them, when there's a model already.
 @Composable
 fun AddSections(app: XenonApp, cancel: (() -> Unit)?, picked: () -> Unit) {
     if (cancel != null) Top(cancel)
@@ -49,8 +49,34 @@ fun AddSections(app: XenonApp, cancel: (() -> Unit)?, picked: () -> Unit) {
         Section(null) { AccountButton(app, chatGPT, picked) }
         Or()
     }
+    OnThisPhone(app, picked)
     Section(stringResource(R.string.model_key)) { KeyForm(app, picked) }
 }
+
+// The models xenon offers to run on this phone: one tap answers with it,
+// which downloads and starts it, and the chat shows how far along it is.
+@Composable
+private fun OnThisPhone(app: XenonApp, picked: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var failed by remember { mutableStateOf<String?>(null) }
+    val models = app.providers.find { it.getString("id") == LOCAL }?.models().orEmpty()
+    if (models.isEmpty()) return
+    Heading(stringResource(R.string.model_on_this_phone))
+    for (model in models) {
+        ChoiceRow(model.getString("name"), null, ChoiceMark.None) {
+            failed = null
+            scope.tryTo(context, { failed = it }) {
+                app.useModel(Model(LOCAL, model.getString("id"), "", model.getString("name")))
+                picked()
+            }
+        }
+    }
+    failed?.let { Text(it, Modifier.padding(horizontal = Space.l), color = MaterialTheme.colorScheme.error) }
+}
+
+// LOCAL is Go's provider for the models that run on this phone.
+private const val LOCAL = "local"
 
 // Add a model, with Cancel.
 @Composable

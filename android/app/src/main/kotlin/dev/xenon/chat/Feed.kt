@@ -90,9 +90,10 @@ fun Feed(chats: Chats, unqueue: (Queued) -> Unit, modifier: Modifier) {
     }
 }
 
-// With nothing to answer, it says so and offers the model page; status is Go's word for who answers, as the model loading.
+// With nothing to answer, it says so and offers the model page; status is Go's word for who answers, as the model loading,
+// and model starts or stops the model on this phone.
 @Composable
-fun EmptyChat(modifier: Modifier, chooseModel: (() -> Unit)?, status: String? = null) {
+fun EmptyChat(modifier: Modifier, chooseModel: (() -> Unit)?, status: String? = null, model: @Composable () -> Unit = {}) {
     Column(
         modifier.padding(Space.xl),
         verticalArrangement = Arrangement.Center,
@@ -108,6 +109,7 @@ fun EmptyChat(modifier: Modifier, chooseModel: (() -> Unit)?, status: String? = 
         if (chooseModel != null) {
             Button(onClick = chooseModel, Modifier.padding(top = Space.l)) { Text(stringResource(R.string.model_choose_who)) }
         }
+        Box(Modifier.padding(top = Space.l)) { model() }
     }
 }
 

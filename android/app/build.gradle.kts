@@ -22,10 +22,14 @@ android {
         create("side") { dimension = "store" }
         create("play") { dimension = "store" }
     }
+
+    // llama-server for local models runs from nativeLibraryDir, beside its libraries.
+    packaging { jniLibs { useLegacyPackaging = true } }
 }
 
 dependencies {
     // Built by shared/libxenon/build.sh android.
+    // llama-server for local models: ../stage-llama.sh
     implementation(files("libs/xenon.aar"))
     implementation(project(":shared"))
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))

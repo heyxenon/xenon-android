@@ -167,6 +167,8 @@ class MainActivity : DeviceActivity() {
     fun answered() {
         if (!XenonApp.broughtUp) return
         XenonApp.broughtUp = false
+        // Leaving xenon puts a watch in the corner, so that is where it was.
+        if (XenonApp.watching != null && enterPictureInPictureMode(PictureInPictureParams.Builder().build())) return
         moveTaskToBack(true)
     }
 
@@ -215,6 +217,7 @@ class MainActivity : DeviceActivity() {
     private fun Joined(app: XenonApp, page: Page, open: (Page) -> Unit) {
         LaunchedEffect(Unit) {
             runCatching { app.accounts.load() }
+            runCatching { app.sources.load() } // the chat's Start shows for a model on this phone
         }
         val toChat = { open(Page.Chat) }
         when (page) {
@@ -225,6 +228,8 @@ class MainActivity : DeviceActivity() {
                 answers = app.answers,
                 status = app.status?.let { said(it) },
                 open = open,
+                local = app.local,
+                runModel = app::runModel,
             )
             Page.Model -> ModelPage(app, back = toChat)
             Page.Devices -> DevicesPage(

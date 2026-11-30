@@ -61,7 +61,11 @@ class XenonApp : DeviceApp() {
 
     // Some tools read the app's context as they're made, which it has only
     // once the app starts.
-    override val tools by lazy { Tools(this, gate) }
+    override val tools by lazy { Tools(this, gate, ::yesOrNo) }
+
+    // question is what Go asks the person now, shown over xenon's screen.
+    var question by mutableStateOf<Question?>(null)
+        private set
 
     private val keys by lazy { Keys(this) }
     private val blockStore by lazy { BlockStore(this) }
@@ -393,8 +397,26 @@ class XenonApp : DeviceApp() {
         ask(getString(R.string.asks_title, watchers.firstOrNull().orEmpty()), getString(R.string.asks_text))
     }
 
+    // yesOrNo shows question, Go's words, and waits on a tool's thread for the
+    // answer; a stopped call takes the question away unanswered.
+    private fun yesOrNo(question: String, yes: String): Boolean {
+        val asked = Question(said(question), said(yes))
+        main.post {
+            this.question = asked
+            if (MainActivity.resumed == null) ask(asked.text, null)
+        }
+        try {
+            return asked.answer.get()
+        } finally {
+            main.post {
+                if (this.question === asked) this.question = null
+                getSystemService(NotificationManager::class.java).cancel(Notices.ASKED)
+            }
+        }
+    }
+
     // ask leaves a notice that opens xenon, where the question waits.
-    private fun ask(title: String, text: String) {
+    private fun ask(title: String, text: String?) {
         getSystemService(NotificationManager::class.java).apply {
             createNotificationChannel(NotificationChannel("asks", getString(R.string.asks_channel), NotificationManager.IMPORTANCE_HIGH))
             notify(Notices.ASKED, Notification.Builder(this@XenonApp, "asks")

@@ -65,6 +65,9 @@ class Doorbell(private val context: Context) {
         val opened = manager.openGattServer(context, callback) ?: throw failure("bluetooth.off")
         opened.addService(BluetoothGattService(SERVICE, BluetoothGattService.SERVICE_TYPE_PRIMARY).apply { addCharacteristic(bell) })
         server = opened
+        // An iPhone still linked from a service before this one thinks it is subscribed; dropping the
+        // link has it find the doorbell, and subscribe, again.
+        for (device in manager.getConnectedDevices(BluetoothProfile.GATT_SERVER)) opened.cancelConnection(device)
         val settings = AdvertiseSettings.Builder()
             .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_POWER)
             .setConnectable(true)

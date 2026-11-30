@@ -231,6 +231,14 @@ class XenonApp : DeviceApp() {
         thinkingOn = null
     }
 
+    // local is the model on this phone in use, while there is one.
+    val local get() = sources.list.find { it.inUse && it.kind == "local" }
+
+    // runModel starts or stops the model on this phone.
+    suspend fun runModel(start: Boolean) {
+        withContext(Dispatchers.IO) { call(if (start) "start_model" else "stop_model", "{}") }
+    }
+
     // thinkOn has device answer the chats this phone would, keeping its own model for later; null answers here again.
     suspend fun thinkOn(device: String?) {
         withContext(Dispatchers.IO) { call("model", who(model, device).toString()) }

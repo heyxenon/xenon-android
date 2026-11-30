@@ -47,7 +47,7 @@ fun DownloadList(app: XenonApp) {
         failed = null
         scope.tryTo(context, { failed = it }, action)
     }
-    val here = app.sources.list.filter { it.kind == LOCAL && !it.notDownloaded }.map { it.model }
+    val here = app.sources.list.filter { it.kind == "local" && !it.notDownloaded }.map { it.model }
     val pending = app.local?.takeIf { it.notDownloaded }
     Rows(offered(app).filter { it.getString("id") !in here }) { model ->
         val id = model.getString("id")
@@ -55,7 +55,7 @@ fun DownloadList(app: XenonApp) {
             app,
             model,
             pending?.takeIf { it.model == id },
-            download = { tryTo { app.useModel(Model(LOCAL, id, "", model.getString("name"))) } },
+            download = { tryTo { app.useModel(Model("local", id, "", model.getString("name"))) } },
             cancel = { tryTo { app.runModel(false) } },
         )
     }
@@ -108,7 +108,7 @@ private fun DownloadRow(app: XenonApp, model: JSONObject, source: Source?, downl
 }
 
 // The models xenon offers to run on this phone, with their size and the word for what they're good for.
-private fun offered(app: XenonApp) = app.providers.find { it.getString("id") == LOCAL }?.models().orEmpty()
+private fun offered(app: XenonApp) = app.providers.find { it.getString("id") == "local" }?.models().orEmpty()
 
 // withSize follows text with the size of the model id offered here, if it has one.
 @Composable
@@ -118,6 +118,3 @@ fun withSize(app: XenonApp, id: String, text: String): String {
     // A no-break space keeps "6.2 GB" on one line.
     return stringResource(R.string.model_with_size, text, Formatter.formatShortFileSize(LocalContext.current, size).replace(' ', '\u00A0'))
 }
-
-// LOCAL is Go's provider for the models that run on this phone.
-private const val LOCAL = "local"

@@ -72,30 +72,30 @@ private fun Pairing(row: XenonApp.ControlRow, buddy: Boolean, call: Call) {
             when {
                 // A buddy forgets this phone itself, so it has to be online to.
                 row.paired && (!buddy || row.online) -> TextButton(onClick = { call("forget", about(row, buddy)) {} }) { Text(stringResource(R.string.control_forget)) }
-                // Only an iPhone or iPad is offered buddies.
-                !row.paired && row.online && !buddy -> TextButton(onClick = { pairing = true }) { Text(stringResource(R.string.control_pair)) }
+                !row.paired && row.online -> TextButton(onClick = { pairing = true }) { Text(stringResource(R.string.control_pair)) }
             }
         },
     )
-    if (pairing) PairDialog(row.device, call) { pairing = false }
+    if (pairing) PairDialog(row, buddy, call) { pairing = false }
 }
 
 // about is a call's args for row: a buddy row is asked to act for this phone.
 private fun about(row: XenonApp.ControlRow, buddy: Boolean) =
     if (buddy) JSONObject().put("device", XenonApp.app.network.name).put("buddy", row.device) else JSONObject().put("device", row.device)
 
-// PairDialog says how the iPhone or iPad pairs with this phone, from its own
-// Bluetooth settings, then has this phone wait to be its keyboard.
+// PairDialog says how the device that is to be the keyboard pairs, from the
+// other one's Bluetooth settings, then has the keyboard wait for it: this
+// phone, or the buddy row's device.
 @Composable
-private fun PairDialog(device: String, call: Call, close: () -> Unit) {
+private fun PairDialog(row: XenonApp.ControlRow, buddy: Boolean, call: Call, close: () -> Unit) {
     AlertDialog(
         onDismissRequest = close,
-        title = { Text(stringResource(R.string.pair_title, device)) },
-        text = { Text(stringResource(R.string.pair_how, device)) },
+        title = { Text(if (buddy) row.device else stringResource(R.string.pair_title, row.device)) },
+        text = { Text(stringResource(if (buddy) R.string.pair_how_iphone else R.string.pair_how, row.device)) },
         confirmButton = {
             TextButton(onClick = {
                 close()
-                call("pair", JSONObject().put("device", device)) {}
+                call("pair", about(row, buddy)) {}
             }) { Text(stringResource(R.string.control_pair)) }
         },
         dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.common_cancel)) } },

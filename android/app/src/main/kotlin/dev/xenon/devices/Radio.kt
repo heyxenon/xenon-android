@@ -31,6 +31,7 @@ class Radio(private val context: Context) {
     private val adapter = context.getSystemService(BluetoothManager::class.java).adapter
     private val callbacks = Executors.newSingleThreadExecutor()
     private val names = context.getSharedPreferences("bluetooth-names", Context.MODE_PRIVATE) // pair's devices, by Go's name
+    private val network = context.getSharedPreferences("bluetooth-network", Context.MODE_PRIVATE) // this phone's address on the network, for the doorbell
     private val sent = ConcurrentHashMap<Int, ByteArray>()
     private val doorbell = Doorbell(context)
     @Volatile private var hid: BluetoothHidDevice? = null
@@ -42,6 +43,13 @@ class Radio(private val context: Context) {
 
     private val heard = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED) {
+                when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, 0)) {
+                    BluetoothAdapter.STATE_ON -> runCatching { serveDoorbell() }
+                    BluetoothAdapter.STATE_TURNING_OFF -> doorbell.close() // its service ends with Bluetooth
+                }
+                return
+            }
             val device = IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java) ?: return
             when (intent.action) {
                 BluetoothDevice.ACTION_ACL_CONNECTED -> answered = device
@@ -75,7 +83,26 @@ class Radio(private val context: Context) {
     }
 
     init {
-        ContextCompat.registerReceiver(context, heard, IntentFilter(BluetoothDevice.ACTION_ACL_CONNECTED).apply { addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED) }, ContextCompat.RECEIVER_EXPORTED)
+        val events = IntentFilter(BluetoothDevice.ACTION_ACL_CONNECTED).apply {
+            addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+        }
+        ContextCompat.registerReceiver(context, heard, events, ContextCompat.RECEIVER_EXPORTED)
+        runCatching { serveDoorbell() } // a doorbell that can't open now opens once Bluetooth turns on
+    }
+
+    /** serve keeps this phone's address on the network, which the doorbell shows, and opens the doorbell if it can now. */
+    fun serve(address: String) {
+        network.edit().putString("address", address).apply()
+        runCatching { serveDoorbell() }
+    }
+
+    // serveDoorbell opens the doorbell when this phone is someone's keyboard
+    // and Nearby devices is allowed; it never asks for that itself.
+    private fun serveDoorbell() {
+        val address = network.getString("address", null) ?: return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || !adapter.isEnabled || !context.bluetoothAllowed() || names.all.isEmpty()) return
+        doorbell.serve(address)
     }
 
     /** run does one of Go's radio ops and returns once it is done. */
@@ -84,11 +111,12 @@ class Radio(private val context: Context) {
         if (!adapter.isEnabled) throw failure("bluetooth.off")
         allowed()
         val o = JSONObject(op)
-        val name = o.getString("name")
+        val name = o.optString("name")
         when (o.getString("do")) {
             "pair" -> {
                 up(o.getString("descriptor"))
                 pair(name)
+                serveDoorbell()
             }
             "link" -> {
                 up(o.getString("descriptor"))
@@ -97,8 +125,10 @@ class Radio(private val context: Context) {
             "send" -> send(name, o.getJSONArray("reports"))
             "unlink" -> unlink(name)
             "forget" -> forget(name)
-            "serve" -> doorbell.serve(name)
-            "ring" -> doorbell.ring(o.getString("bell"))
+            "ring" -> {
+                serveDoorbell()
+                doorbell.ring(o.getString("bell"))
+            }
         }
     }
 

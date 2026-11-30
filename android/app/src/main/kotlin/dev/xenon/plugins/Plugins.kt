@@ -11,7 +11,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-// When is what sets a plugin off: a schedule, at, or an event it is on, such as "place" with its circle.
+// When is one thing that sets a plugin off: a schedule, at, or an event it is on, such as "place" with its circle.
 data class When(val at: String, val on: String, val lat: Double, val lon: Double, val metres: Double) {
     constructor(json: JSONObject) : this(
         json.optString("at"),
@@ -27,7 +27,7 @@ data class Plugin(
     val name: String,
     val title: String,
     val about: String,
-    val trigger: When,
+    val triggers: List<When>,
     val tools: List<String>,
     val prompt: String,
     val on: Boolean,
@@ -38,7 +38,7 @@ data class Plugin(
         json.getString("name"),
         json.getString("title"),
         json.getString("about"),
-        When(json.getJSONObject("when")),
+        json.getJSONArray("when").let { triggers -> List(triggers.length()) { When(triggers.getJSONObject(it)) } },
         json.optJSONArray("tools")?.let { tools -> List(tools.length()) { tools.getString(it) } }.orEmpty(),
         json.optString("prompt"),
         json.optBoolean("on"),
@@ -80,5 +80,10 @@ class Plugins(private val call: (name: String, args: String) -> String, private 
     // Before Go starts there's no one to tell, so the error is dropped.
     fun event(heard: JSONObject) {
         telling.execute { runCatching { call("plugin.event", heard.toString()) } }
+    }
+
+    // answer tells Go the person's answer to a plugin's notice: the button pressed or the text typed.
+    fun answer(answer: JSONObject) {
+        telling.execute { runCatching { call("plugin.answer", answer.toString()) } }
     }
 }

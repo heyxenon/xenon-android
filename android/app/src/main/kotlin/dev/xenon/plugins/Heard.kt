@@ -6,6 +6,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.hardware.Sensor
+import android.hardware.SensorManager
+import android.hardware.TriggerEvent
+import android.hardware.TriggerEventListener
 import android.location.LocationManager
 import android.os.BatteryManager
 import android.os.Build
@@ -15,7 +19,7 @@ import dev.xenon.XenonApp
 import dev.xenon.tools.notices.appName
 import org.json.JSONObject
 
-// Heard tells the plugins of the power, the screen, Bluetooth and places; NoticeListener tells of notices and Do Not Disturb.
+// Heard tells the plugins of the power, the screen, Bluetooth, places and motion; NoticeListener tells of notices and Do Not Disturb.
 class Heard(private val context: Context, private val plugins: Plugins) {
     // The power as last told, as Android tells it again for every small change.
     private var plugged: Boolean? = null
@@ -23,6 +27,18 @@ class Heard(private val context: Context, private val plugins: Plugins) {
 
     // The circles watched now, by plugin name.
     private val armed = mutableMapOf<String, When>()
+
+    private val sensors = context.getSystemService(SensorManager::class.java)
+    private val motion: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)
+    private var watchingMotion = false
+
+    // The sensor tells once and then stops, so each time it is asked again.
+    private val moved = object : TriggerEventListener() {
+        override fun onTrigger(event: TriggerEvent) {
+            plugins.event(JSONObject().put("kind", "motion"))
+            sensors.requestTriggerSensor(this, motion)
+        }
+    }
 
     private val heard = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -68,9 +84,24 @@ class Heard(private val context: Context, private val plugins: Plugins) {
         plugins.event(JSONObject().put("kind", "bluetooth").put("state", state).put("name", name))
     }
 
-    // A circle armed again tells of entering at once while the phone is inside it, so one already watched is left alone.
+    // arm watches what the plugins that are on wait for: their places and motion.
     fun arm(list: List<Plugin>) {
-        val places = list.filter { it.on }.mapNotNull { plugin -> plugin.triggers.find { it.on == "place" }?.let { plugin.name to it } }.toMap()
+        val on = list.filter { it.on }
+        armMotion(on.any { plugin -> plugin.triggers.any { it.on == "motion" } })
+        armPlaces(on)
+    }
+
+    // Motion is watched only while a plugin waits for it, as the sensor wakes the phone each time it moves.
+    private fun armMotion(wanted: Boolean) {
+        val sensor = motion ?: return
+        if (wanted == watchingMotion) return
+        watchingMotion = wanted
+        if (wanted) sensors.requestTriggerSensor(moved, sensor) else sensors.cancelTriggerSensor(moved, sensor)
+    }
+
+    // A circle armed again tells of entering at once while the phone is inside it, so one already watched is left alone.
+    private fun armPlaces(on: List<Plugin>) {
+        val places = on.mapNotNull { plugin -> plugin.triggers.find { it.on == "place" }?.let { plugin.name to it } }.toMap()
         val locations = context.getSystemService(LocationManager::class.java)
         for (name in armed.keys - places.keys) {
             locations.removeProximityAlert(crossing(name))
@@ -123,3 +154,6 @@ class Heard(private val context: Context, private val plugins: Plugins) {
         const val PLUGIN = "plugin"
     }
 }
+
+// hasMotionSensor is true when the device has a sensor that tells it started to move; not every device does.
+fun Context.hasMotionSensor() = getSystemService(SensorManager::class.java).getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION) != null

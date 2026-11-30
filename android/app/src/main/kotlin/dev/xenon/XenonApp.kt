@@ -28,6 +28,7 @@ import dev.xenon.devices.Radio
 import dev.xenon.model.Accounts
 import dev.xenon.model.Sources
 import dev.xenon.plugins.Heard
+import dev.xenon.plugins.PluginNotice
 import dev.xenon.plugins.Plugins
 import dev.xenon.shared.R
 import dev.xenon.sharing.Encoding
@@ -171,6 +172,7 @@ class XenonApp : DeviceApp() {
         if (topic in Chats.TOPICS) return chats.onEvent(topic, body)
         if (topic == "sources") return sources.onEvent(body)
         if (topic == "plugins") return plugins.onEvent(body)
+        if (topic == "notify") return PluginNotice.show(this, body)
         if (topic == "account") {
             accounts.onEvent(body)
             val account = JSONObject(body)

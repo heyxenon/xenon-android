@@ -90,7 +90,7 @@ private fun PluginRow(plugin: Plugin, turn: (Boolean) -> Unit, run: () -> Unit, 
                 Column {
                     Text(plugin.about)
                     val how = stringResource(if (plugin.prompt.isNotEmpty()) R.string.plugins_thinks else R.string.plugins_runs_code)
-                    Text("$how · ${stringResource(triggerWord(plugin.trigger))}")
+                    Text((listOf(how) + plugin.triggers.map { stringResource(triggerWord(it)) }).joinToString(" · "))
                     if (plugin.prompt.isNotEmpty()) {
                         Text("“${plugin.prompt}”", maxLines = 3, overflow = TextOverflow.Ellipsis)
                     } else {
@@ -100,7 +100,7 @@ private fun PluginRow(plugin: Plugin, turn: (Boolean) -> Unit, run: () -> Unit, 
                     if (plugin.problem.isNotEmpty()) {
                         Text(stringResource(R.string.plugins_failed, context.said(plugin.problem)), color = colors.error)
                     }
-                    needed(context, plugin.trigger.on)?.let { permission ->
+                    plugin.triggers.mapNotNull { needed(context, it.on) }.distinct().forEach { permission ->
                         Text(
                             stringResource(R.string.plugins_needs, stringResource(permission)),
                             Modifier.clickable(role = Role.Button, onClick = openPermissions),
@@ -133,6 +133,8 @@ private fun PluginRow(plugin: Plugin, turn: (Boolean) -> Unit, run: () -> Unit, 
 @StringRes
 private fun triggerWord(trigger: When) = if (trigger.at.isNotEmpty()) R.string.plugins_on_time else when (trigger.on) {
     "notice" -> R.string.plugins_on_notice
+    "notice_removed" -> R.string.plugins_on_notice_removed
+    "reply" -> R.string.plugins_on_reply
     "power" -> R.string.plugins_on_power
     "screen" -> R.string.plugins_on_screen
     "place" -> R.string.plugins_on_place
@@ -145,7 +147,7 @@ private fun triggerWord(trigger: When) = if (trigger.at.isNotEmpty()) R.string.p
 @StringRes
 private fun needed(context: Context, on: String): Int? {
     val (title, accesses) = when (on) {
-        "notice", "focus" -> R.string.permissions_notices to listOf(NoticeListener.access(context))
+        "notice", "notice_removed", "focus" -> R.string.permissions_notices to listOf(NoticeListener.access(context))
         "place" -> R.string.permissions_location_always to locationAlways()
         "bluetooth" -> R.string.permissions_nearby_devices to nearbyDevices()
         else -> return null

@@ -1,0 +1,91 @@
+package dev.xenon.plugins
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.RemoteInput
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import dev.xenon.Notices
+import dev.xenon.XenonApp
+import dev.xenon.shared.R
+import org.json.JSONArray
+import org.json.JSONObject
+
+// PluginNotice shows the notices Go's event "notify" carries, with their
+// buttons and reply box, and tells Go the person's answer.
+object PluginNotice {
+    private const val CHANNEL = "plugins"
+    private const val PLUGIN = "plugin"
+    private const val NOTICE = "notice"
+    private const val BUTTON = "button"
+    private const val TEXT = "text"
+
+    // Each notice is told apart by its id as the tag, so many can show at once.
+    fun show(context: Context, body: String) {
+        val notice = JSONObject(body)
+        val id = notice.getString("id")
+        val plugin = notice.optString("plugin")
+        val notices = context.getSystemService(NotificationManager::class.java)
+        notices.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.plugins_title), NotificationManager.IMPORTANCE_DEFAULT))
+        val text = notice.optString("text")
+        val shown = Notification.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(notice.getString("title"))
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setContentIntent(openXenon(context))
+            .setAutoCancel(true)
+        val buttons = notice.optJSONArray("buttons") ?: JSONArray()
+        for (i in 0 until buttons.length()) {
+            val button = buttons.getString(i)
+            val press = answered(context, plugin, id).putExtra(BUTTON, button)
+            shown.addAction(Notification.Action.Builder(null, button, broadcast(context, press, PendingIntent.FLAG_IMMUTABLE)).build())
+        }
+        notice.optString("reply").ifEmpty { null }?.let { hint ->
+            shown.addAction(replyAction(context, answered(context, plugin, id), hint))
+        }
+        notices.notify(id, Notices.PLUGIN, shown.build())
+    }
+
+    // Mutable, as Android adds the typed text to it.
+    private fun replyAction(context: Context, reply: Intent, hint: String): Notification.Action {
+        val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+        val box = RemoteInput.Builder(TEXT).setLabel(hint).build()
+        return Notification.Action.Builder(null, context.getString(R.string.plugins_reply), broadcast(context, reply, mutable))
+            .addRemoteInput(box)
+            .build()
+    }
+
+    private fun answered(context: Context, plugin: String, id: String) =
+        Intent(context, Answered::class.java).putExtra(PLUGIN, plugin).putExtra(NOTICE, id)
+
+    // Each action needs its own request code, or Android hands every one the same intent.
+    private fun broadcast(context: Context, intent: Intent, flags: Int): PendingIntent {
+        val code = (intent.getStringExtra(NOTICE) + intent.getStringExtra(BUTTON)).hashCode()
+        return PendingIntent.getBroadcast(context, code, intent, PendingIntent.FLAG_UPDATE_CURRENT or flags)
+    }
+
+    private fun openXenon(context: Context): PendingIntent {
+        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)!!
+        return PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    // Answered hears a button pressed or a reply typed. A notice from a chat
+    // has no plugin waiting for its answer, so it only goes away.
+    class Answered : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val plugin = intent.getStringExtra(PLUGIN).orEmpty()
+            val id = intent.getStringExtra(NOTICE).orEmpty()
+            context.getSystemService(NotificationManager::class.java).cancel(id, Notices.PLUGIN)
+            if (plugin.isEmpty()) return
+            val answer = JSONObject().put("plugin", plugin).put("notice", id)
+            intent.getStringExtra(BUTTON)?.let { answer.put("button", it) }
+            RemoteInput.getResultsFromIntent(intent)?.getCharSequence(TEXT)?.let { answer.put("text", it.toString()) }
+            XenonApp.app.plugins.answer(answer)
+        }
+    }
+}

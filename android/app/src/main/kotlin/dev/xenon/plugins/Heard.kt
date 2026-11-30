@@ -69,7 +69,7 @@ class Heard(private val context: Context, private val plugins: Plugins) {
 
     // A circle armed again tells of entering at once while the phone is inside it, so one already watched is left alone.
     fun arm(list: List<Plugin>) {
-        val places = list.filter { it.on && it.trigger.on == "place" }.associate { it.name to it.trigger }
+        val places = list.filter { it.on }.mapNotNull { plugin -> plugin.triggers.find { it.on == "place" }?.let { plugin.name to it } }.toMap()
         val locations = context.getSystemService(LocationManager::class.java)
         for (name in armed.keys - places.keys) {
             locations.removeProximityAlert(crossing(name))

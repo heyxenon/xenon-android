@@ -26,17 +26,23 @@ class NoticeListener : NotificationListenerService() {
         connected = null
     }
 
+    override fun onNotificationPosted(sbn: StatusBarNotification) = tell("notice", sbn)
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification) = tell("notice_removed", sbn)
+
     // A group's summary only repeats the notices under it.
-    override fun onNotificationPosted(sbn: StatusBarNotification) {
+    private fun tell(kind: String, sbn: StatusBarNotification) {
         if (sbn.packageName == packageName || sbn.summarizes(activeNotifications.orEmpty())) return
-        val extras = sbn.notification.extras
-        val notice = JSONObject()
-            .put("kind", "notice")
+        val notice = sbn.notification
+        val heard = JSONObject()
+            .put("kind", kind)
             .put("key", sbn.key)
             .put("app", appName(sbn.packageName))
-            .put("title", extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty())
-            .put("text", extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty())
-        XenonApp.app.plugins.event(notice)
+            .put("from", notice.sender)
+            .put("category", notice.kind)
+            .put("title", notice.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty())
+            .put("text", notice.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty())
+        XenonApp.app.plugins.event(heard)
     }
 
     override fun onInterruptionFilterChanged(interruptionFilter: Int) {

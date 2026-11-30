@@ -139,9 +139,12 @@ class Plugins(private val call: (name: String, args: String) -> String, private 
         telling.execute { runCatching { call("plugin.signal", signal.toString()) } }
     }
 
-    // due runs the schedules that came due, as Due's alarm rings.
-    fun due() {
-        telling.execute { runCatching { call("plugins.due", "{}") } }
+    // due runs the schedules that came due, as Due's alarm rings, then calls done.
+    fun due(done: () -> Unit) {
+        telling.execute {
+            runCatching { call("plugins.due", "{}") }
+            done()
+        }
     }
 }
 

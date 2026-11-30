@@ -1,5 +1,6 @@
 package dev.xenon.plugins
 
+import android.app.KeyguardManager
 import android.app.PendingIntent
 import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
@@ -10,19 +11,25 @@ import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.hardware.TriggerEvent
 import android.hardware.TriggerEventListener
-import android.location.LocationManager
 import android.os.BatteryManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
+import com.google.android.gms.location.Geofence
+import com.google.android.gms.location.GeofencingEvent
+import com.google.android.gms.location.GeofencingRequest
+import com.google.android.gms.location.LocationServices
 import dev.xenon.XenonApp
-import dev.xenon.tools.notices.appName
 import org.json.JSONObject
 
 // Heard tells the plugins of the power, the screen, Bluetooth, places and motion; NoticeListener tells of notices and Do Not Disturb.
 class Heard(private val context: Context, private val plugins: Plugins) {
-    // The circles armed, by plugin name, kept past the process: Android keeps watching them until the phone restarts.
-    private val armed = context.getSharedPreferences("places", Context.MODE_PRIVATE)
+    // The circles armed in this process, by plugin name. A new process, as after a restart, arms them all again.
+    private val armed = mutableMapOf<String, When>()
+    private val geofences = LocationServices.getGeofencingClient(context)
+
+    private val keyguard = context.getSystemService(KeyguardManager::class.java)
+    private var locked = false
 
     private val sensors = context.getSystemService(SensorManager::class.java)
     private val motion = context.motionSensor()
@@ -32,7 +39,7 @@ class Heard(private val context: Context, private val plugins: Plugins) {
     private val moved = object : TriggerEventListener() {
         override fun onTrigger(event: TriggerEvent) {
             plugins.event(JSONObject().put("kind", "motion"))
-            sensors.requestTriggerSensor(this, motion)
+            sensors.requestTriggerSensor(this, event.sensor)
         }
     }
 
@@ -40,8 +47,9 @@ class Heard(private val context: Context, private val plugins: Plugins) {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 Intent.ACTION_BATTERY_CHANGED -> power(intent)
-                Intent.ACTION_SCREEN_OFF -> plugins.event(JSONObject().put("kind", "screen").put("state", "locked"))
-                Intent.ACTION_USER_PRESENT -> plugins.event(JSONObject().put("kind", "screen").put("state", "unlocked"))
+                // The keyguard locks some seconds after the screen goes off, or shows it locked as the screen comes on.
+                Intent.ACTION_SCREEN_OFF, Intent.ACTION_SCREEN_ON -> if (keyguard.isKeyguardLocked) screen(locked = true)
+                Intent.ACTION_USER_PRESENT -> screen(locked = false)
                 BluetoothDevice.ACTION_ACL_CONNECTED -> bluetooth(intent, "connected")
                 BluetoothDevice.ACTION_ACL_DISCONNECTED -> bluetooth(intent, "gone")
             }
@@ -52,6 +60,7 @@ class Heard(private val context: Context, private val plugins: Plugins) {
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_BATTERY_CHANGED)
             addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_USER_PRESENT)
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
             addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
@@ -64,6 +73,13 @@ class Heard(private val context: Context, private val plugins: Plugins) {
         val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
         val percent = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
         plugins.event(JSONObject().put("kind", "power").put("plugged", plugged).put("percent", percent))
+    }
+
+    // screen tells of each lock and unlock once, however often the screen goes off and on between.
+    private fun screen(locked: Boolean) {
+        if (locked == this.locked) return
+        this.locked = locked
+        plugins.event(JSONObject().put("kind", "screen").put("state", if (locked) "locked" else "unlocked"))
     }
 
     private fun bluetooth(intent: Intent, state: String) {
@@ -92,51 +108,50 @@ class Heard(private val context: Context, private val plugins: Plugins) {
         if (wanted) sensors.requestTriggerSensor(moved, sensor) else sensors.cancelTriggerSensor(moved, sensor)
     }
 
-    // A circle armed again tells of entering at once while the phone is inside it, so one
-    // Android still watches is left alone, also when xenon starts again.
+    // armPlaces watches the circle of each place plugin that is on. Arming tells nothing by itself, as on
+    // Apple's devices, so the circles are armed again whenever xenon starts, also after a restart.
     private fun armPlaces(on: List<Plugin>) {
-        val places = on.mapNotNull { plugin -> plugin.triggers.find { it.on == "place" }?.let { plugin.name to circle(it) } }.toMap()
-        val locations = context.getSystemService(LocationManager::class.java)
-        for (name in armed.all.keys - places.keys) {
-            locations.removeProximityAlert(crossing(name))
-            armed.edit().remove(name).apply()
-        }
-        for ((name, circle) in places) {
-            if (armed.getString(name, null) == circle && watched(name)) continue
-            val crossing = crossing(name)
-            locations.removeProximityAlert(crossing)
-            val (lat, lon, metres) = circle.split(",").map { it.toDouble() }
+        val places = on.mapNotNull { plugin -> plugin.triggers.find { it.on == "place" }?.let { plugin.name to it } }.toMap()
+        val gone = armed.keys - places.keys
+        if (gone.isNotEmpty()) geofences.removeGeofences(gone.toList())
+        armed -= gone
+        for ((name, place) in places) {
+            if (armed[name] == place) continue
             try {
-                locations.addProximityAlert(lat, lon, metres.toFloat(), -1, crossing)
-                armed.edit().putString(name, circle).apply()
+                geofences.addGeofences(request(name, place), crossing())
+                armed[name] = place
             } catch (_: SecurityException) {
                 // Location all the time is off, which the plugin's row says.
             }
         }
     }
 
-    private fun circle(place: When) = "${place.lat},${place.lon},${place.metres}"
-
-    // A restart forgets every circle and its intent, so a circle is still watched while its intent is.
-    private fun watched(name: String): Boolean {
-        val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
-        return PendingIntent.getBroadcast(context, name.hashCode(), crossed(name), PendingIntent.FLAG_NO_CREATE or mutable) != null
+    // Each circle goes by its plugin's name, which arming again replaces.
+    private fun request(name: String, place: When): GeofencingRequest {
+        val circle = Geofence.Builder()
+            .setRequestId(name)
+            .setCircularRegion(place.lat, place.lon, place.metres.toFloat())
+            .setExpirationDuration(Geofence.NEVER_EXPIRE)
+            .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT)
+            .build()
+        return GeofencingRequest.Builder().setInitialTrigger(0).addGeofence(circle).build()
     }
 
-    // Mutable, as Android adds whether the phone went in or out.
-    private fun crossing(name: String): PendingIntent {
+    // Mutable, as Android adds which circles the phone crossed and how.
+    private fun crossing(): PendingIntent {
         val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
-        return PendingIntent.getBroadcast(context, name.hashCode(), crossed(name), PendingIntent.FLAG_UPDATE_CURRENT or mutable)
+        return PendingIntent.getBroadcast(context, 0, Intent(context, Crossed::class.java), PendingIntent.FLAG_UPDATE_CURRENT or mutable)
     }
 
-    private fun crossed(name: String) = Intent(context, Crossed::class.java).putExtra(PLUGIN, name)
-
-    // Crossed hears the phone go in or out of a place plugin's circle.
+    // Crossed hears the phone go in or out of place plugins' circles.
     class Crossed : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            val entered = intent.getBooleanExtra(LocationManager.KEY_PROXIMITY_ENTERING, false)
-            val place = JSONObject().put("kind", "place").put("plugin", intent.getStringExtra(PLUGIN)).put("state", if (entered) "enter" else "exit")
-            XenonApp.app.plugins.event(place)
+            val crossed = GeofencingEvent.fromIntent(intent) ?: return
+            if (crossed.hasError()) return
+            val state = if (crossed.geofenceTransition == Geofence.GEOFENCE_TRANSITION_ENTER) "enter" else "exit"
+            for (circle in crossed.triggeringGeofences.orEmpty()) {
+                XenonApp.app.plugins.event(JSONObject().put("kind", "place").put("plugin", circle.requestId).put("state", state))
+            }
         }
     }
 
@@ -150,16 +165,9 @@ class Heard(private val context: Context, private val plugins: Plugins) {
             val signal = JSONObject()
                 .put("name", name)
                 .put("text", intent.getStringExtra("text"))
-                .put("from", sender?.let { context.appName(it) } ?: ANOTHER_APP)
+                .put("from", sender ?: "app")
             XenonApp.app.plugins.signal(signal)
         }
-    }
-
-    private companion object {
-        const val PLUGIN = "plugin"
-
-        // ANOTHER_APP is Go's word for a sender Android didn't name, so it reads in the person's language.
-        val ANOTHER_APP = JSONObject().put("word", "plugins.another_app").toString()
     }
 }
 

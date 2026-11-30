@@ -76,16 +76,13 @@ class Radio(private val context: Context) {
 
     init {
         ContextCompat.registerReceiver(context, heard, IntentFilter(BluetoothDevice.ACTION_ACL_CONNECTED).apply { addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED) }, ContextCompat.RECEIVER_EXPORTED)
-        // An iPhone that paired listens for the doorbell from the start.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && adapter.isEnabled && context.bluetoothAllowed() && names.all.isNotEmpty()) doorbell.serve()
     }
 
     /** run does one of Go's radio ops and returns once it is done. */
     fun run(op: String) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) throw Exception(CANT)
-        if (!adapter.isEnabled) throw Exception("Bluetooth is off.")
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) throw failure("bluetooth.cant_be_keyboard")
+        if (!adapter.isEnabled) throw failure("bluetooth.off")
         allowed()
-        doorbell.serve()
         val o = JSONObject(op)
         val name = o.getString("name")
         when (o.getString("do")) {
@@ -100,6 +97,7 @@ class Radio(private val context: Context) {
             "send" -> send(name, o.getJSONArray("reports"))
             "unlink" -> unlink(name)
             "forget" -> forget(name)
+            "serve" -> doorbell.serve(name)
             "ring" -> doorbell.ring(o.getString("bell"))
         }
     }
@@ -112,7 +110,7 @@ class Radio(private val context: Context) {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         val end = SystemClock.elapsedRealtime() + PAIR_MS
         while (!context.bluetoothAllowed()) {
-            if (SystemClock.elapsedRealtime() >= end) throw Exception("Allow Nearby devices for xenon on this phone.")
+            if (SystemClock.elapsedRealtime() >= end) throw failure("bluetooth.allow_nearby")
             Thread.sleep(POLL_MS)
         }
     }
@@ -128,7 +126,7 @@ class Radio(private val context: Context) {
     private fun up(base64: String) {
         if (registered) return
         val descriptor = Base64.getDecoder().decode(base64)
-        if (descriptor.isEmpty()) throw Exception(CANT)
+        if (descriptor.isEmpty()) throw failure("bluetooth.cant_be_keyboard")
         val proxy = object : BluetoothProfile.ServiceListener {
             override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
                 hid = proxy as BluetoothHidDevice
@@ -146,7 +144,7 @@ class Radio(private val context: Context) {
         while (!registered && !refused && SystemClock.elapsedRealtime() < end) Thread.sleep(POLL_MS)
         if (registered) return
         down()
-        throw Exception(CANT)
+        throw failure("bluetooth.cant_be_keyboard")
     }
 
     private fun down() {
@@ -177,11 +175,11 @@ class Radio(private val context: Context) {
             }
             Thread.sleep(POLL_MS)
         }
-        throw Exception("$name didn't pair. Tap this phone in its Bluetooth settings.")
+        throw failure("bluetooth.didnt_pair", "device" to name, "computer" to adapter.name)
     }
 
     private fun linked(name: String): BluetoothDevice {
-        val device = paired(name) ?: throw Exception(FORGOTTEN)
+        val device = paired(name) ?: throw failure("bluetooth.forgotten", "device" to name)
         if (host == device) return device
         host?.let { hid?.disconnect(it) }
         answered = null
@@ -192,8 +190,8 @@ class Radio(private val context: Context) {
         }
         if (host == device) return device
         hid?.disconnect(device)
-        if (answered != device && device.bondState == BluetoothDevice.BOND_BONDED) throw Exception(AWAY)
-        throw Exception(FORGOTTEN)
+        if (answered != device && device.bondState == BluetoothDevice.BOND_BONDED) throw failure("bluetooth.out_of_reach", "device" to name)
+        throw failure("bluetooth.forgotten", "device" to name)
     }
 
     private fun send(name: String, reports: JSONArray) {
@@ -202,7 +200,7 @@ class Radio(private val context: Context) {
             val report = reports.getJSONObject(at)
             val id = report.getInt("id")
             val data = Base64.getDecoder().decode(report.getString("data"))
-            if (hid?.sendReport(to, id, data) != true) throw Exception(AWAY)
+            if (hid?.sendReport(to, id, data) != true) throw failure("bluetooth.out_of_reach", "device" to name)
             sent[id] = data
         }
     }
@@ -217,7 +215,7 @@ class Radio(private val context: Context) {
         val device = paired(name) ?: return
         if (host == device) hid?.disconnect(device)
         val removed = runCatching { device.javaClass.getMethod("removeBond").invoke(device) == true }.getOrDefault(false)
-        if (!removed) throw Exception("Unpair $name in this phone's Bluetooth settings.")
+        if (!removed) throw failure("bluetooth.unpair_here", "device" to name)
     }
 
     // paired is the bonded device pair took under name: going by its Bluetooth
@@ -228,12 +226,13 @@ class Radio(private val context: Context) {
     }
 
     private companion object {
-        const val CANT = "This device can't be a Bluetooth keyboard."
-        const val AWAY = "It's out of reach."
-        const val FORGOTTEN = "It forgot this phone. Pair again."
         const val PAIR_MS = 120_000L
         const val STARTING_MS = 10_000L
         const val LINK_MS = 10_000L
         const val POLL_MS = 500L
     }
 }
+
+/** failure is an error Go hands the app as a word, e.g. {"word":"bluetooth.off"}, so it shows in the person's language. */
+fun failure(word: String, vararg args: Pair<String, String>) =
+    Exception(JSONObject().put("word", word).put("args", JSONObject(args.toMap())).toString())

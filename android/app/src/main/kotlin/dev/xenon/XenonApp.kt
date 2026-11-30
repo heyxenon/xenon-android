@@ -126,6 +126,7 @@ class XenonApp : DeviceApp() {
         return settings(this, tools, pickedModel(), getSharedPreferences(PICKED, MODE_PRIVATE).getString("think_on", null))
             .put("buddy", buddy)
             .put("touch", buddy) // a buddy is a touchscreen too
+            .put("doorbell", buddy) // and serves a doorbell for an iPhone's xenon
             .put("presses", Presser.current != null)
     }
 

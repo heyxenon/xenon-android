@@ -73,9 +73,8 @@ class Doorbell(private val context: Context) {
         manager.adapter.bluetoothLeAdvertiser?.startAdvertising(settings, AdvertiseData.Builder().addServiceUuid(ParcelUuid(SERVICE)).build(), advertised)
     }
 
-    /** ring tells every subscribed iPhone Go's signed ring, "<iphone> <number> <signature>", and returns once one writes answer back. */
-    fun ring(ring: String, answer: String) {
-        val iphone = ring.substringBefore(' ')
+    /** ring tells every subscribed iPhone Go's signed ring, "<number> <signature>", for iphone, and returns once one writes answer back. */
+    fun ring(ring: String, answer: String, iphone: String) {
         if (subscribed.isEmpty()) throw failure("bluetooth.not_listening", "device" to iphone)
         val answered = CountDownLatch(1)
         waiting[answer] = answered

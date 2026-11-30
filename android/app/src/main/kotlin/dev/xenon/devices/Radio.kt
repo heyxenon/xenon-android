@@ -109,7 +109,6 @@ class Radio(private val context: Context) {
                 up(o.getString("descriptor"))
                 pair(name)
                 runCatching { serveDoorbell() } // the pairing stands; the next ring opens it again
-
             }
             "link" -> {
                 up(o.getString("descriptor"))
@@ -120,7 +119,7 @@ class Radio(private val context: Context) {
             "forget" -> forget(name)
             "ring" -> {
                 serveDoorbell()
-                doorbell.ring(o.getString("bell"), o.getString("answer"))
+                doorbell.ring(o.getString("bell"), o.getString("answer"), o.getString("device"))
             }
         }
     }

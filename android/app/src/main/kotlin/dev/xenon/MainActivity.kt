@@ -45,6 +45,7 @@ import dev.xenon.firstrun.SignIn
 import dev.xenon.model.ModelPage
 import dev.xenon.permissions.Allowance
 import dev.xenon.permissions.PermissionsPage
+import dev.xenon.plugins.PluginsPage
 import dev.xenon.permissions.allowances
 import dev.xenon.shared.R
 import dev.xenon.sharing.captureIntent
@@ -234,6 +235,7 @@ class MainActivity : DeviceActivity() {
                 pairings = { Pairings(::call) },
             )
             Page.Permissions -> PermissionsPage(allowances(app), toChat)
+            Page.Plugins -> PluginsPage(app.plugins, toChat)
         }
     }
 
@@ -271,4 +273,4 @@ class MainActivity : DeviceActivity() {
     }
 }
 
-enum class Page { Chat, Model, Devices, Permissions }
+enum class Page { Chat, Model, Devices, Permissions, Plugins }

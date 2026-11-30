@@ -29,15 +29,19 @@ fun AnotherDevice(app: XenonApp) {
         scope.tryTo(context, { failed = it }) { app.thinkOn(peer.name) }
     }
     val devices = devices(app)
-    for (peer in devices) {
-        val answers = peer.model.isNotEmpty()
-        val detail = when {
-            !peer.online -> stringResource(R.string.devices_status_offline)
-            answers -> app.modelName(peer.model)
-            else -> stringResource(R.string.model_none)
+    if (devices.isNotEmpty()) {
+        Group(null) {
+            Rows(devices) { peer ->
+                val answers = peer.model.isNotEmpty()
+                val detail = when {
+                    !peer.online -> stringResource(R.string.devices_status_offline)
+                    answers -> app.modelName(peer.model)
+                    else -> stringResource(R.string.model_none)
+                }
+                val mark = if (peer.name == app.thinkingOn) ChoiceMark.Chosen else ChoiceMark.None
+                ChoiceRow(peer.label, detail, mark, device = peer.kind, online = peer.online, enabled = peer.online && answers) { use(peer) }
+            }
         }
-        val mark = if (peer.name == app.thinkingOn) ChoiceMark.Chosen else ChoiceMark.None
-        ChoiceRow(peer.label, detail, mark, icon = peer.kind, online = peer.online, enabled = peer.online && answers) { use(peer) }
     }
     val quiet = Modifier.padding(horizontal = Space.l, vertical = Space.s)
     if (devices.isEmpty()) Text(stringResource(R.string.devices_alone), quiet, color = MaterialTheme.colorScheme.onSurfaceVariant)

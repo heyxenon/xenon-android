@@ -100,7 +100,7 @@ private fun ThisDevice(app: XenonApp) {
     for (source in sources) {
         SourceRow(app, source, use = { tryTo { use(app, source) } }, remove = { tryTo { app.sources.remove(source) } }) {
             // The model on this phone starts or stops from its row.
-            if (source == app.local) StartStop(source, whileRunning = true) { start -> tryTo { app.runModel(start) } }
+            if (source == app.local && app.thinkingOn == null) StartStop(source, whileRunning = true) { start -> tryTo { app.runModel(start) } }
         }
     }
     failed?.let { Text(it, Modifier.padding(horizontal = Space.l), color = MaterialTheme.colorScheme.error) }

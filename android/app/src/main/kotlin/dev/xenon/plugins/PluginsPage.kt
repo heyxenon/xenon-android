@@ -192,6 +192,7 @@ private fun triggerWord(trigger: When) = if (trigger.at.isNotEmpty()) R.string.p
     "notice" -> R.string.plugins_on_notice
     "notice_removed" -> R.string.plugins_on_notice_removed
     "reply" -> R.string.plugins_on_reply
+    "signal" -> R.string.plugins_on_signal
     "power" -> R.string.plugins_on_power
     "screen" -> R.string.plugins_on_screen
     "place" -> R.string.plugins_on_place

@@ -128,6 +128,11 @@ class Plugins(private val call: (name: String, args: String) -> String, private 
     fun answer(answer: JSONObject) {
         telling.execute { runCatching { call("plugin.answer", answer.toString()) } }
     }
+
+    // signal tells Go of a signal another app sent, which sets off the plugins waiting for its name.
+    fun signal(signal: JSONObject) {
+        telling.execute { runCatching { call("plugin.signal", signal.toString()) } }
+    }
 }
 
 private fun plugins(listed: JSONArray) = List(listed.length()) { Plugin(listed.getJSONObject(it)) }

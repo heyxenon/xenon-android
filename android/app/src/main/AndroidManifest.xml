@@ -78,6 +78,12 @@
         <receiver android:name=".XenonApp$Stop" android:exported="false" />
         <receiver android:name=".plugins.Heard$Crossed" android:exported="false" />
         <receiver android:name=".plugins.PluginNotice$Answered" android:exported="false" />
+        <!-- Exported, so automation apps such as Tasker can set off plugins. -->
+        <receiver android:name=".plugins.Heard$Signaled" android:exported="true">
+            <intent-filter>
+                <action android:name="dev.xenon.SIGNAL" />
+            </intent-filter>
+        </receiver>
         <service
             android:name=".tools.screen.ScreenService"
             android:exported="false"

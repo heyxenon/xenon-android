@@ -12,6 +12,7 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import dev.xenon.XenonApp
+import dev.xenon.tools.notices.appName
 import org.json.JSONObject
 
 // Heard tells the plugins of the power, the screen, Bluetooth and places; NoticeListener tells of notices and Do Not Disturb.
@@ -101,6 +102,20 @@ class Heard(private val context: Context, private val plugins: Plugins) {
             val entered = intent.getBooleanExtra(LocationManager.KEY_PROXIMITY_ENTERING, false)
             val place = JSONObject().put("kind", "place").put("plugin", intent.getStringExtra(PLUGIN)).put("state", if (entered) "enter" else "exit")
             XenonApp.app.plugins.event(place)
+        }
+    }
+
+    // Signaled hears another app's dev.xenon.SIGNAL, as automation apps send,
+    // naming the app when Android says which one sent it.
+    class Signaled : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val name = intent.getStringExtra("name").orEmpty().ifEmpty { return }
+            val sender = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) sentFromPackage else null
+            val signal = JSONObject()
+                .put("name", name)
+                .put("text", intent.getStringExtra("text"))
+                .put("from", sender?.let { context.appName(it) } ?: "another app")
+            XenonApp.app.plugins.signal(signal)
         }
     }
 

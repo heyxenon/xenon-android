@@ -105,21 +105,25 @@ class Heard(private val context: Context, private val plugins: Plugins) {
         }
     }
 
-    // Signaled hears another app's dev.xenon.SIGNAL, as automation apps send,
-    // naming the app when Android says which one sent it.
+    // Signaled hears another app's dev.xenon.SIGNAL, as automation apps such as
+    // Tasker send; it is exported so they can, which lets any app send one.
     class Signaled : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val name = intent.getStringExtra("name").orEmpty().ifEmpty { return }
+            // Android 14 names the sender only when the sender opts in, which few do.
             val sender = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) sentFromPackage else null
             val signal = JSONObject()
                 .put("name", name)
                 .put("text", intent.getStringExtra("text"))
-                .put("from", sender?.let { context.appName(it) } ?: "another app")
+                .put("from", sender?.let { context.appName(it) } ?: ANOTHER_APP)
             XenonApp.app.plugins.signal(signal)
         }
     }
 
     private companion object {
         const val PLUGIN = "plugin"
+
+        // ANOTHER_APP is Go's word for a sender Android didn't name, so it reads in the person's language.
+        val ANOTHER_APP = JSONObject().put("word", "plugins.another_app").toString()
     }
 }

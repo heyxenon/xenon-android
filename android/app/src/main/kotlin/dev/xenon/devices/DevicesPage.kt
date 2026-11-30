@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.xenon.Network
 import dev.xenon.Peer
+import dev.xenon.XenonApp
 import dev.xenon.design.Heading
 import dev.xenon.design.Look.Space
 import dev.xenon.design.PageScaffold
@@ -51,7 +52,7 @@ fun DevicesPage(
         LazyColumn(contentPadding = padding) {
             item {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.devices_this, network.name.orEmpty()), style = MaterialTheme.typography.titleMedium) },
+                    headlineContent = { Text(stringResource(R.string.devices_this, XenonApp.own.label), style = MaterialTheme.typography.titleMedium) },
                     leadingContent = { DeviceBadge("phone", online = true) },
                 )
             }

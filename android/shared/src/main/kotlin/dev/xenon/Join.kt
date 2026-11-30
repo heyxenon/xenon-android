@@ -35,6 +35,9 @@ data class Network(
     val name: String? = null,
     val peers: List<Peer> = emptyList(),
 ) {
+    // labelOf is what people call device, as its row shows it: its label, else its name.
+    fun labelOf(device: String) = peers.find { it.name == device }?.label ?: device
+
     // after is the network after an event; other topics leave it as it is.
     fun after(topic: String, body: String): Network = when (topic) {
         "link" -> copy(link = JSONObject(body).getString("link"))

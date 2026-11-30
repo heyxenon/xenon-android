@@ -1,6 +1,7 @@
 package dev.xenon.devices
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
@@ -26,10 +27,15 @@ import org.json.JSONObject
 /** Call runs one of Go's calls off the UI thread, then done on it. */
 typealias Call = (name: String, args: JSONObject, done: () -> Unit) -> Unit
 
+// PeerActions offers to watch an online device that shows its screen, and to
+// control it when something can press on it.
 @Composable
 fun PeerActions(peer: Peer, call: Call) {
-    if (!peer.online || !(watchable(peer) || pressable(peer))) return
-    TextButton(onClick = { control(peer, call) }) { Text(stringResource(R.string.control_take)) }
+    if (!peer.online) return
+    Row {
+        if (watchable(peer)) TextButton(onClick = { XenonApp.watching = peer.name }) { Text(stringResource(R.string.control_watch)) }
+        if (pressable(peer)) TextButton(onClick = { control(peer, call) }) { Text(stringResource(R.string.control_take)) }
+    }
 }
 
 /** Pairings show who controls this phone and what it controls, each through a Bluetooth pairing. */
@@ -55,12 +61,12 @@ private fun Pairing(row: XenonApp.ControlRow, buddy: Boolean, call: Call) {
     var pairing by remember { mutableStateOf(false) }
     val busy = when {
         row.busy.isEmpty() -> null
-        buddy -> stringResource(R.string.control_busy_through_phone, row.busy)
-        else -> stringResource(R.string.control_busy, row.busy)
+        buddy -> stringResource(R.string.control_busy_through_phone, XenonApp.app.network.labelOf(row.busy))
+        else -> stringResource(R.string.control_busy, XenonApp.app.network.labelOf(row.busy))
     }
     ListItem(
         headlineContent = {
-            Text(row.device, color = if (row.online) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(XenonApp.app.network.labelOf(row.device), color = if (row.online) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
         },
         supportingContent = {
             Column {
@@ -90,8 +96,8 @@ private fun about(row: XenonApp.ControlRow, buddy: Boolean) =
 private fun PairDialog(row: XenonApp.ControlRow, buddy: Boolean, call: Call, close: () -> Unit) {
     AlertDialog(
         onDismissRequest = close,
-        title = { Text(if (buddy) row.device else stringResource(R.string.pair_title, row.device)) },
-        text = { Text(stringResource(if (buddy) R.string.pair_how_iphone else R.string.pair_how, row.device)) },
+        title = { Text(if (buddy) XenonApp.app.network.labelOf(row.device) else stringResource(R.string.pair_title, XenonApp.app.network.labelOf(row.device))) },
+        text = { Text(stringResource(if (buddy) R.string.pair_how_iphone else R.string.pair_how, XenonApp.app.network.labelOf(row.device))) },
         confirmButton = {
             TextButton(onClick = {
                 close()

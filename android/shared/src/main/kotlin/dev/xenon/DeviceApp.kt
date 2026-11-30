@@ -11,6 +11,7 @@ import bind.Xenon
 import dev.xenon.access.Gate
 import dev.xenon.tools.AppTools
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 import org.json.JSONObject
 
@@ -79,22 +80,22 @@ abstract class DeviceApp : Application(), Host {
         }
     }
 
+    // One rejoin at a time, so a second one stops the Xenon the first started instead of leaving it on the network.
+    private val rejoins = Executors.newSingleThreadExecutor()
+
     // Stopping the old Go side can take seconds, as it lets go of what it controls, so it stops off the main thread.
     open fun rejoin() {
-        val old = xenon
-        thread {
-            old.stop()
-            main.post {
-                network = Network()
-                join()
-            }
+        rejoins.execute {
+            xenon.stop()
+            main.post { network = Network() }
+            join()
         }
     }
 
     // It can take a minute, so call it off the main thread; when it throws, the device stays on the network.
+    // Go then says "removed", which rejoins.
     fun leave(anyway: Boolean) {
         call("leave", JSONObject().put("anyway", anyway).toString())
-        main.post { rejoin() }
     }
 
     private fun join() {

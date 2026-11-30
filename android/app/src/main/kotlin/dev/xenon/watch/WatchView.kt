@@ -77,7 +77,7 @@ fun WatchView(device: String, call: Call, modifier: Modifier) {
             Picture(device, controlling, call, Modifier.fillMaxSize())
         } else {
             Box(Modifier.fillMaxSize().touches().padding(Space.xl), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.control_no_picture, device), textAlign = TextAlign.Center, color = XenonTheme.colors.onPill)
+                Text(stringResource(R.string.control_no_picture, XenonApp.app.network.labelOf(device)), textAlign = TextAlign.Center, color = XenonTheme.colors.onPill)
             }
         }
         // In the corner, only the picture shows.
@@ -99,7 +99,7 @@ fun WatchView(device: String, call: Call, modifier: Modifier) {
 @Composable
 private fun Bar(device: String, controlling: Boolean, toggleTyping: () -> Unit, call: Call, close: () -> Unit) {
     val peer = XenonApp.app.network.peers.find { it.name == device }
-    val label = peer?.label ?: device
+    val label = XenonApp.app.network.labelOf(device)
     val activity = LocalActivity.current
     Surface(shape = RoundedCornerShape(Look.Radius.panel), color = XenonTheme.colors.pill, contentColor = XenonTheme.colors.onPill) {
         Column(Modifier.padding(horizontal = Space.m, vertical = Space.xs)) {
@@ -161,7 +161,7 @@ private fun Typing(device: String) {
             repeat(typed.codePointCount(same, typed.length)) { key("backspace") }
             if (now.length > same) XenonApp.app.send(JSONObject().put("text", now.substring(same)))
             typed = now
-        }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.control_type_on, device)) })
+        }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.control_type_on, XenonApp.app.network.labelOf(device))) })
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             TextButton(onClick = { key("back") }) { Text(stringResource(R.string.common_back)) }
             TextButton(onClick = { key("home") }) { Text(stringResource(R.string.control_home)) }

@@ -52,6 +52,7 @@ import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.rememberMarkdownState
+import dev.xenon.XenonApp
 import dev.xenon.design.Look
 import dev.xenon.design.Look.Space
 import dev.xenon.design.Mark
@@ -89,9 +90,10 @@ fun Feed(chats: Chats, unqueue: (Queued) -> Unit, modifier: Modifier) {
     }
 }
 
-// With nothing to answer, it says so and offers the model page; status is Go's word for who answers, as the model loading.
+// With nothing to answer, it says so and offers the model page; status is Go's word for who answers, as the model loading,
+// and model starts or stops the model on this phone.
 @Composable
-fun EmptyChat(modifier: Modifier, chooseModel: (() -> Unit)?, status: String? = null) {
+fun EmptyChat(modifier: Modifier, chooseModel: (() -> Unit)?, status: String? = null, model: @Composable () -> Unit = {}) {
     Column(
         modifier.padding(Space.xl),
         verticalArrangement = Arrangement.Center,
@@ -107,6 +109,7 @@ fun EmptyChat(modifier: Modifier, chooseModel: (() -> Unit)?, status: String? = 
         if (chooseModel != null) {
             Button(onClick = chooseModel, Modifier.padding(top = Space.l)) { Text(stringResource(R.string.model_choose_who)) }
         }
+        Box(Modifier.padding(top = Space.l)) { model() }
     }
 }
 
@@ -220,7 +223,7 @@ private fun Asked(
 
 @Composable
 private fun Waiting(message: Queued, sentHere: Boolean, unqueue: (Queued) -> Unit) {
-    val caption = if (sentHere) stringResource(R.string.chat_waiting) else stringResource(R.string.chat_waiting_from, message.from)
+    val caption = if (sentHere) stringResource(R.string.chat_waiting) else stringResource(R.string.chat_waiting_from, XenonApp.app.network.labelOf(message.from))
     Column(horizontalAlignment = Alignment.End) {
         Asked(message.text, color = MaterialTheme.colorScheme.surfaceContainerHigh, textColor = MaterialTheme.colorScheme.onSurface)
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -327,7 +330,7 @@ private fun AnnounceReply(chat: String?, running: Boolean, history: List<Entry>)
 private fun ended(turn: Turn, stoppedReplyLast: Boolean): String? = when (turn.state) {
     Turn.FAILED -> stringResource(R.string.chat_failed, said(turn.error))
     Turn.STOPPED -> if (stoppedReplyLast) null else stringResource(R.string.chat_stopped)
-    Turn.AWAY -> stringResource(R.string.chat_away, turn.device)
+    Turn.AWAY -> stringResource(R.string.chat_away, XenonApp.app.network.labelOf(turn.device))
     else -> null
 }
 

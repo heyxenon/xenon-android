@@ -31,16 +31,15 @@ object Due {
         }
     }
 
-    // Rang tells Go a schedule came due. goAsync keeps the receiver only seconds, so a wake lock
-    // keeps the phone awake until Go has run what came due, for 2 minutes at most.
+    // Rang tells Go a schedule came due. Go answers once the runs it started end, longer than a
+    // receiver may wait, so the receiver returns at once and a wake lock keeps the phone awake
+    // until Go answers, for 2 minutes at most.
     class Rang : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            val receiving = goAsync()
             val awake = context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "xenon:plugins-due")
             awake.acquire(AWAKE_MS)
             XenonApp.app.plugins.due {
                 if (awake.isHeld) awake.release()
-                receiving.finish()
             }
         }
     }

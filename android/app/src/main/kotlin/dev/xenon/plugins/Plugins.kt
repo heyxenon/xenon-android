@@ -99,6 +99,11 @@ class Plugins(private val call: (name: String, args: String) -> String, private 
         changed(list)
     }
 
+    // load reads this phone's plugins as xenon starts, before Go's first "plugins" event.
+    suspend fun load() {
+        onEvent(withContext(Dispatchers.IO) { call("plugins", "{}") })
+    }
+
     suspend fun loadEverywhere() {
         val all = JSONObject(withContext(Dispatchers.IO) { call("plugins.everywhere", "{}") })
         val devices = all.getJSONArray("devices")

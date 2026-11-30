@@ -136,11 +136,16 @@ class Plugins(private val call: (name: String, args: String) -> String, private 
 
     // Signals that came while Go was starting, as when one started xenon; only the telling thread touches these.
     private var goUp = false
-    private val early = mutableListOf<JSONObject>()
+    private val early = ArrayDeque<JSONObject>()
 
     // signal tells Go of a signal another app sent, which sets off the plugins waiting for its name.
     fun signal(signal: JSONObject) {
-        telling.execute { if (goUp) sendSignal(signal) else early += signal }
+        telling.execute {
+            if (goUp) return@execute sendSignal(signal)
+            // An app that signals in a loop while Go can't start mustn't fill the phone; the newest matter most.
+            if (early.size == MOST_EARLY) early.removeFirst()
+            early.addLast(signal)
+        }
     }
 
     // wentUp sends the signals that came early, now that Go is on the network; wentDown holds new ones again.
@@ -162,3 +167,5 @@ class Plugins(private val call: (name: String, args: String) -> String, private 
 }
 
 private fun plugins(listed: JSONArray) = List(listed.length()) { Plugin(listed.getJSONObject(it)) }
+
+private const val MOST_EARLY = 50 // signals kept while Go starts

@@ -184,7 +184,10 @@ class XenonApp : DeviceApp() {
         super.show(topic, body)
         when (topic) {
             "status" -> status = body.takeIf { JSONObject(it).has("word") }
-            "up" -> MainActivity.shown?.closeSignIn()
+            "up" -> {
+                MainActivity.shown?.closeSignIn()
+                plugins.wentUp()
+            }
             "state" -> {
                 own = peerOf(network.name.orEmpty(), true, "", JSONObject(body))
                 shownNotice()
@@ -229,6 +232,7 @@ class XenonApp : DeviceApp() {
         watchers = emptyList()
         getSystemService(NotificationManager::class.java).cancel(Notices.SHOWN)
         unshare()
+        plugins.wentDown()
         super.rejoin()
     }
 

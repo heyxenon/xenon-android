@@ -252,6 +252,21 @@ class XenonApp : DeviceApp() {
         providers = List(listed.length()) { listed.getJSONObject(it) }
     }
 
+    // firstModelOf is the first model provider lists, or null before the list is loaded.
+    fun firstModelOf(provider: String): String? =
+        providers.find { it.getString("id") == provider }?.models()?.firstOrNull()?.getString("id")
+
+    // useAccount signs in to provider's account in the browser, which can take
+    // minutes, then answers with the first model its plan offers, which Go
+    // lists only once it's signed in. It throws why it couldn't.
+    suspend fun useAccount(provider: String) {
+        val signedIn = accounts.signIn(provider)
+        val failed = getString(R.string.account_sign_in_failed, signedIn.name)
+        if (signedIn.email.isEmpty()) throw IllegalStateException(signedIn.problem.ifEmpty { failed })
+        loadModels()
+        useModel(Model(provider, firstModelOf(provider) ?: throw IllegalStateException(failed), "", signedIn.name))
+    }
+
     // modelName is a model's name as its provider lists it, such as "GPT-5.5", or its ID when unknown.
     fun modelName(id: String) = providers.flatMap { it.models() }.find { it.getString("id") == id }?.getString("name") ?: id
 

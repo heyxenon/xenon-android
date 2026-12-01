@@ -5,6 +5,15 @@ import org.junit.Test
 
 class VoiceTest {
     @Test
+    fun silencedThenResumedResetsOnce() {
+        var resumed = 0
+        val silence = Silence { resumed++ }
+        val passed = listOf(false, true, true, true, false, false).map(silence::passes)
+        assertEquals(listOf(true, false, false, false, true, true), passed)
+        assertEquals(1, resumed)
+    }
+
+    @Test
     fun clockPlaysWhatItIsGivenInTurn() {
         var now = 1_000L
         val clock = Clock { now }

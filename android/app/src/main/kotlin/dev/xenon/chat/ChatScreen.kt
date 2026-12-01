@@ -72,7 +72,7 @@ fun ChatScreen(
     fun tryTo(@StringRes failed: Int, call: suspend () -> Unit) =
         scope.tryTo(context, { snackbar.showSnackbar(context.getString(failed, it)) }, call)
     LaunchedEffect(Unit) { tryTo(R.string.chat_list_failed) { chats.refresh() } }
-    // Talking starts in the chat on screen, and a chat Go opened talking opens here.
+    // Talking and a wake start in the chat on screen, and a chat Go opened talking in opens here.
     LaunchedEffect(chats.open) { voice?.inChat(chats.open) }
     LaunchedEffect(voice?.talkingIn) {
         val chat = voice?.talkingIn ?: return@LaunchedEffect

@@ -74,7 +74,7 @@ class XenonApp : DeviceApp() {
     val accounts = Accounts(::call)
     val sources = Sources(::call)
 
-    // Its speaker needs the app's services, which it has only once it starts.
+    // Its speaker and its settings need the app's services, which it has only once it starts.
     val voice by lazy { Voice(this, ::call) { xenon.hear(it) } }
 
     // Who answers, as the person last chose: this phone's own model, the

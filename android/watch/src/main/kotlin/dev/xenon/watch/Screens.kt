@@ -50,14 +50,11 @@ import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.OpenOnPhoneDialog
-import androidx.wear.compose.material3.OpenOnPhoneDialogDefaults
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
-import androidx.wear.compose.material3.openOnPhoneDialogCurvedText
 import dev.xenon.Network
 import dev.xenon.Peer
 import dev.xenon.design.Look
@@ -69,45 +66,34 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun Home(app: WatchApp, offline: Boolean, signIn: (String) -> Unit, wifi: () -> Unit, devices: () -> Unit) {
-    val (error, link, name) = app.network
+fun Home(app: WatchApp, offline: Boolean, wifi: () -> Unit, devices: () -> Unit) {
+    val error = app.network.error
+    val name = app.network.name
+    val code = app.network.code
     when {
         name != null -> Joined(app, offline, wifi, devices)
         error != null -> Note(stringResource(R.string.join_couldnt), action = stringResource(R.string.watch_try_now), act = app::tryAgain) {
             Hint(LocalContext.current.said(error))
         }
         offline -> Note(stringResource(R.string.watch_offline), action = stringResource(R.string.watch_wifi), act = wifi)
-        link != null -> SignIn(app.removed) { signIn(link) }
+        code != null -> AddByCode(app.removed, code)
         else -> Note(stringResource(R.string.join_joining), Mood.Working)
     }
 }
 
-// A watch has no browser, so signing in happens on the paired phone.
+// A watch has no browser, so it shows a code to type on a device already in the network.
 @Composable
-private fun SignIn(removed: Boolean, signIn: () -> Unit) {
-    var opened by remember { mutableStateOf(false) }
+private fun AddByCode(removed: Boolean, code: String) {
     val title = stringResource(if (removed) R.string.watch_removed else R.string.watch_add_title)
     Note(title, Mood.Breathing) {
-        Hint(stringResource(R.string.watch_sign_in_how))
-        Button(
-            onClick = {
-                signIn()
-                opened = true
-            },
-            Modifier.padding(vertical = Space.s).heightIn(min = Target),
-        ) { Text(stringResource(R.string.join_sign_in_on_phone)) }
-        Hint(stringResource(R.string.watch_get_xenon))
-    }
-    val onPhone = OpenOnPhoneDialogDefaults.text
-    val style = OpenOnPhoneDialogDefaults.curvedTextStyle
-    // In xenon's blue, as Wear's own colours are purple.
-    val colors = OpenOnPhoneDialogDefaults.colors(
-        iconColor = MaterialTheme.colorScheme.onPrimary,
-        iconContainerColor = MaterialTheme.colorScheme.primary,
-        progressIndicatorColor = MaterialTheme.colorScheme.primary,
-    )
-    OpenOnPhoneDialog(opened, { opened = false }, colors = colors, curvedText = { openOnPhoneDialogCurvedText(onPhone, style) }) {
-        OpenOnPhoneDialogDefaults.Icon()
+        Text(
+            code.chunked(3).joinToString(" "),
+            // Read digit by digit, not as two numbers.
+            Modifier.padding(vertical = Space.s).semantics { contentDescription = code.toList().joinToString(" ") },
+            style = MaterialTheme.typography.displaySmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Hint(stringResource(R.string.watch_code_how))
     }
 }
 

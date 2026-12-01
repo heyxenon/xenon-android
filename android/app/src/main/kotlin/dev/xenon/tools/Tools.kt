@@ -11,7 +11,12 @@ import dev.xenon.tools.calendar.ListReminders
 import dev.xenon.tools.clock.SetAlarm
 import dev.xenon.tools.clock.SetTimer
 import dev.xenon.tools.device.DeviceState
+import dev.xenon.tools.device.DoNotDisturb
+import dev.xenon.tools.device.LockScreen
+import dev.xenon.tools.device.Vibrate
 import dev.xenon.tools.files.filesAccess
+import dev.xenon.tools.location.WhereAmI
+import dev.xenon.tools.media.Media
 import dev.xenon.tools.notices.ActOnNotice
 import dev.xenon.tools.notices.ReadNotices
 import dev.xenon.tools.ring.Ring
@@ -27,7 +32,8 @@ import dev.xenon.tools.screen.touch.Tap
 import dev.xenon.tools.screen.touch.TapAt
 
 // Tools are the tools this app offers, one per line in alphabetical order.
-class Tools(context: Context, gate: Gate) : AppTools(gate) {
+// asks shows Go's yes or no question to the person and waits for the answer.
+class Tools(context: Context, gate: Gate, private val asks: (question: String, yes: String) -> Boolean) : AppTools(gate) {
     // A running accessibility service lets the app start other apps' screens
     // from the background.
     private val startsScreens = ScreenAccess
@@ -38,10 +44,13 @@ class Tools(context: Context, gate: Gate) : AppTools(gate) {
         AddReminder(context),
         DeviceState(context),
         Do(this),
+        DoNotDisturb(context),
         Drag(),
         ListApps(context),
         ListEvents(context),
         ListReminders(context),
+        LockScreen(),
+        Media(context),
         OpenApp(context),
         Pinch(),
         PressKey(),
@@ -55,9 +64,13 @@ class Tools(context: Context, gate: Gate) : AppTools(gate) {
         Tap(),
         TapAt(),
         Type(),
+        Vibrate(context),
+        WhereAmI(context),
     )
 
     override val accesses = mapOf(
         "files" to filesAccess(context),
     )
+
+    override fun ask(question: String, yes: String) = asks(question, yes)
 }

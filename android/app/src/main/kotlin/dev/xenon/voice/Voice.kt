@@ -34,12 +34,16 @@ import org.json.JSONObject
 
 /**
  * Voice is talking with xenon on this phone. Go hears and answers; this opens
- * the mic while talking is on, and holds what the screens show of it.
+ * the mic while talking is on, says what Go says, and holds what the screens
+ * show of it.
  */
 class Voice(private val context: Context, private val call: (String, String) -> String, hear: (ByteArray) -> Unit) {
     private val main = Handler(Looper.getMainLooper())
     private val mic = Mic(hear)
     private var chat: String? = null // the chat on screen, which talking starts in
+
+    /** mouth says what Go says: the phone's Speaker, or a test's Clock. */
+    @Volatile var mouth: Mouth = Speaker(context)
 
     var talking by mutableStateOf(false)
         private set
@@ -131,7 +135,7 @@ class Voice(private val context: Context, private val call: (String, String) -> 
     }
 
     companion object {
-        /** TOPICS are the events Voice takes. */
+        /** TOPICS are the events Voice takes; "speak" and "hush" go straight to the mouth, in Go's order. */
         val TOPICS = setOf("hearing", "heard", "talk")
     }
 }

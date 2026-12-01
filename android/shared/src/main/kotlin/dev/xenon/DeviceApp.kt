@@ -57,6 +57,9 @@ abstract class DeviceApp : Application(), Host {
         }
     }
 
+    // An app that speaks counts what it said itself.
+    override fun played(): Long = 0
+
     // runTool runs the call in a "tool" event; interrupting its thread stops it.
     private fun runTool(body: String) {
         val id = JSONObject(body).getString("id")

@@ -74,7 +74,8 @@ class XenonApp : DeviceApp() {
     val accounts = Accounts(::call)
     val sources = Sources(::call)
 
-    val voice = Voice(this, ::call) { xenon.hear(it) }
+    // Its speaker needs the app's services, which it has only once it starts.
+    val voice by lazy { Voice(this, ::call) { xenon.hear(it) } }
 
     // Who answers, as the person last chose: this phone's own model, the
     // device it thinks on, both, or neither.
@@ -133,6 +134,17 @@ class XenonApp : DeviceApp() {
     }
 
     override fun radio(op: String) = bluetooth.run(op)
+
+    // What xenon says keeps Go's order, so the device voice and hushing are taken on Go's thread.
+    override fun event(topic: String, body: String) {
+        when (topic) {
+            "speak" -> voice.mouth.say(JSONObject(body).getString("text"))
+            "hush" -> voice.mouth.hush()
+            else -> super.event(topic, body)
+        }
+    }
+
+    override fun played() = voice.mouth.played()
 
     override fun press(input: String) = Presser.current?.press(input) ?: throw Exception("Turn on xenon in this phone's Accessibility settings.")
 

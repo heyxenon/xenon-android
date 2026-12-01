@@ -18,16 +18,6 @@ class ReadNotices(private val context: Context) : Tool {
     override val name = "read_notices"
     override val needs = listOf(NoticeListener.access(context))
 
-    private val kinds = mapOf(
-        Notification.CATEGORY_MESSAGE to "message",
-        Notification.CATEGORY_CALL to "call",
-        Notification.CATEGORY_MISSED_CALL to "missed",
-        Notification.CATEGORY_EMAIL to "email",
-        Notification.CATEGORY_EVENT to "event",
-        Notification.CATEGORY_ALARM to "alarm",
-        Notification.CATEGORY_REMINDER to "reminder",
-    )
-
     override fun run(args: JSONObject): JSONObject {
         val all = checkNotNull(NoticeListener.connected).activeNotifications
         val notices = JSONArray()
@@ -46,22 +36,14 @@ class ReadNotices(private val context: Context) : Tool {
         // A notice drawn with its own layout, such as Clock's timer, leaves the
         // title and text empty; the layout holds its words instead.
         if (title.isEmpty() && text.isEmpty()) text = layoutWords(notice).joinToString(" · ")
-        val chat = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notice)
-        val sender = chat?.messages?.lastOrNull()?.person?.name
-        val canReply = notice.replyAction != null
-        val kind = when {
-            notice.category in kinds -> kinds.getValue(notice.category)
-            chat != null || canReply -> "message"
-            else -> "other"
-        }
         return JSONObject()
             .put("key", sbn.key)
-            .put("app", appName(sbn.packageName))
-            .put("from", sender ?: title)
+            .put("app", context.appName(sbn.packageName))
+            .put("from", notice.sender ?: title)
             .put("title", title)
             .put("text", text)
-            .put("kind", kind)
-            .put("can_reply", canReply)
+            .put("kind", notice.kind)
+            .put("can_reply", notice.replyAction != null)
             .put("when", localTime(sbn.postTime))
     }
 
@@ -81,18 +63,36 @@ class ReadNotices(private val context: Context) : Tool {
         if (view !is ViewGroup) return emptyList()
         return (0 until view.childCount).flatMap { wordsIn(view.getChildAt(it)) }
     }
-
-    // appName is the app's name, or its package for one that has gone.
-    private fun appName(app: String): String {
-        val packages = context.packageManager
-        return try {
-            packages.getApplicationLabel(packages.getApplicationInfo(app, 0)).toString()
-        } catch (_: PackageManager.NameNotFoundException) {
-            app
-        }
-    }
-
-    // summarizes is true for a group's summary, which repeats the notices under it.
-    private fun StatusBarNotification.summarizes(all: Array<StatusBarNotification>) =
-        NotificationCompat.isGroupSummary(notification) && all.any { it !== this && it.groupKey == groupKey }
 }
+
+// appName is the app's name, or its package for one that has gone.
+fun Context.appName(app: String): String = try {
+    packageManager.getApplicationLabel(packageManager.getApplicationInfo(app, 0)).toString()
+} catch (_: PackageManager.NameNotFoundException) {
+    app
+}
+
+private val kinds = mapOf(
+    Notification.CATEGORY_MESSAGE to "message",
+    Notification.CATEGORY_CALL to "call",
+    Notification.CATEGORY_MISSED_CALL to "missed",
+    Notification.CATEGORY_EMAIL to "email",
+    Notification.CATEGORY_EVENT to "event",
+    Notification.CATEGORY_ALARM to "alarm",
+    Notification.CATEGORY_REMINDER to "reminder",
+)
+
+// kind is what the notice is about, from its category; a chat or a reply box makes it a message.
+val Notification.kind: String
+    get() = kinds[category] ?: if (chatStyle != null || replyAction != null) "message" else "other"
+
+// sender is who a chat's last message is from, or the conversation's name, when the app says.
+val Notification.sender: String?
+    get() = chatStyle?.messages?.lastOrNull()?.person?.name?.toString()
+        ?: extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
+
+private val Notification.chatStyle get() = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(this)
+
+// summarizes is true for a group's summary, which repeats the notices under it.
+fun StatusBarNotification.summarizes(all: Array<out StatusBarNotification>) =
+    NotificationCompat.isGroupSummary(notification) && all.any { it !== this && it.groupKey == groupKey }

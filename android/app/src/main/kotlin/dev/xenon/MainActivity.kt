@@ -84,6 +84,7 @@ class MainActivity : DeviceActivity() {
         setContent {
             XenonTheme {
                 Surface(Modifier.fillMaxSize()) { Screen(app) }
+                app.question?.let { QuestionDialog(it) }
             }
             LaunchedEffect(Unit) { laidOut = true }
         }
@@ -237,7 +238,7 @@ class MainActivity : DeviceActivity() {
 
             )
             Page.Permissions -> PermissionsPage(allowances(app), toChat)
-            Page.Plugins -> PluginsPage(app.plugins, toChat)
+            Page.Plugins -> PluginsPage(app.plugins, { app.network.labelOf(it) }, toChat, openPermissions = { open(Page.Permissions) })
         }
     }
 

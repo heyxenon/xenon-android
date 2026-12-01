@@ -22,13 +22,20 @@ abstract class AppTools(private val gate: Gate) {
 
     // answer runs the call in a "tool" event and returns what goes back in
     // call("result"): the tool's result, or why it failed. Go asks for an
-    // access the same way, as the call "allow", which isn't one of the tools.
+    // access the same way, as the call "allow", and asks the person a yes or
+    // no question as the call "ask"; neither is one of the tools.
     fun answer(event: String): String {
         val call = JSONObject(event)
         val name = call.getString("name")
         val args = call.optJSONObject("arguments") ?: JSONObject()
         val answer = JSONObject().put("id", call.getString("id"))
-        runCatching { if (name == "allow") allow(args.getString("access")) else run(name, args) }
+        runCatching {
+            when (name) {
+                "allow" -> allow(args.getString("access"))
+                "ask" -> JSONObject().put("yes", ask(args.getJSONObject("question").toString(), args.getJSONObject("yes").toString()))
+                else -> run(name, args)
+            }
+        }
             .onSuccess { answer.put("result", it) }
             .onFailure { answer.put("error", it.message ?: it.toString()) }
         return answer.toString()
@@ -41,4 +48,8 @@ abstract class AppTools(private val gate: Gate) {
         gate.require(listOf(access))
         return JSONObject()
     }
+
+    // ask waits for the person to answer question, Go's words, with Cancel or
+    // yes; only an app with a screen to ask on can.
+    protected open fun ask(question: String, yes: String): Boolean = error("xenon can't ask the person on this device.")
 }

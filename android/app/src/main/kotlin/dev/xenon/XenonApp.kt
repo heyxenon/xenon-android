@@ -26,6 +26,9 @@ import dev.xenon.chat.Chats
 import dev.xenon.devices.Radio
 import dev.xenon.model.Accounts
 import dev.xenon.model.Sources
+import dev.xenon.plugins.Due
+import dev.xenon.plugins.Heard
+import dev.xenon.plugins.PluginNotice
 import dev.xenon.plugins.Plugins
 import dev.xenon.shared.R
 import dev.xenon.sharing.Encoding
@@ -37,6 +40,8 @@ import dev.xenon.watch.Player
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -59,7 +64,11 @@ class XenonApp : DeviceApp() {
 
     // Some tools read the app's context as they're made, which it has only
     // once the app starts.
-    override val tools by lazy { Tools(this, gate) }
+    override val tools by lazy { Tools(this, gate, ::yesOrNo) }
+
+    // question is what Go asks the person now, shown over xenon's screen.
+    var question by mutableStateOf<Question?>(null)
+        private set
 
     private val keys by lazy { Keys(this) }
     private val blockStore by lazy { BlockStore(this) }
@@ -72,7 +81,8 @@ class XenonApp : DeviceApp() {
 
     val accounts = Accounts(::call)
     val sources = Sources(::call)
-    val plugins = Plugins(::call)
+    val plugins = Plugins(::call) { heard.arm(it) }
+    private lateinit var heard: Heard
 
     // Who answers, as the person last chose: this phone's own model, the
     // device it thinks on, both, or neither.
@@ -117,6 +127,9 @@ class XenonApp : DeviceApp() {
         model = pickedModel()
         thinkingOn = getSharedPreferences(PICKED, MODE_PRIVATE).getString("think_on", null)
         super.onCreate()
+        heard = Heard(this, plugins)
+        // Android forgets the places it watched when the phone restarts.
+        MainScope().launch { runCatching { plugins.load() } }
     }
 
     // deviceSettings also tells what this phone can do for control as it
@@ -163,6 +176,8 @@ class XenonApp : DeviceApp() {
         if (topic in Chats.TOPICS) return chats.onEvent(topic, body)
         if (topic == "sources") return sources.onEvent(body)
         if (topic == "plugins") return plugins.onEvent(body)
+        if (topic == "plugins.next") return Due.set(this, body)
+        if (topic == "notify") return PluginNotice.show(this, body)
         if (topic == "account") {
             accounts.onEvent(body)
             val account = JSONObject(body)
@@ -172,7 +187,10 @@ class XenonApp : DeviceApp() {
         super.show(topic, body)
         when (topic) {
             "status" -> status = body.takeIf { JSONObject(it).has("word") }
-            "up" -> MainActivity.shown?.closeSignIn()
+            "up" -> {
+                MainActivity.shown?.closeSignIn()
+                plugins.wentUp()
+            }
             "state" -> {
                 own = peerOf(network.name.orEmpty(), true, "", JSONObject(body))
                 shownNotice()
@@ -217,6 +235,7 @@ class XenonApp : DeviceApp() {
         watchers = emptyList()
         getSystemService(NotificationManager::class.java).cancel(Notices.SHOWN)
         unshare()
+        plugins.wentDown()
         super.rejoin()
     }
 
@@ -379,7 +398,7 @@ class XenonApp : DeviceApp() {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(if (by.isNotEmpty()) getString(R.string.control_controlled_by, network.labelOf(by)) else showing)
             .setContentText(if (by.isNotEmpty() && watchers.isNotEmpty()) showing else null)
-            .setContentIntent(PendingIntent.getActivity(this, 0, packageManager.getLaunchIntentForPackage(packageName)!!, PendingIntent.FLAG_IMMUTABLE))
+            .setContentIntent(openXenon())
             .setOngoing(true)
             .setOnlyAlertOnce(true)
         if (by.isNotEmpty()) notice.addAction(stopAction(STOP_CONTROL, R.string.common_stop))
@@ -404,15 +423,35 @@ class XenonApp : DeviceApp() {
         ask(getString(R.string.asks_title, watchers.firstOrNull().orEmpty()), getString(R.string.asks_text))
     }
 
+    // yesOrNo shows question, Go's words, and waits on a tool's thread for the
+    // answer; a stopped call takes the question away unanswered.
+    private fun yesOrNo(question: String, yes: String): Boolean {
+        val asked = Question(said(question), said(yes))
+        main.post {
+            // One question shows at a time, so a new one answers the one before no.
+            this.question?.answer?.complete(false)
+            this.question = asked
+            if (MainActivity.resumed == null) ask(asked.text, null)
+        }
+        try {
+            return asked.answer.get()
+        } finally {
+            main.post {
+                if (this.question === asked) this.question = null
+                getSystemService(NotificationManager::class.java).cancel(Notices.ASKED)
+            }
+        }
+    }
+
     // ask leaves a notice that opens xenon, where the question waits.
-    private fun ask(title: String, text: String) {
+    private fun ask(title: String, text: String?) {
         getSystemService(NotificationManager::class.java).apply {
             createNotificationChannel(NotificationChannel("asks", getString(R.string.asks_channel), NotificationManager.IMPORTANCE_HIGH))
             notify(Notices.ASKED, Notification.Builder(this@XenonApp, "asks")
                 .setContentTitle(title)
                 .setContentText(text)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentIntent(PendingIntent.getActivity(this@XenonApp, 0, packageManager.getLaunchIntentForPackage(packageName)!!, PendingIntent.FLAG_IMMUTABLE))
+                .setContentIntent(openXenon())
                 .setAutoCancel(true)
                 .build())
         }
@@ -457,6 +496,10 @@ class XenonApp : DeviceApp() {
         @Volatile var player: Player? = null
     }
 }
+
+// openXenon is what a notice tapped opens: xenon, as it was last left.
+fun Context.openXenon(): PendingIntent =
+    PendingIntent.getActivity(this, 0, packageManager.getLaunchIntentForPackage(packageName)!!, PendingIntent.FLAG_IMMUTABLE)
 
 // models are a provider's models, as Go lists them.
 fun JSONObject.models(): List<JSONObject> = optJSONArray("models").let { list -> List(list?.length() ?: 0) { list!!.getJSONObject(it) } }

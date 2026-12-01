@@ -1,6 +1,7 @@
 package dev.xenon
 
 import android.content.Context
+import dev.xenon.plugins.hears
 import dev.xenon.tools.Tools
 import org.json.JSONArray
 import org.json.JSONObject
@@ -13,6 +14,8 @@ fun settings(context: Context, tools: Tools, model: Model?, thinkOn: String?): J
     context.joinSettings("phone", "android").put("tools", JSONArray(tools.names))
         .put("model", who(model, thinkOn))
         .put("libs", context.applicationInfo.nativeLibraryDir) // llama-server for local models
+        .put("hears", JSONArray(context.hears()))
+        .put("noticeReply", true) // a notice here can take a typed reply
 
 // who is who answers, as Go's model call and settings take it: {} when nothing does.
 fun who(model: Model?, thinkOn: String?): JSONObject {

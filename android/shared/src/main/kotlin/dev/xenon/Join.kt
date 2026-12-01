@@ -42,6 +42,9 @@ data class Network(
         "peers" -> copy(peers = peersOf(JSONArray(body)))
         else -> this
     }
+
+    // labelOf is what a device calls itself, as the Devices page shows it; this device goes by its name.
+    fun labelOf(name: String) = peers.find { it.name == name }?.label ?: name
 }
 
 // joinSettings is what every app tells Xenon about this device.

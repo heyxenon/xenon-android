@@ -22,11 +22,11 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
-// Doorbell is a small Bluetooth LE service on this device, for
-// an iPhone's xenon, which iOS pauses once it isn't in front. xenon there
-// subscribes to the bell, iOS wakes it at each ring, and it writes its answer
-// back. Go signs each ring and its answer with a
-// secret of the pairing, so the service itself trusts no one.
+// Doorbell is a small Bluetooth LE service on this device that xenon on the
+// devices nearby listens to: on an iPhone, which iOS pauses once xenon isn't
+// in front, iOS wakes xenon at each ring, and it writes its answer back. Go
+// signs each ring and its answer with the secret it keeps for the listener,
+// so the service itself trusts no one.
 @SuppressLint("MissingPermission")
 class Doorbell(private val context: Context, private val keyboardHost: () -> BluetoothDevice?) {
     private val manager = context.getSystemService(BluetoothManager::class.java)
@@ -78,7 +78,7 @@ class Doorbell(private val context: Context, private val keyboardHost: () -> Blu
         manager.adapter.bluetoothLeAdvertiser?.startAdvertising(settings, AdvertiseData.Builder().addServiceUuid(ParcelUuid(SERVICE)).build(), advertised)
     }
 
-    /** ring tells every subscribed iPhone Go's signed ring, "<number> <signature>", for iphone, and returns the one that writes answer back. */
+    /** ring tells every subscribed device Go's signed ring, "<number> <signature>", for device, and returns the one that writes answer back. */
     fun ring(ring: String, answer: String, iphone: String): BluetoothDevice {
         if (subscribed.isEmpty()) throw failure("bluetooth.not_listening", "device" to iphone)
         val answered = CompletableFuture<BluetoothDevice>()

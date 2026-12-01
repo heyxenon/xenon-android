@@ -33,12 +33,17 @@ class Bells(private val context: Context, private val keys: Keys) {
     private val manager = context.getSystemService(BluetoothManager::class.java)
     private val rang = context.getSharedPreferences("doorbell-rang", Context.MODE_PRIVATE) // each doorbell's last ring number
     private val doors = ConcurrentHashMap<String, BluetoothGatt>() // by address
+    private val subscribed = ConcurrentHashMap.newKeySet<String>()
+    // Doors whose link dropped before this device subscribed, as one that also
+    // serves an encrypted keyboard asks to pair: never connected to again, so
+    // the person isn't asked over and over.
+    private val refused = ConcurrentHashMap.newKeySet<String>()
     @Volatile private var scanning = false
 
     private val found = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             val device = result.device
-            if (!doors.containsKey(device.address)) doors[device.address] = device.connectGatt(context, false, listening, BluetoothDevice.TRANSPORT_LE)
+            if (!doors.containsKey(device.address) && device.address !in refused) device.connectGatt(context, false, listening, BluetoothDevice.TRANSPORT_LE)?.let { doors[device.address] = it }
         }
     }
 
@@ -47,7 +52,9 @@ class Bells(private val context: Context, private val keys: Keys) {
             when (state) {
                 BluetoothProfile.STATE_CONNECTED -> gatt.discoverServices()
                 BluetoothProfile.STATE_DISCONNECTED -> {
-                    doors.remove(gatt.device.address)
+                    val address = gatt.device.address
+                    if (!subscribed.remove(address)) refused.add(address)
+                    doors.remove(address)
                     gatt.close()
                 }
             }
@@ -65,6 +72,10 @@ class Bells(private val context: Context, private val keys: Keys) {
                 @Suppress("DEPRECATION")
                 gatt.writeDescriptor(subscription)
             }
+        }
+
+        override fun onDescriptorWrite(gatt: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
+            if (status == BluetoothGatt.GATT_SUCCESS) subscribed.add(gatt.device.address)
         }
 
         override fun onCharacteristicChanged(gatt: BluetoothGatt, bell: BluetoothGattCharacteristic, value: ByteArray) {
@@ -95,6 +106,7 @@ class Bells(private val context: Context, private val keys: Keys) {
         scanning = false
         doors.values.forEach { it.close() }
         doors.clear()
+        subscribed.clear()
     }
 
     // answer writes back the signed answer to "<number> <signature>", a ring
@@ -104,7 +116,7 @@ class Bells(private val context: Context, private val keys: Keys) {
         val parts = String(value).split(" ")
         val number = parts.getOrNull(0)?.toLongOrNull() ?: return
         val signature = parts.getOrNull(1) ?: return
-        val doorbells = JSONObject(keys["doorbells"] ?: return)
+        val doorbells = runCatching { JSONObject(keys["doorbells"]!!) }.getOrNull() ?: return
         val me = doorbells.optString("device")
         val bells = doorbells.optJSONObject("bells") ?: return
         val signer = bells.keys().asSequence().firstOrNull { name ->

@@ -51,10 +51,10 @@ class Radio(private val context: Context, private val screen: Class<out Activity
     val keyboard get() = remembered.getBoolean(KEYBOARD, false)
 
     /** listens is true when this device can listen to the doorbells nearby, so a keyboard learns which bond is it: from Android 12, whose Nearby devices covers scanning. */
-    val listens get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && adapter?.bluetoothLeScanner != null
+    val listens get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && rings
 
-    /** rings is true when this device can show the doorbell nearby, which needs Bluetooth LE advertising. */
-    val rings get() = adapter?.run { isMultipleAdvertisementSupported || bluetoothLeAdvertiser != null } == true
+    /** rings is true when this device can show the doorbell nearby, which needs Bluetooth LE. */
+    val rings get() = context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)
 
     private val heard = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -139,6 +139,7 @@ class Radio(private val context: Context, private val screen: Class<out Activity
             }
             "ring" -> ring(o, device)
             "know" -> know(device, ring(o, device))
+            else -> throw failure("bluetooth.cant_be_keyboard")
         }
     }
 
@@ -146,8 +147,9 @@ class Radio(private val context: Context, private val screen: Class<out Activity
     // Bluetooth settings, with its doorbell open. It runs unseen, so it fails
     // rather than ask the person anything.
     private fun show(descriptor: String) {
-        serveDoorbell()
+        val served = runCatching { serveDoorbell() } // the keyboard is shown even when the doorbell can't open
         if (keyboard) up(descriptor)
+        served.getOrThrow()
     }
 
     // serveDoorbell opens the doorbell, and listens to the others', while

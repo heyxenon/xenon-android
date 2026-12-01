@@ -1,0 +1,14 @@
+# android
+
+The Android phone app (`app/`) and the Wear OS app (`watch/`), both in Kotlin, with the code they share in `shared/`. The phone needs Android 8 (API 26), the watch Wear OS 3 (API 30).
+
+The apps use [libxenon](../shared/libxenon/README.md) as `app/libs/xenon.aar`. Build it first, then the apps:
+
+```sh
+../shared/libxenon/build.sh android
+./gradlew assembleDebug
+```
+
+Gradle generates the look, icons, words, logo and font from [`common/`](../common/README.md) on its own. For local models, `stage-llama.sh` copies `llama-server` into `app/src/main/jniLibs`; see [`shared/llama`](../shared/llama/README.md).
+
+The phone presses on itself with an accessibility service and shares its screen with MediaProjection. It serves a Bluetooth doorbell and listens for others' (`Doorbell.kt`, `Bells.kt`). xenon doesn't pair Bluetooth keyboards; the person pairs them in the OS settings.

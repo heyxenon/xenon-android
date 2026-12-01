@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit
 // back. Go signs each ring and its answer with a
 // secret of the pairing, so the service itself trusts no one.
 @SuppressLint("MissingPermission")
-class Doorbell(private val context: Context) {
+class Doorbell(private val context: Context, private val keyboardHost: () -> BluetoothDevice?) {
     private val manager = context.getSystemService(BluetoothManager::class.java)
     private val bell = BluetoothGattCharacteristic(
         BELL,
@@ -65,9 +65,10 @@ class Doorbell(private val context: Context) {
         val opened = manager.openGattServer(context, callback) ?: throw failure("bluetooth.off")
         opened.addService(BluetoothGattService(SERVICE, BluetoothGattService.SERVICE_TYPE_PRIMARY).apply { addCharacteristic(bell) })
         server = opened
-        // An iPhone still linked from a service before this one thinks it is subscribed; dropping the
-        // link has it find the doorbell, and subscribe, again.
-        for (device in manager.getConnectedDevices(BluetoothProfile.GATT_SERVER)) opened.cancelConnection(device)
+        // Dropping a stale link has an iPhone subscribe again, but never the keyboard's own link.
+        for (device in manager.getConnectedDevices(BluetoothProfile.GATT_SERVER)) {
+            if (device.address != keyboardHost()?.address) opened.cancelConnection(device)
+        }
         val settings = AdvertiseSettings.Builder()
             .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_POWER)
             .setConnectable(true)

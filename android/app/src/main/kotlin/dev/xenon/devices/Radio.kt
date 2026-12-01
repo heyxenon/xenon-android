@@ -32,7 +32,7 @@ class Radio(private val context: Context) {
     private val callbacks = Executors.newSingleThreadExecutor()
     private val names = context.getSharedPreferences("bluetooth-names", Context.MODE_PRIVATE) // pair's devices, by Go's name
     private val sent = ConcurrentHashMap<Int, ByteArray>()
-    private val doorbell = Doorbell(context)
+    private val doorbell = Doorbell(context) { host }
     @Volatile private var hid: BluetoothHidDevice? = null
     @Volatile private var registered = false
     @Volatile private var refused = false

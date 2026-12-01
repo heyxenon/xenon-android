@@ -43,6 +43,7 @@ class WatchApp : DeviceApp() {
         .put("touch", bluetooth.keyboard)
         .put("doorbell", bluetooth.rings)
         .put("listens", bluetooth.listens)
+        .put("joinWithCode", true)
 
     override fun radio(op: String) = bluetooth.run(op)
 

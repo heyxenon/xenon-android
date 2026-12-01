@@ -26,6 +26,7 @@ import dev.xenon.chat.Chats
 import dev.xenon.devices.Radio
 import dev.xenon.model.Accounts
 import dev.xenon.model.Sources
+import dev.xenon.plugins.Plugins
 import dev.xenon.shared.R
 import dev.xenon.sharing.Encoding
 import dev.xenon.sharing.Share
@@ -71,6 +72,7 @@ class XenonApp : DeviceApp() {
 
     val accounts = Accounts(::call)
     val sources = Sources(::call)
+    val plugins = Plugins(::call)
 
     // Who answers, as the person last chose: this phone's own model, the
     // device it thinks on, both, or neither.
@@ -160,6 +162,7 @@ class XenonApp : DeviceApp() {
     override fun show(topic: String, body: String) {
         if (topic in Chats.TOPICS) return chats.onEvent(topic, body)
         if (topic == "sources") return sources.onEvent(body)
+        if (topic == "plugins") return plugins.onEvent(body)
         if (topic == "account") {
             accounts.onEvent(body)
             val account = JSONObject(body)

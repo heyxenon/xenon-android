@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit
 // Doorbell is a small Bluetooth LE service beside this phone's keyboard, for
 // an iPhone's xenon, which iOS pauses once it isn't in front. xenon there
 // subscribes to the bell, iOS wakes it at each ring, and it writes its answer
-// back once its notification shows. Go signs each ring and its answer with a
+// back. Go signs each ring and its answer with a
 // secret of the pairing, so the service itself trusts no one.
 @SuppressLint("MissingPermission")
 class Doorbell(private val context: Context) {

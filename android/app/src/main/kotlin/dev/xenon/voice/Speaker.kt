@@ -3,9 +3,13 @@ package dev.xenon.voice
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
+import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.AudioTrack
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit.MILLISECONDS
@@ -13,32 +17,38 @@ import kotlin.concurrent.thread
 
 /** Mouth says what Go says, in the order Go says it: the phone's Speaker, or for tests a Clock, which plays nothing. */
 interface Mouth {
-    /** say queues text for the device voice. */
+    /** speech queues the natural voice's next sound: 24 kHz mono float32 little-endian. */
+    fun speech(pcm: ByteArray)
+
+    /** say queues text for the device voice, until the natural voice is ready. */
     fun say(text: String)
 
     /** hush stops all that is said or waiting, at once. */
     fun hush()
 
-    /** played is how far the person heard since the last hush, in characters. */
+    /** played is how far the person heard since the last hush: samples of sound and characters of text. */
     fun played(): Long
 }
 
 /**
- * Speaker is the phone's Mouth: the phone's own speech engine, one piece
- * after the other. Other sound is lowered while it speaks.
+ * Speaker is the phone's Mouth: the natural voice's sound and the device
+ * voice, one after the other. Other sound is lowered while it speaks.
  */
 class Speaker(context: Context) : Mouth {
-    private class Said(val cut: Int, val text: String) // cut is the hushes before it came
+    private class Said(val cut: Int, val what: Any) // what is sound or text; cut is the hushes before it came
 
     private val waiting = LinkedBlockingQueue<Said>()
     private val audio = context.getSystemService(AudioManager::class.java)
     private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(SPEECH).build()
+    private val writing = Any() // held while the track is written to or flushed
     @Volatile private var cut = 0 // hushes so far; what was said before the last one is dropped
-    @Volatile private var spoken = 0L // characters said since the last hush
+    @Volatile private var track: AudioTrack? = null
+    @Volatile private var heardFrom = 0L // the track's play head at the last hush
+    @Volatile private var spoken = 0L // characters the device voice said since the last hush
     @Volatile private var saying = 0 // characters into what it says now
     private var ducked = false
 
-    private val opening = lazy { // bound to the phone's speech engine on first use
+    private val opening = lazy { // the device voice, once bound to the phone's speech engine
         val bound = CountDownLatch(1)
         TextToSpeech(context) { bound.countDown() }.apply {
             setOnUtteranceProgressListener(progress)
@@ -48,6 +58,12 @@ class Speaker(context: Context) : Mouth {
     }
     private val deviceVoice by opening
 
+    override fun speech(pcm: ByteArray) {
+        val sound = FloatArray(pcm.size / Float.SIZE_BYTES)
+        ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(sound)
+        waiting.add(Said(cut, sound))
+    }
+
     override fun say(text: String) {
         waiting.add(Said(cut, text))
     }
@@ -56,15 +72,35 @@ class Speaker(context: Context) : Mouth {
         cut++
         waiting.clear()
         if (opening.isInitialized()) deviceVoice.stop()
+        synchronized(writing) {
+            track?.let {
+                it.pause()
+                it.flush()
+                heardFrom = head(it)
+            }
+        }
         spoken = 0
         saying = 0
     }
 
-    override fun played(): Long = spoken + saying
+    override fun played(): Long = maxOf(0L, (track?.let(::head) ?: 0L) - heardFrom) + spoken + saying
 
-    private fun speak(said: Said) {
-        val characters = said.text.codePointCount(0, said.text.length)
-        if (deviceVoice.speak(said.text, TextToSpeech.QUEUE_ADD, null, "${said.cut} $characters") != TextToSpeech.SUCCESS) {
+    // play writes sound a slice at a time, so a hush stops it within one.
+    private fun play(said: Said, sound: FloatArray) {
+        var at = 0
+        while (at < sound.size) synchronized(writing) {
+            if (said.cut != cut) return
+            val out = track ?: newTrack().also { track = it }
+            if (out.playState != AudioTrack.PLAYSTATE_PLAYING) out.play()
+            val wrote = out.write(sound, at, minOf(SLICE, sound.size - at), AudioTrack.WRITE_BLOCKING)
+            if (wrote <= 0) return
+            at += wrote
+        }
+    }
+
+    private fun speak(said: Said, text: String) {
+        val characters = text.codePointCount(0, text.length)
+        if (deviceVoice.speak(text, TextToSpeech.QUEUE_ADD, null, "${said.cut} $characters") != TextToSpeech.SUCCESS) {
             spoken += characters // never said, so not waited for
         }
     }
@@ -100,18 +136,24 @@ class Speaker(context: Context) : Mouth {
                 // Quiet, it sleeps until there is something to say; speaking, it is quiet again once nothing came for a while.
                 val said = if (ducked) waiting.poll(IDLE_MS, MILLISECONDS) else waiting.take()
                 if (said == null) {
-                    if (!deviceVoice.isSpeaking) duck(false)
+                    if (!(opening.isInitialized() && deviceVoice.isSpeaking)) duck(false)
                     continue
                 }
                 if (said.cut != cut) continue
                 duck(true)
-                speak(said)
+                when (val what = said.what) {
+                    is FloatArray -> play(said, what)
+                    is String -> speak(said, what)
+                }
             }
         }
     }
 
-    private companion object {
-        const val IDLE_MS = 200L
+    companion object {
+        /** RATE is the natural voice's samples a second. */
+        const val RATE = 24_000
+        private const val SLICE = RATE / 50
+        private const val IDLE_MS = 200L
     }
 }
 
@@ -119,3 +161,11 @@ private val SPEECH = AudioAttributes.Builder()
     .setUsage(AudioAttributes.USAGE_ASSISTANT)
     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
     .build()
+
+private fun newTrack() = AudioTrack.Builder()
+    .setAudioAttributes(SPEECH)
+    .setAudioFormat(AudioFormat.Builder().setSampleRate(Speaker.RATE).setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+    .setTransferMode(AudioTrack.MODE_STREAM)
+    .build()
+
+private fun head(track: AudioTrack) = track.playbackHeadPosition.toUInt().toLong()

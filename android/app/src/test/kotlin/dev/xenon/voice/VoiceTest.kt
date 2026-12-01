@@ -8,15 +8,15 @@ class VoiceTest {
     fun clockPlaysWhatItIsGivenInTurn() {
         var now = 1_000L
         val clock = Clock { now }
-        clock.say("Hi there.") // 9 characters, 600 ms
+        clock.speech(ByteArray(Speaker.RATE / 2 * Float.SIZE_BYTES)) // half a second
         clock.say("Hello there") // 11 characters, 733 ms
         assertEquals(0L, clock.played())
-        now += 300
-        assertEquals(4L, clock.played())
-        now += 300
-        assertEquals(9L, clock.played())
+        now += 250
+        assertEquals(Speaker.RATE / 4L, clock.played())
+        now += 250
+        assertEquals(Speaker.RATE / 2L, clock.played())
         now += 733
-        assertEquals(20L, clock.played())
+        assertEquals(Speaker.RATE / 2L + 11, clock.played())
     }
 
     @Test

@@ -57,7 +57,9 @@ abstract class DeviceApp : Application(), Host {
         }
     }
 
-    // An app that speaks counts what it said itself.
+    // An app that speaks plays Go's speech and counts what it said itself.
+    override fun speech(pcm: ByteArray) {}
+
     override fun played(): Long = 0
 
     // runTool runs the call in a "tool" event; interrupting its thread stops it.

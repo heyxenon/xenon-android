@@ -135,7 +135,7 @@ class XenonApp : DeviceApp() {
 
     override fun radio(op: String) = bluetooth.run(op)
 
-    // What xenon says keeps Go's order, so the device voice and hushing are taken on Go's thread.
+    // What xenon says keeps Go's order: its sound comes on Go's thread, so the device voice and hushing do too.
     override fun event(topic: String, body: String) {
         when (topic) {
             "speak" -> voice.mouth.say(JSONObject(body).getString("text"))
@@ -143,6 +143,8 @@ class XenonApp : DeviceApp() {
             else -> super.event(topic, body)
         }
     }
+
+    override fun speech(pcm: ByteArray) = voice.mouth.speech(pcm)
 
     override fun played() = voice.mouth.played()
 

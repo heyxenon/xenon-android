@@ -35,6 +35,7 @@ import dev.xenon.design.Heading
 import dev.xenon.design.Look.Space
 import dev.xenon.design.PageScaffold
 import dev.xenon.design.tryTo
+import dev.xenon.permissions.exactAlarms
 import dev.xenon.permissions.locationAlways
 import dev.xenon.permissions.nearbyDevices
 import dev.xenon.said
@@ -125,7 +126,7 @@ private fun PluginRow(plugins: Plugins, at: DevicePlugins, device: String, plugi
                     }
                     // Only this phone's permissions can be seen and opened here.
                     if (at.here) {
-                        plugin.triggers.mapNotNull { needed(context, it.on) }.distinct().forEach { permission ->
+                        plugin.triggers.mapNotNull { needed(context, it) }.distinct().forEach { permission ->
                             Text(
                                 stringResource(R.string.plugins_needs, stringResource(permission)),
                                 Modifier.clickable(role = Role.Button, onClick = openPermissions),
@@ -183,10 +184,12 @@ private fun Runs(plugins: Plugins, at: DevicePlugins, plugin: Plugin, tryTo: (su
 
 @StringRes
 private fun outcomeWord(outcome: String) = when (outcome) {
+    "ran" -> R.string.plugins_run_ran
+    "late" -> R.string.plugins_run_late
     "skipped" -> R.string.plugins_run_skipped
     "failed" -> R.string.plugins_run_failed
     "refused" -> R.string.plugins_run_refused
-    else -> R.string.plugins_run_ran
+    else -> R.string.plugins_run_ran // an outcome this app doesn't know yet, followed by its why
 }
 
 @StringRes
@@ -205,13 +208,14 @@ private fun triggerWord(trigger: When) = if (trigger.at.isNotEmpty()) R.string.p
     else -> R.string.plugins_on_run
 }
 
-// needed is the title of the permission an event waits for, while it's off.
+// needed is the title of the permission a trigger waits for, while it's off.
 @StringRes
-private fun needed(context: Context, on: String): Int? {
-    val (title, accesses) = when (on) {
-        "notice", "notice_removed", "focus" -> R.string.permissions_notices to listOf(NoticeListener.access(context))
-        "place" -> R.string.permissions_location_always to locationAlways()
-        "bluetooth" -> R.string.permissions_nearby_devices to nearbyDevices()
+private fun needed(context: Context, trigger: When): Int? {
+    val (title, accesses) = when {
+        trigger.at.isNotEmpty() -> R.string.permissions_exact_alarms to exactAlarms(context)
+        trigger.on in listOf("notice", "notice_removed", "focus") -> R.string.permissions_notices to listOf(NoticeListener.access(context))
+        trigger.on == "place" -> R.string.permissions_location_always to locationAlways()
+        trigger.on == "bluetooth" -> R.string.permissions_nearby_devices to nearbyDevices()
         else -> return null
     }
     return title.takeIf { accesses.any { !it.granted(context) } }

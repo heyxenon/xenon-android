@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
@@ -78,6 +81,7 @@
         <receiver android:name=".XenonApp$Stop" android:exported="false" />
         <receiver android:name=".plugins.Heard$Crossed" android:exported="false" />
         <receiver android:name=".plugins.PluginNotice$Answered" android:exported="false" />
+        <receiver android:name=".plugins.Due$Rang" android:exported="false" />
         <!-- Exported, so automation apps such as Tasker can set off plugins. -->
         <receiver android:name=".plugins.Heard$Signaled" android:exported="true">
             <intent-filter>

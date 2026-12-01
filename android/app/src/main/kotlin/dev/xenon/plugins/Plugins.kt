@@ -90,6 +90,9 @@ class Plugins(private val call: (name: String, args: String) -> String, private 
     // One thread tells Go what the phone heard, so it hears it in order.
     private val telling = Executors.newSingleThreadExecutor()
 
+    // Go answers plugins.due only once the runs it started end, so it waits on a thread of its own.
+    private val running = Executors.newSingleThreadExecutor()
+
     fun onEvent(body: String) {
         list = plugins(JSONArray(body))
         told++
@@ -168,6 +171,14 @@ class Plugins(private val call: (name: String, args: String) -> String, private 
 
     private fun sendSignal(signal: JSONObject) {
         runCatching { call("plugin.signal", signal.toString()) }
+    }
+
+    // due runs the schedules that came due, as Due's alarm rings, then calls done.
+    fun due(done: () -> Unit) {
+        running.execute {
+            runCatching { call("plugins.due", "{}") }
+            done()
+        }
     }
 }
 

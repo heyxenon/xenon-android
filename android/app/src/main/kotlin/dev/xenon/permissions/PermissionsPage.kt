@@ -1,9 +1,13 @@
 package dev.xenon.permissions
 
 import android.Manifest
+import android.app.AlarmManager
 import android.app.role.RoleManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
@@ -35,6 +39,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.xenon.XenonApp
 import dev.xenon.access.Access
 import dev.xenon.access.Permission
+import dev.xenon.access.Setting
 import dev.xenon.accessibility.presserAllowance
 import dev.xenon.design.Look.Space
 import dev.xenon.design.PageScaffold
@@ -75,6 +80,7 @@ fun allowances(context: Context, app: XenonApp, ask: (List<Access>) -> Unit, cho
     accesses(R.drawable.icon_phone, R.string.permissions_ring, ringNeeds(context), ask),
     locationAllowance(context, ask),
     accesses(R.drawable.icon_devices, R.string.permissions_nearby_devices, nearbyDevices(), ask),
+    accesses(R.drawable.icon_plugins, R.string.permissions_exact_alarms, exactAlarms(context), ask),
     Allowance(
         R.drawable.icon_plugins,
         R.string.permissions_app_signals,
@@ -108,6 +114,13 @@ fun locationAlways() = listOfNotNull(
 // Android 12 and later name Bluetooth devices only with Nearby devices allowed.
 fun nearbyDevices() =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listOf(Permission(Manifest.permission.BLUETOOTH_CONNECT, "nearby devices")) else emptyList()
+
+// Android 12 and later ring an app's alarms on time only with Alarms & reminders allowed, which plugins' schedules need.
+fun exactAlarms(context: Context): List<Access> {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return emptyList()
+    val screen = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.fromParts("package", context.packageName, null))
+    return listOf(Setting(screen, "exact alarms") { it.getSystemService(AlarmManager::class.java).canScheduleExactAlarms() })
+}
 
 // Android only says which app is the assistant from Android 10.
 fun isAssistant(context: Context) =

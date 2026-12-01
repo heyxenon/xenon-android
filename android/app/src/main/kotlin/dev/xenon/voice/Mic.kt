@@ -27,7 +27,7 @@ class Mic(private val hear: (ByteArray) -> Unit, private val resumed: () -> Unit
      * start opens the mic, or opens it again to start or stop cancelling
      * echo, and says whether it did; it throws when another app holds it.
      */
-    @SuppressLint("MissingPermission") // asked for before wake or talk turns on
+    @SuppressLint("MissingPermission") // asked for before wake, talk or teaching turns on
     fun start(cancelsEcho: Boolean): Boolean {
         if (reading != null && cancelsEcho == cancelling) return false
         stop()

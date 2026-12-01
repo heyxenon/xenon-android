@@ -11,7 +11,12 @@ import dev.xenon.tools.calendar.ListReminders
 import dev.xenon.tools.clock.SetAlarm
 import dev.xenon.tools.clock.SetTimer
 import dev.xenon.tools.device.DeviceState
+import dev.xenon.tools.device.DoNotDisturb
+import dev.xenon.tools.device.LockScreen
+import dev.xenon.tools.device.Vibrate
 import dev.xenon.tools.files.filesAccess
+import dev.xenon.tools.location.WhereAmI
+import dev.xenon.tools.media.Media
 import dev.xenon.tools.notices.ActOnNotice
 import dev.xenon.tools.notices.ReadNotices
 import dev.xenon.tools.ring.Ring
@@ -39,10 +44,13 @@ class Tools(context: Context, gate: Gate, private val asks: (question: String, y
         AddReminder(context),
         DeviceState(context),
         Do(this),
+        DoNotDisturb(context),
         Drag(),
         ListApps(context),
         ListEvents(context),
         ListReminders(context),
+        LockScreen(),
+        Media(context),
         OpenApp(context),
         Pinch(),
         PressKey(),
@@ -56,6 +64,8 @@ class Tools(context: Context, gate: Gate, private val asks: (question: String, y
         Tap(),
         TapAt(),
         Type(),
+        Vibrate(context),
+        WhereAmI(context),
     )
 
     override val accesses = mapOf(

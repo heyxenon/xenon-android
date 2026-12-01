@@ -27,7 +27,9 @@ import dev.xenon.chat.Chats
 import dev.xenon.devices.Radio
 import dev.xenon.model.Accounts
 import dev.xenon.model.Sources
+import dev.xenon.plugins.Due
 import dev.xenon.plugins.Heard
+import dev.xenon.plugins.PluginNotice
 import dev.xenon.plugins.Plugins
 import dev.xenon.shared.R
 import dev.xenon.sharing.Encoding
@@ -173,6 +175,8 @@ class XenonApp : DeviceApp() {
         if (topic in Chats.TOPICS) return chats.onEvent(topic, body)
         if (topic == "sources") return sources.onEvent(body)
         if (topic == "plugins") return plugins.onEvent(body)
+        if (topic == "plugins.next") return Due.set(this, body)
+        if (topic == "notify") return PluginNotice.show(this, body)
         if (topic == "account") {
             accounts.onEvent(body)
             val account = JSONObject(body)
@@ -182,7 +186,10 @@ class XenonApp : DeviceApp() {
         super.show(topic, body)
         when (topic) {
             "status" -> status = body.takeIf { JSONObject(it).has("word") }
-            "up" -> MainActivity.shown?.closeSignIn()
+            "up" -> {
+                MainActivity.shown?.closeSignIn()
+                plugins.wentUp()
+            }
             "state" -> {
                 own = peerOf(network.name.orEmpty(), true, "", JSONObject(body))
                 shownNotice()
@@ -227,6 +234,7 @@ class XenonApp : DeviceApp() {
         watchers = emptyList()
         getSystemService(NotificationManager::class.java).cancel(Notices.SHOWN)
         unshare()
+        plugins.wentDown()
         super.rejoin()
     }
 
@@ -374,7 +382,7 @@ class XenonApp : DeviceApp() {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(if (by.isNotEmpty()) getString(R.string.control_controlled_by, by) else showing)
             .setContentText(if (by.isNotEmpty() && watchers.isNotEmpty()) showing else null)
-            .setContentIntent(PendingIntent.getActivity(this, 0, packageManager.getLaunchIntentForPackage(packageName)!!, PendingIntent.FLAG_IMMUTABLE))
+            .setContentIntent(openXenon())
             .setOngoing(true)
             .setOnlyAlertOnce(true)
         if (by.isNotEmpty()) notice.addAction(stopAction(STOP_CONTROL, R.string.common_stop))
@@ -427,7 +435,7 @@ class XenonApp : DeviceApp() {
                 .setContentTitle(title)
                 .setContentText(text)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentIntent(PendingIntent.getActivity(this@XenonApp, 0, packageManager.getLaunchIntentForPackage(packageName)!!, PendingIntent.FLAG_IMMUTABLE))
+                .setContentIntent(openXenon())
                 .setAutoCancel(true)
                 .build())
         }
@@ -472,6 +480,10 @@ class XenonApp : DeviceApp() {
         @Volatile var player: Player? = null
     }
 }
+
+// openXenon is what a notice tapped opens: xenon, as it was last left.
+fun Context.openXenon(): PendingIntent =
+    PendingIntent.getActivity(this, 0, packageManager.getLaunchIntentForPackage(packageName)!!, PendingIntent.FLAG_IMMUTABLE)
 
 /** bluetoothPermissions are what Android asks the person before this phone finds and pairs with a device: Nearby devices from Android 12, location before it. */
 val bluetoothPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

@@ -7,4 +7,5 @@ object Notices {
     const val RINGING = 3
     const val ASKED = 4 // a question waits for the person in xenon, such as whether to let Android capture the screen
     const val SHOWN = 5 // another device controls or watches this phone
+    const val PLUGIN = 6 // a plugin's notice, tagged with its id
 }

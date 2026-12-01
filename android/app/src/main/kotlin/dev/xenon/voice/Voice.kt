@@ -3,6 +3,7 @@ package dev.xenon.voice
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.audiofx.AcousticEchoCanceler
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -60,9 +61,10 @@ class Voice(private val context: Context, private val call: (String, String) -> 
     var line by mutableStateOf<String?>(null)
         private set
 
-    /** joined shows talking off, as a new Go starts with it off. */
+    /** joined shows talking off, as a new Go starts with it off, and tells it whether the mic cancels echo. */
     fun joined() {
         talked(false)
+        call("hearing", JSONObject().put("cancelsEcho", AcousticEchoCanceler.isAvailable())) {}
     }
 
     /** inChat is the chat on screen now, which talking starts in from now on. */
@@ -108,6 +110,7 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         if (on == talking) return
         talking = on
         words = ""
+        mouth.inCall(on)
         listen()
     }
 

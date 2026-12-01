@@ -4,13 +4,16 @@ import android.annotation.SuppressLint
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.NoiseSuppressor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.concurrent.thread
 
 /**
  * Mic hands Go what the person says, 0.1 s at a time: 16 kHz mono float32
- * little-endian, heard as speech recognition does.
+ * little-endian, heard through the phone's call echo cancelling, so the
+ * person can cut in over xenon's voice.
  */
 class Mic(private val hear: (ByteArray) -> Unit) {
     @Volatile private var reading: Thread? = null
@@ -20,11 +23,14 @@ class Mic(private val hear: (ByteArray) -> Unit) {
     fun start() {
         if (reading != null) return
         val size = maxOf(AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT), READ * Float.SIZE_BYTES * 4)
-        val record = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, size)
+        val record = AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, size)
         if (record.state != AudioRecord.STATE_INITIALIZED) {
             record.release()
             error("Another app is using the microphone.")
         }
+        // Null where the phone has none.
+        val effects = listOfNotNull(AcousticEchoCanceler.create(record.audioSessionId), NoiseSuppressor.create(record.audioSessionId))
+        effects.forEach { it.enabled = true }
         record.startRecording()
         val reader = thread(start = false, name = "xenon-mic") {
             val sound = FloatArray(READ)
@@ -38,6 +44,7 @@ class Mic(private val hear: (ByteArray) -> Unit) {
             if (reading === Thread.currentThread()) reading = null
             record.stop()
             record.release()
+            effects.forEach { it.release() }
         }
         reading = reader
         reader.start()

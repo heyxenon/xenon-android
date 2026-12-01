@@ -2,10 +2,12 @@ package dev.xenon.voice
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import android.os.Build
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import java.nio.ByteBuffer
@@ -28,18 +30,22 @@ interface Mouth {
 
     /** played is how far the person heard since the last hush: samples of sound and characters of text. */
     fun played(): Long
+
+    /** inCall is on while talking: the phone is then in a call, so it cancels the echo of what xenon says. */
+    fun inCall(on: Boolean) {}
 }
 
 /**
  * Speaker is the phone's Mouth: the natural voice's sound and the device
- * voice, one after the other. Other sound is lowered while it speaks.
+ * voice, one after the other. xenon speaks only while talking, so both go out
+ * as a call does. Other sound is lowered while it speaks.
  */
 class Speaker(context: Context) : Mouth {
     private class Said(val cut: Int, val what: Any) // what is sound or text; cut is the hushes before it came
 
     private val waiting = LinkedBlockingQueue<Said>()
     private val audio = context.getSystemService(AudioManager::class.java)
-    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(SPEECH).build()
+    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(CALL).build()
     private val writing = Any() // held while the track is written to or flushed
     @Volatile private var cut = 0 // hushes so far; what was said before the last one is dropped
     @Volatile private var track: AudioTrack? = null
@@ -52,7 +58,7 @@ class Speaker(context: Context) : Mouth {
         val bound = CountDownLatch(1)
         TextToSpeech(context) { bound.countDown() }.apply {
             setOnUtteranceProgressListener(progress)
-            setAudioAttributes(SPEECH)
+            setAudioAttributes(CALL)
             bound.await()
         }
     }
@@ -62,6 +68,15 @@ class Speaker(context: Context) : Mouth {
         val sound = FloatArray(pcm.size / Float.SIZE_BYTES)
         ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(sound)
         waiting.add(Said(cut, sound))
+    }
+
+    // Unless a headset is in, the call's sound goes to the loudspeaker, not the earpiece.
+    override fun inCall(on: Boolean) {
+        audio.mode = if (on) AudioManager.MODE_IN_COMMUNICATION else AudioManager.MODE_NORMAL
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        if (!on) return audio.clearCommunicationDevice()
+        val devices = audio.availableCommunicationDevices
+        if (devices.none { it.type in PRIVATE }) devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }?.let(audio::setCommunicationDevice)
     }
 
     override fun say(text: String) {
@@ -154,16 +169,23 @@ class Speaker(context: Context) : Mouth {
         const val RATE = 24_000
         private const val SLICE = RATE / 50
         private const val IDLE_MS = 200L
+        private val PRIVATE = setOf(
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_USB_HEADSET,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            AudioDeviceInfo.TYPE_BLE_HEADSET,
+        )
     }
 }
 
-private val SPEECH = AudioAttributes.Builder()
-    .setUsage(AudioAttributes.USAGE_ASSISTANT)
+private val CALL = AudioAttributes.Builder()
+    .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
     .build()
 
 private fun newTrack() = AudioTrack.Builder()
-    .setAudioAttributes(SPEECH)
+    .setAudioAttributes(CALL)
     .setAudioFormat(AudioFormat.Builder().setSampleRate(Speaker.RATE).setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
     .setTransferMode(AudioTrack.MODE_STREAM)
     .build()

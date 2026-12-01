@@ -3,7 +3,6 @@ package dev.xenon.watch
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -16,7 +15,6 @@ import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
-import androidx.wear.remote.interactions.RemoteActivityHelper
 import dev.xenon.DeviceActivity
 
 class MainActivity : DeviceActivity() {
@@ -44,7 +42,7 @@ class MainActivity : DeviceActivity() {
                 AppScaffold {
                     val nav = rememberSwipeDismissableNavController()
                     SwipeDismissableNavHost(nav, startDestination = HOME) {
-                        composable(HOME) { Home(app, offline, ::signIn, ::wifi) { nav.navigate(DEVICES) } }
+                        composable(HOME) { Home(app, offline, ::wifi) { nav.navigate(DEVICES) } }
                         composable(DEVICES) { Devices(app.network) }
                     }
                 }
@@ -66,12 +64,6 @@ class MainActivity : DeviceActivity() {
         main.removeCallbacks(goneOffline)
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(connectivity)
         super.onStop()
-    }
-
-    // A watch has no browser, so the page opens on the paired phone.
-    private fun signIn(link: String) {
-        val browse = Intent(Intent.ACTION_VIEW, Uri.parse(link)).addCategory(Intent.CATEGORY_BROWSABLE)
-        RemoteActivityHelper(this).startRemoteActivity(browse)
     }
 
     private fun wifi() {

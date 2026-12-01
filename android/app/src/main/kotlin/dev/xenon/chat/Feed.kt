@@ -52,6 +52,7 @@ import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.rememberMarkdownState
+import dev.xenon.XenonApp
 import dev.xenon.design.Look
 import dev.xenon.design.Look.Space
 import dev.xenon.design.Mark
@@ -222,7 +223,7 @@ private fun Asked(
 
 @Composable
 private fun Waiting(message: Queued, sentHere: Boolean, unqueue: (Queued) -> Unit) {
-    val caption = if (sentHere) stringResource(R.string.chat_waiting) else stringResource(R.string.chat_waiting_from, message.from)
+    val caption = if (sentHere) stringResource(R.string.chat_waiting) else stringResource(R.string.chat_waiting_from, XenonApp.app.network.labelOf(message.from))
     Column(horizontalAlignment = Alignment.End) {
         Asked(message.text, color = MaterialTheme.colorScheme.surfaceContainerHigh, textColor = MaterialTheme.colorScheme.onSurface)
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -329,7 +330,7 @@ private fun AnnounceReply(chat: String?, running: Boolean, history: List<Entry>)
 private fun ended(turn: Turn, stoppedReplyLast: Boolean): String? = when (turn.state) {
     Turn.FAILED -> stringResource(R.string.chat_failed, said(turn.error))
     Turn.STOPPED -> if (stoppedReplyLast) null else stringResource(R.string.chat_stopped)
-    Turn.AWAY -> stringResource(R.string.chat_away, turn.device)
+    Turn.AWAY -> stringResource(R.string.chat_away, XenonApp.app.network.labelOf(turn.device))
     else -> null
 }
 
@@ -339,7 +340,8 @@ private fun Ended(said: String, failed: Boolean) {
     Text(said, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium, color = color)
 }
 
-private fun toolName(tool: String) = tool.replace('_', ' ').replaceFirstChar { it.uppercase() }
+// open_app reads "Open app".
+fun toolName(tool: String) = tool.replace('_', ' ').replaceFirstChar { it.uppercase() }
 
 private val MarkdownMarks = Regex("[*`#>]")
 

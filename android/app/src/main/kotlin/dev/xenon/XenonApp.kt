@@ -33,6 +33,7 @@ import dev.xenon.sharing.Share
 import dev.xenon.sharing.Shared
 import dev.xenon.sharing.Shots
 import dev.xenon.tools.Tools
+import dev.xenon.voice.Voice
 import dev.xenon.watch.Player
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
@@ -72,6 +73,8 @@ class XenonApp : DeviceApp() {
 
     val accounts = Accounts(::call)
     val sources = Sources(::call)
+
+    val voice = Voice(this, ::call) { xenon.hear(it) }
 
     // Who answers, as the person last chose: this phone's own model, the
     // device it thinks on, both, or neither.
@@ -159,6 +162,7 @@ class XenonApp : DeviceApp() {
     override fun show(topic: String, body: String) {
         if (topic in Chats.TOPICS) return chats.onEvent(topic, body)
         if (topic == "sources") return sources.onEvent(body)
+        if (topic in Voice.TOPICS) return voice.event(topic, JSONObject(body))
         if (topic == "account") {
             accounts.onEvent(body)
             val account = JSONObject(body)
@@ -168,7 +172,10 @@ class XenonApp : DeviceApp() {
         super.show(topic, body)
         when (topic) {
             "status" -> status = body.takeIf { JSONObject(it).has("word") }
-            "up" -> MainActivity.shown?.closeSignIn()
+            "up" -> {
+                MainActivity.shown?.closeSignIn()
+                voice.joined()
+            }
             "state" -> {
                 own = peerOf(network.name.orEmpty(), true, "", JSONObject(body))
                 shownNotice()

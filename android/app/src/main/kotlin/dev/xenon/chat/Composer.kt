@@ -46,6 +46,7 @@ fun Composer(
     focusInput: Boolean,
     answers: Boolean,
     status: String? = null,
+    talk: (@Composable () -> Unit)? = null,
 ) {
     val sendable = text.isNotBlank() && !sending && answers
     val box = remember { FocusRequester() }
@@ -65,7 +66,12 @@ fun Composer(
         trailingIcon = {
             Row {
                 if (running) StopButton(stop)
-                if (sending) Sending() else SendButton(send, sendable)
+                // The mic takes Send's place while there's nothing to send.
+                when {
+                    sending -> Sending()
+                    talk != null && text.isBlank() -> talk()
+                    else -> SendButton(send, sendable)
+                }
             }
         },
         maxLines = 5,

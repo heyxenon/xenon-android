@@ -229,6 +229,7 @@ class MainActivity : DeviceActivity() {
                 open = open,
                 local = app.local,
                 runModel = app::runModel,
+                voice = app.voice,
             )
             Page.Model -> ModelPage(app, back = toChat)
             Page.Devices -> DevicesPage(

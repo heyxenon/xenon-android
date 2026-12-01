@@ -57,8 +57,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 class MainActivity : DeviceActivity() {
-    private val allowing = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
-
     // A no ends the watches waiting for the picture.
     private val capturing = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val app = application as XenonApp
@@ -179,10 +177,6 @@ class MainActivity : DeviceActivity() {
     }
 
     private fun call(name: String, args: JSONObject, done: () -> Unit) {
-        if (name == "pair" && !bluetoothAllowed()) {
-            allowing.launch(bluetoothPermissions)
-            return
-        }
         val app = application as XenonApp
         XenonApp.said = null
         thread {
@@ -190,7 +184,7 @@ class MainActivity : DeviceActivity() {
                 app.call(name, args.toString())
                 runOnUiThread(done)
             } catch (e: Exception) {
-                runOnUiThread { XenonApp.said = e.message; done() } // a failed forget still forgets
+                runOnUiThread { XenonApp.said = e.message; done() }
             }
         }
     }
@@ -239,7 +233,8 @@ class MainActivity : DeviceActivity() {
                 back = toChat,
                 peerActions = { peer -> PeerActions(peer, ::call) },
                 remove = { peer -> call("devices.remove", JSONObject().put("device", peer.name)) {} },
-                pairings = { Pairings(::call) },
+                pairings = { Pairings() },
+
             )
             Page.Permissions -> PermissionsPage(allowances(app), toChat)
             Page.Plugins -> PluginsPage(app.plugins, toChat)

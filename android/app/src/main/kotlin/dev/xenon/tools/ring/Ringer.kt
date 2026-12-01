@@ -12,6 +12,7 @@ import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import dev.xenon.Notices
+import dev.xenon.XenonApp
 import dev.xenon.shared.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,7 +32,7 @@ object Ringer {
     fun start(context: Context, from: String) {
         stop(context)
         play(context)
-        val title = if (from.isEmpty()) context.getString(R.string.ring_ringing_unknown) else context.getString(R.string.ring_ringing_for, from)
+        val title = if (from.isEmpty()) context.getString(R.string.ring_ringing_unknown) else context.getString(R.string.ring_ringing_for, XenonApp.app.network.labelOf(from))
         ringing.value = title
         notify(context, title)
     }

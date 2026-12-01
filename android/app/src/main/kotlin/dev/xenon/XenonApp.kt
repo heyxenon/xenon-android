@@ -27,6 +27,7 @@ import dev.xenon.chat.Chats
 import dev.xenon.devices.Radio
 import dev.xenon.model.Accounts
 import dev.xenon.model.Sources
+import dev.xenon.plugins.Plugins
 import dev.xenon.shared.R
 import dev.xenon.sharing.Encoding
 import dev.xenon.sharing.Share
@@ -72,6 +73,7 @@ class XenonApp : DeviceApp() {
 
     val accounts = Accounts(::call)
     val sources = Sources(::call)
+    val plugins = Plugins(::call)
 
     // Who answers, as the person last chose: this phone's own model, the
     // device it thinks on, both, or neither.
@@ -159,6 +161,7 @@ class XenonApp : DeviceApp() {
     override fun show(topic: String, body: String) {
         if (topic in Chats.TOPICS) return chats.onEvent(topic, body)
         if (topic == "sources") return sources.onEvent(body)
+        if (topic == "plugins") return plugins.onEvent(body)
         if (topic == "account") {
             accounts.onEvent(body)
             val account = JSONObject(body)
@@ -186,7 +189,7 @@ class XenonApp : DeviceApp() {
                 val device = ended.getString("device")
                 if (watching != device) return@let
                 // A watch that failed already said why; else Go may say why it ended.
-                said = said ?: ended.optString("error").ifEmpty { null }?.let { said(it) } ?: getString(R.string.control_watch_ended, device)
+                said = said ?: ended.optString("error").ifEmpty { null }?.let { said(it) } ?: getString(R.string.control_watch_ended, network.labelOf(device))
                 watching = null
                 if (controlling == device) release(device)
             }
@@ -249,6 +252,21 @@ class XenonApp : DeviceApp() {
     suspend fun loadModels() {
         val listed = JSONArray(withContext(Dispatchers.IO) { call("models", "{}") })
         providers = List(listed.length()) { listed.getJSONObject(it) }
+    }
+
+    // firstModelOf is the first model provider lists, or null before the list is loaded.
+    fun firstModelOf(provider: String): String? =
+        providers.find { it.getString("id") == provider }?.models()?.firstOrNull()?.getString("id")
+
+    // useAccount signs in to provider's account in the browser, which can take
+    // minutes, then answers with the first model its plan offers, which Go
+    // lists only once it's signed in. It throws why it couldn't.
+    suspend fun useAccount(provider: String) {
+        val signedIn = accounts.signIn(provider)
+        val failed = getString(R.string.account_sign_in_failed, signedIn.name)
+        if (signedIn.email.isEmpty()) throw IllegalStateException(signedIn.problem.ifEmpty { failed })
+        loadModels()
+        useModel(Model(provider, firstModelOf(provider) ?: throw IllegalStateException(failed), "", signedIn.name))
     }
 
     // modelName is a model's name as its provider lists it, such as "GPT-5.5", or its ID when unknown.
@@ -358,7 +376,7 @@ class XenonApp : DeviceApp() {
         val showing = getString(R.string.share_showing_phone, ListFormatter.getInstance().format(watchers))
         val notice = Notification.Builder(this, "asks")
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(if (by.isNotEmpty()) getString(R.string.control_controlled_by, by) else showing)
+            .setContentTitle(if (by.isNotEmpty()) getString(R.string.control_controlled_by, network.labelOf(by)) else showing)
             .setContentText(if (by.isNotEmpty() && watchers.isNotEmpty()) showing else null)
             .setContentIntent(PendingIntent.getActivity(this, 0, packageManager.getLaunchIntentForPackage(packageName)!!, PendingIntent.FLAG_IMMUTABLE))
             .setOngoing(true)

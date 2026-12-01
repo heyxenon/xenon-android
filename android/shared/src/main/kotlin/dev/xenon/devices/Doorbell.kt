@@ -17,11 +17,12 @@ import android.content.Context
 import android.os.Build
 import android.os.ParcelUuid
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
-// Doorbell is a small Bluetooth LE service beside this phone's keyboard, for
+// Doorbell is a small Bluetooth LE service on this device, for
 // an iPhone's xenon, which iOS pauses once it isn't in front. xenon there
 // subscribes to the bell, iOS wakes it at each ring, and it writes its answer
 // back. Go signs each ring and its answer with a
@@ -37,7 +38,7 @@ class Doorbell(private val context: Context, private val keyboardHost: () -> Blu
         addDescriptor(BluetoothGattDescriptor(SUBSCRIPTION, BluetoothGattDescriptor.PERMISSION_READ or BluetoothGattDescriptor.PERMISSION_WRITE))
     }
     private val subscribed = ConcurrentHashMap.newKeySet<BluetoothDevice>()
-    private val waiting = ConcurrentHashMap<String, CountDownLatch>() // each ring's waiter, by the answer it waits for
+    private val waiting = ConcurrentHashMap<String, CompletableFuture<BluetoothDevice>>() // each ring's waiter, by the answer it waits for
     @Volatile private var server: BluetoothGattServer? = null
 
     private val callback = object : BluetoothGattServerCallback() {
@@ -47,7 +48,7 @@ class Doorbell(private val context: Context, private val keyboardHost: () -> Blu
 
         override fun onCharacteristicWriteRequest(device: BluetoothDevice, requestId: Int, characteristic: BluetoothGattCharacteristic, preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray) {
             if (responseNeeded) server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, 0, null)
-            waiting[String(value)]?.countDown()
+            waiting[String(value)]?.complete(device)
         }
 
         override fun onDescriptorWriteRequest(device: BluetoothDevice, requestId: Int, descriptor: BluetoothGattDescriptor, preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray) {
@@ -77,10 +78,10 @@ class Doorbell(private val context: Context, private val keyboardHost: () -> Blu
         manager.adapter.bluetoothLeAdvertiser?.startAdvertising(settings, AdvertiseData.Builder().addServiceUuid(ParcelUuid(SERVICE)).build(), advertised)
     }
 
-    /** ring tells every subscribed iPhone Go's signed ring, "<number> <signature>", for iphone, and returns once one writes answer back. */
-    fun ring(ring: String, answer: String, iphone: String) {
+    /** ring tells every subscribed iPhone Go's signed ring, "<number> <signature>", for iphone, and returns the one that writes answer back. */
+    fun ring(ring: String, answer: String, iphone: String): BluetoothDevice {
         if (subscribed.isEmpty()) throw failure("bluetooth.not_listening", "device" to iphone)
-        val answered = CountDownLatch(1)
+        val answered = CompletableFuture<BluetoothDevice>()
         waiting[answer] = answered
         try {
             val value = ring.toByteArray()
@@ -94,7 +95,9 @@ class Doorbell(private val context: Context, private val keyboardHost: () -> Blu
                     server?.notifyCharacteristicChanged(device, bell, false)
                 }
             }
-            if (!answered.await(ANSWER_MS, TimeUnit.MILLISECONDS)) throw failure("bluetooth.no_answer", "device" to iphone)
+            return answered.get(ANSWER_MS, TimeUnit.MILLISECONDS)
+        } catch (e: TimeoutException) {
+            throw failure("bluetooth.no_answer", "device" to iphone)
         } finally {
             waiting.remove(answer)
         }
@@ -108,10 +111,10 @@ class Doorbell(private val context: Context, private val keyboardHost: () -> Blu
         subscribed.clear()
     }
 
-    private companion object {
+    companion object {
         val SERVICE: UUID = UUID.fromString("C7971390-1DA0-4F59-9690-138E1A4FACC4")
         val BELL: UUID = UUID.fromString("369E7DCB-08B1-42DE-B212-8A8842BBE7BB")
         val SUBSCRIPTION: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb") // the standard descriptor a central writes to subscribe
-        const val ANSWER_MS = 10_000L // iOS gives a woken app about 10 s
+        private const val ANSWER_MS = 10_000L // iOS gives a woken app about 10 s
     }
 }

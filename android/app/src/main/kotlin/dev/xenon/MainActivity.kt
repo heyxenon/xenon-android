@@ -56,8 +56,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 class MainActivity : DeviceActivity() {
-    private val allowing = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
-
     // A no ends the watches waiting for the picture.
     private val capturing = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val app = application as XenonApp
@@ -76,7 +74,6 @@ class MainActivity : DeviceActivity() {
             return
         }
         shown = this
-        allowBluetooth(intent)
         enableEdgeToEdge()
         val app = application as XenonApp
         // The splash stays only until the first screen is laid out, never for its own animation.
@@ -113,17 +110,6 @@ class MainActivity : DeviceActivity() {
             .scaleX(scale)
             .scaleY(scale)
             .withEndAction(splash::remove)
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        allowBluetooth(intent)
-    }
-
-    // allowBluetooth asks for Nearby devices when Radio opened xenon for it,
-    // as Android asks only over a screen of the app.
-    private fun allowBluetooth(intent: Intent) {
-        if (intent.action == ALLOW_BLUETOOTH) allowing.launch(bluetoothPermissions)
     }
 
     // Android shows its capture question only over an app in front, so a
@@ -197,7 +183,7 @@ class MainActivity : DeviceActivity() {
                 app.call(name, args.toString())
                 runOnUiThread(done)
             } catch (e: Exception) {
-                runOnUiThread { XenonApp.said = e.message; done() } // a failed forget still forgets
+                runOnUiThread { XenonApp.said = e.message; done() }
             }
         }
     }
@@ -244,7 +230,7 @@ class MainActivity : DeviceActivity() {
                 leave = { anyway -> leave(app, anyway) },
                 back = toChat,
                 peerActions = { peer -> PeerActions(peer, ::call) },
-                pairings = { Pairings(::call) },
+                pairings = { Pairings() },
             )
             Page.Permissions -> PermissionsPage(allowances(app), toChat)
         }
@@ -277,9 +263,6 @@ class MainActivity : DeviceActivity() {
             private set
 
         private const val SIGN_IN = 1
-
-        /** ALLOW_BLUETOOTH opens this screen to ask for Nearby devices. */
-        const val ALLOW_BLUETOOTH = "dev.xenon.ALLOW_BLUETOOTH"
 
         /** inCorner is true while a watched picture plays small over other apps. */
         var inCorner by mutableStateOf(false)

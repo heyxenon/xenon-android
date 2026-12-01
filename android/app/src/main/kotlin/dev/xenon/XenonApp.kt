@@ -1,6 +1,5 @@
 package dev.xenon
 
-import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.app.Activity
 import android.app.Notification
@@ -46,13 +45,13 @@ import org.json.JSONObject
 // and shares its screen with those that watch it.
 class XenonApp : DeviceApp() {
     /** ControlView is who controls this phone and what it controls, each through a pairing. */
-    data class ControlView(val controlling: List<ControlRow> = emptyList(), val controlled: List<ControlRow> = emptyList(), val hint: String = "") {
-        constructor(json: JSONObject) : this(rows(json.optJSONArray("controlling")), rows(json.optJSONArray("controlled")), json.getString("hint"))
+    data class ControlView(val controlling: List<ControlRow> = emptyList(), val controlled: List<ControlRow> = emptyList()) {
+        constructor(json: JSONObject) : this(rows(json.optJSONArray("controlling")), rows(json.optJSONArray("controlled")))
     }
 
     /** ControlRow is a device in a ControlView; busy is the device controlling through its pairing now, or "". */
-    data class ControlRow(val device: String, val online: Boolean, val paired: Boolean, val busy: String) {
-        constructor(json: JSONObject) : this(json.getString("device"), json.getBoolean("online"), json.getBoolean("paired"), json.getString("busy"))
+    data class ControlRow(val device: String, val online: Boolean, val busy: String) {
+        constructor(json: JSONObject) : this(json.getString("device"), json.getBoolean("online"), json.getString("busy"))
     }
 
     override val gate = Gate(this, MainActivity::class.java)
@@ -110,7 +109,7 @@ class XenonApp : DeviceApp() {
 
     override fun onCreate() {
         app = this
-        bluetooth = Radio(this) // before joining, as Go may ask for it once on the network
+        bluetooth = Radio(this, MainActivity::class.java, keys) // before joining, as Go may ask for it once on the network
         welcomed = start.getBoolean("welcomed", false)
         permissionsAsked = start.getBoolean("permissions", false)
         model = pickedModel()
@@ -119,14 +118,15 @@ class XenonApp : DeviceApp() {
     }
 
     // deviceSettings also tells what this phone can do for control as it
-    // joins: be a Bluetooth keyboard and touchscreen from Android 9, and press
-    // on itself while Presser is on.
+    // joins: be a Bluetooth keyboard and touchscreen from Android 9, ring an
+    // iPhone's xenon through the doorbell, and press on itself while Presser is on.
     override fun deviceSettings(): JSONObject {
         val buddy = packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
         return settings(this, tools, pickedModel(), getSharedPreferences(PICKED, MODE_PRIVATE).getString("think_on", null))
             .put("buddy", buddy)
             .put("touch", buddy) // a buddy is a touchscreen too
-            .put("doorbell", buddy) // and serves a doorbell for an iPhone's xenon
+            .put("doorbell", bluetooth.rings)
+            .put("listens", bluetooth.listens)
             .put("presses", Presser.current != null)
     }
 
@@ -439,16 +439,6 @@ class XenonApp : DeviceApp() {
         @Volatile var player: Player? = null
     }
 }
-
-/** bluetoothPermissions are what Android asks the person before this phone shows itself as a keyboard: Nearby devices, from Android 12. */
-val bluetoothPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-    arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
-} else {
-    emptyArray()
-}
-
-/** bluetoothAllowed is true once the person allows bluetoothPermissions. */
-fun Context.bluetoothAllowed() = bluetoothPermissions.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
 // models are a provider's models, as Go lists them.
 fun JSONObject.models(): List<JSONObject> = optJSONArray("models").let { list -> List(list?.length() ?: 0) { list!!.getJSONObject(it) } }

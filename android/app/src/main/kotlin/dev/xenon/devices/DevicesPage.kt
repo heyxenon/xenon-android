@@ -44,6 +44,7 @@ import dev.xenon.shared.R
 fun DevicesPage(
     network: Network,
     leave: suspend (anyway: Boolean) -> Unit,
+    add: suspend (code: String) -> Unit,
     back: () -> Unit,
     peerActions: @Composable (Peer) -> Unit,
     remove: (Peer) -> Unit,
@@ -68,6 +69,7 @@ fun DevicesPage(
                     )
                 }
             }
+            item { AddDevice(add) }
             item { pairings() }
             item { LeaveNetwork(alone = peers.isEmpty(), leave) }
         }

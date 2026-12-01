@@ -235,6 +235,7 @@ class MainActivity : DeviceActivity() {
             Page.Devices -> DevicesPage(
                 app.network,
                 leave = { anyway -> leave(app, anyway) },
+                add = { code -> withContext(Dispatchers.IO) { app.call("devices.add", JSONObject().put("code", code).toString()) } },
                 back = toChat,
                 peerActions = { peer -> PeerActions(peer, ::call) },
                 remove = { peer -> call("devices.remove", JSONObject().put("device", peer.name)) {} },

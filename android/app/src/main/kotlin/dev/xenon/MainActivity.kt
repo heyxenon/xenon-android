@@ -45,6 +45,7 @@ import dev.xenon.firstrun.SignIn
 import dev.xenon.model.ModelPage
 import dev.xenon.permissions.Allowance
 import dev.xenon.permissions.PermissionsPage
+import dev.xenon.plugins.PluginsPage
 import dev.xenon.permissions.allowances
 import dev.xenon.shared.R
 import dev.xenon.sharing.captureIntent
@@ -57,8 +58,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 class MainActivity : DeviceActivity() {
-    private val allowing = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
-
     // A no ends the watches waiting for the picture.
     private val capturing = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val app = application as XenonApp
@@ -87,6 +86,7 @@ class MainActivity : DeviceActivity() {
         setContent {
             XenonTheme {
                 Surface(Modifier.fillMaxSize()) { Screen(app) }
+                app.question?.let { QuestionDialog(it) }
             }
             LaunchedEffect(Unit) { laidOut = true }
         }
@@ -192,10 +192,6 @@ class MainActivity : DeviceActivity() {
     }
 
     private fun call(name: String, args: JSONObject, done: () -> Unit) {
-        if (name == "pair" && !bluetoothAllowed()) {
-            allowing.launch(bluetoothPermissions)
-            return
-        }
         val app = application as XenonApp
         XenonApp.said = null
         thread {
@@ -203,7 +199,7 @@ class MainActivity : DeviceActivity() {
                 app.call(name, args.toString())
                 runOnUiThread(done)
             } catch (e: Exception) {
-                runOnUiThread { XenonApp.said = e.message; done() } // a failed forget still forgets
+                runOnUiThread { XenonApp.said = e.message; done() }
             }
         }
     }
@@ -249,11 +245,15 @@ class MainActivity : DeviceActivity() {
             Page.Devices -> DevicesPage(
                 app.network,
                 leave = { anyway -> leave(app, anyway) },
+                add = { code -> withContext(Dispatchers.IO) { app.call("devices.add", JSONObject().put("code", code).toString()) } },
                 back = toChat,
                 peerActions = { peer -> PeerActions(peer, ::call) },
-                pairings = { Pairings(::call) },
+                remove = { peer -> call("devices.remove", JSONObject().put("device", peer.name)) {} },
+                pairings = { Pairings() },
+
             )
             Page.Permissions -> PermissionsPage(allowances(app), toChat)
+            Page.Plugins -> PluginsPage(app.plugins, { app.network.labelOf(it) }, toChat, openPermissions = { open(Page.Permissions) })
         }
     }
 
@@ -291,4 +291,4 @@ class MainActivity : DeviceActivity() {
     }
 }
 
-enum class Page { Chat, Model, Devices, Permissions }
+enum class Page { Chat, Model, Devices, Permissions, Plugins }

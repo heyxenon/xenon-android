@@ -234,8 +234,9 @@ private fun Context.sharedSize(wanted: Int): Size {
     return Size(aligned(width * scale), aligned(height * scale))
 }
 
-// aligned rounds a side to whole 16-pixel blocks, which encoders want.
-private fun aligned(pixels: Float) = (pixels / 16).roundToInt() * 16
+// aligned rounds a side to an even number of pixels, as H.264's colour is
+// half size; rounding to 16 would bend the shape and leave black bands.
+private fun aligned(pixels: Float) = (pixels / 2).roundToInt() * 2
 
 // Shots is this phone's screen from Presser's screenshots, for when Android's
 // capture question can't be answered: Android takes one at most every 333 ms,

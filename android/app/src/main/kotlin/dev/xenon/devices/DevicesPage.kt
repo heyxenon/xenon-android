@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.xenon.Network
 import dev.xenon.Peer
+import dev.xenon.XenonApp
 import dev.xenon.design.Heading
 import dev.xenon.design.Look.Space
 import dev.xenon.design.PageScaffold
@@ -42,8 +44,10 @@ import dev.xenon.shared.R
 fun DevicesPage(
     network: Network,
     leave: suspend (anyway: Boolean) -> Unit,
+    add: suspend (code: String) -> Unit,
     back: () -> Unit,
     peerActions: @Composable (Peer) -> Unit,
+    remove: (Peer) -> Unit,
     pairings: @Composable () -> Unit,
 ) {
     val peers = network.peers.sortedByDescending { it.online }
@@ -51,13 +55,13 @@ fun DevicesPage(
         LazyColumn(contentPadding = padding) {
             item {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.devices_this, network.name.orEmpty()), style = MaterialTheme.typography.titleMedium) },
+                    headlineContent = { Text(stringResource(R.string.devices_this, XenonApp.own.label), style = MaterialTheme.typography.titleMedium) },
                     leadingContent = { DeviceBadge("phone", online = true) },
                 )
             }
             item { Said() }
             item { Heading(stringResource(R.string.devices_others)) }
-            items(peers, key = { it.name }) { PeerRow(it, peerActions) }
+            items(peers, key = { it.name }) { PeerRow(it, peerActions, remove) }
             if (peers.isEmpty()) {
                 item {
                     ListItem(
@@ -65,20 +69,42 @@ fun DevicesPage(
                     )
                 }
             }
+            item { AddDevice(add) }
             item { pairings() }
             item { LeaveNetwork(alone = peers.isEmpty(), leave) }
         }
     }
 }
 
+// Any device can be removed, online or not, such as a lost phone.
 @Composable
-private fun PeerRow(peer: Peer, actions: @Composable (Peer) -> Unit) {
+private fun PeerRow(peer: Peer, actions: @Composable (Peer) -> Unit, remove: (Peer) -> Unit) {
+    var asking by remember { mutableStateOf(false) }
     ListItem(
         headlineContent = { Text(peer.label) },
         supportingContent = { Text(stringResource(if (peer.online) R.string.devices_status_online else R.string.devices_status_offline)) },
         leadingContent = { DeviceBadge(peer.kind, peer.online) },
-        trailingContent = { actions(peer) },
+        trailingContent = {
+            Row {
+                actions(peer)
+                TextButton(onClick = { asking = true }) { Text(stringResource(R.string.common_remove), color = MaterialTheme.colorScheme.error) }
+            }
+        },
     )
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(R.string.devices_remove_ask, peer.label)) },
+            text = { Text(stringResource(R.string.devices_remove_about)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    asking = false
+                    remove(peer)
+                }) { Text(stringResource(R.string.common_remove), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
 }
 
 // With no other device online to copy its chats, this phone can only leave with "anyway", which deletes them.

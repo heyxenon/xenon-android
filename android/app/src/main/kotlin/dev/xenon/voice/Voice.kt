@@ -57,6 +57,8 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         private set
     var onlyMine by mutableStateOf(saved.getBoolean(ONLY_MINE, true))
         private set
+    var natural by mutableStateOf(saved.getBoolean(NATURAL, false))
+        private set
     var talking by mutableStateOf(false)
         private set
     var teaching by mutableStateOf(false)
@@ -106,6 +108,12 @@ class Voice(private val context: Context, private val call: (String, String) -> 
     fun onlyMine(on: Boolean) {
         onlyMine = on
         saved.edit().putBoolean(ONLY_MINE, on).apply()
+        tellHearing()
+    }
+
+    fun natural(on: Boolean) {
+        natural = on
+        saved.edit().putBoolean(NATURAL, on).apply()
         tellHearing()
     }
 
@@ -170,13 +178,13 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         listen()
     }
 
-    // tellHearing tells Go whether the wake word is on, the chat it talks in, whether the mic cancels echo, and
-    // whether anyone's voice is answered; each time, Go also starts the wake word over, as after the mic opens.
+    // tellHearing tells Go whether the wake word is on, the chat it talks in, whether the mic cancels echo,
+    // whether anyone's voice is answered, and whether xenon speaks in the natural voice; each time, Go also starts the wake word over, as after the mic opens.
     // With only the person's voice answered, Go waits to wake until it knows their voice, so the wake switch
     // teaches it first, right there.
     private fun tellHearing() {
         val args = JSONObject().put("wake", wake).put("chat", chat.orEmpty()).put("cancelsEcho", AcousticEchoCanceler.isAvailable())
-            .put("anyone", !onlyMine)
+            .put("anyone", !onlyMine).put("natural", natural)
         call("hearing", args, { why ->
             when {
                 TEACH_FIRST in why -> if (!teaching) teach(true)
@@ -226,6 +234,7 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         val TOPICS = setOf("hearing", "heard", "woke", "talk", "taught")
         private const val WAKE = "wake"
         private const val ONLY_MINE = "only_mine"
+        private const val NATURAL = "natural"
         private const val TEACH_FIRST = "voice.teach_first"
     }
 }
@@ -272,7 +281,7 @@ fun HeardLine(voice: Voice) {
     )
 }
 
-/** VoiceSection is the Model page's Voice: the wake word, and teaching xenon the person's voice. */
+/** VoiceSection is the Model page's Voice: the wake word, teaching xenon the person's voice, and the natural voice. */
 @Composable
 fun VoiceSection(voice: Voice) {
     val withMic = rememberMic(voice)
@@ -290,5 +299,9 @@ fun VoiceSection(voice: Voice) {
         headlineContent = { Text(stringResource(R.string.voice_teach)) },
         supportingContent = voice.taught?.let { { Text(it) } },
         trailingContent = { Switch(voice.teaching, { withMic(it, voice::teach) }) },
+    )
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.voice_natural)) },
+        trailingContent = { Switch(voice.natural, voice::natural) },
     )
 }

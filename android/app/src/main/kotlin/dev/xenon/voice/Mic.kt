@@ -16,12 +16,13 @@ import kotlin.math.sqrt
  * Mic hands Go what the person says, 0.1 s at a time: 16 kHz mono float32
  * little-endian. While waiting for "Hey xenon" it hears as speech recognition
  * does, untouched, which the wake word needs; while talking, through the
- * phone's call echo cancelling, so the person can cut in over xenon's voice.
+ * phone's call echo cancelling and xenon's own (Echo), so the person can
+ * cut in over xenon's voice.
  * While Android silences it, for a call or another app's recording, nothing
  * is sent, not silence, and resumed runs once the sound comes back. loud
  * says how loud each piece is, for the screen.
  */
-class Mic(private val hear: (ByteArray) -> Unit, private val loud: (Float) -> Unit, private val resumed: () -> Unit) {
+class Mic(private val echo: Echo?, private val hear: (ByteArray) -> Unit, private val loud: (Float) -> Unit, private val resumed: () -> Unit) {
     @Volatile private var reading: Thread? = null
     private var cancelling = false
 
@@ -56,6 +57,7 @@ class Mic(private val hear: (ByteArray) -> Unit, private val loud: (Float) -> Un
                 // Asked once a second.
                 if (reads++ % (RATE / READ) == 0) silenced = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && record.activeRecordingConfiguration?.isClientSilenced == true
                 if (!silence.passes(silenced)) continue
+                if (cancelsEcho) echo?.heard(sound, read)
                 val pcm = ByteArray(read * Float.SIZE_BYTES)
                 ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().put(sound, 0, read)
                 hear(pcm)

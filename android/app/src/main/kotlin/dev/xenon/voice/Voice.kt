@@ -29,7 +29,7 @@ class Voice(private val context: Context, private val call: (String, String) -> 
     private var chat: String? = null // the chat on screen, which talking and a wake start in
 
     /** mouth says what Go says: the phone's Speaker, or a test's Clock. */
-    @Volatile var mouth: Mouth = Speaker(context) { on -> main.post { speaking = on; listen() } }
+    @Volatile var mouth: Mouth = Speaker(context)
 
     var wake by mutableStateOf(saved.getBoolean(WAKE, false))
         private set
@@ -39,11 +39,12 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         private set
     var talking by mutableStateOf(false)
         private set
+    /** speaking is on while the person hears xenon, or will, as Go says. */
     var speaking by mutableStateOf(false)
         private set
 
-    /** knowsYou is whether xenon was taught the person's voice on this phone. */
-    var knowsYou by mutableStateOf(saved.getBoolean(KNOWS_YOU, false))
+    /** knowsYou is whether xenon knows the person's voice, as Go says. */
+    var knowsYou by mutableStateOf(false)
         private set
 
     /** lesson is teaching xenon the person's voice, while its page shows. */
@@ -72,6 +73,10 @@ class Voice(private val context: Context, private val call: (String, String) -> 
 
     /** line is why xenon can't hear. */
     var line by mutableStateOf<String?>(null)
+        private set
+
+    /** noNatural is why the natural voice doesn't speak, under its switch. */
+    var noNatural by mutableStateOf<String?>(null)
         private set
 
     private val teaching get() = lesson?.stage == Lesson.Stage.Taking
@@ -107,11 +112,14 @@ class Voice(private val context: Context, private val call: (String, String) -> 
 
     fun natural(on: Boolean) {
         natural = on
+        noNatural = null
         saved.edit().putBoolean(NATURAL, on).apply()
         tellHearing()
     }
 
-    fun talk(on: Boolean) = call("talk", JSONObject().put("chat", chat.orEmpty()).put("on", on), ::teachFirst) { talked(on) }
+    fun talk(on: Boolean) {
+        call("talk", JSONObject().put("chat", chat.orEmpty()).put("on", on), ::teachFirst) { talked(on) }
+    }
 
     /** learn shows the teaching page; wakeAfter turns the wake word on once it is done. */
     fun learn(wakeAfter: Boolean = false) {
@@ -157,30 +165,37 @@ class Voice(private val context: Context, private val call: (String, String) -> 
                 body.optString("why").ifEmpty { null }?.let { line = context.said(it) } // the turn heard didn't go
                 talked(topic == "woke" || body.getBoolean("on"))
             }
-            "taught" -> taught(body)
+            "speaking" -> {
+                speaking = body.getBoolean("on")
+                listen()
+            }
+            "owner" -> owner(body)
+            "taught" -> lesson?.kept(body.opt("read")?.let { context.said(it.toString()) }, body.opt("why")?.let { context.said(it.toString()) })
         }
     }
 
     private fun hearing(body: JSONObject) {
         percent = null
+        val why = body.opt("why")?.toString()
+        if (why != null && NO_NATURAL in why) {
+            noNatural = context.said(why)
+            return
+        }
         line = null
         when (body.getString("state")) {
             "getting_ready" -> percent = body.getInt("percent")
-            "failed" -> line = context.said(body.get("why").toString())
+            "failed" -> line = context.said(why.orEmpty())
         }
     }
 
-    // taught shows a take kept, and the sentence to read next; after the last, teaching is done.
-    private fun taught(body: JSONObject) {
-        val lesson = lesson ?: return
-        lesson.kept(
-            body.getInt("takes"),
-            body.opt("read")?.let { context.said(it.toString()) },
-            body.opt("why")?.let { context.said(it.toString()) },
-        )
+    // owner shows whether xenon knows the person's voice, and while teaching, the takes kept; after the last,
+    // teaching is done.
+    private fun owner(body: JSONObject) {
+        knowsYou = body.getBoolean("taught")
+        val lesson = lesson?.takeIf { it.stage == Lesson.Stage.Taking } ?: return
+        lesson.took(body.getInt("takes"))
         if (lesson.stage != Lesson.Stage.Done) return
         call("teach", JSONObject().put("on", false)) {}
-        knows(true)
         notYou = false
         listen()
         if (lesson.wakeAfter) wake(true) else if (wake) tellHearing()
@@ -202,11 +217,6 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         listen()
     }
 
-    private fun knows(yes: Boolean) {
-        knowsYou = yes
-        saved.edit().putBoolean(KNOWS_YOU, yes).apply()
-    }
-
     // tellHearing tells Go whether the wake word is on, the chat it talks in, whether the mic cancels echo,
     // whether anyone's voice is answered, and whether xenon speaks in the natural voice; each time, Go also starts the wake word over, as after the mic opens.
     private fun tellHearing() {
@@ -222,7 +232,6 @@ class Voice(private val context: Context, private val call: (String, String) -> 
             line = context.said(why)
             return
         }
-        knows(false)
         if (lesson == null) learn(wakeAfter = wake)
         turnWake(false)
     }
@@ -266,12 +275,12 @@ class Voice(private val context: Context, private val call: (String, String) -> 
 
     companion object {
         /** TOPICS are the events Voice takes; "speak" and "hush" go straight to the mouth, in Go's order. */
-        val TOPICS = setOf("hearing", "heard", "not_owner", "woke", "talk", "taught")
+        val TOPICS = setOf("hearing", "heard", "not_owner", "woke", "talk", "speaking", "owner", "taught")
         private const val WAKE = "wake"
         private const val ONLY_MINE = "only_mine"
         private const val NATURAL = "natural"
-        private const val KNOWS_YOU = "knows_you"
         private const val TEACH_FIRST = "voice.teach_first"
+        private const val NO_NATURAL = "voice.no_natural"
     }
 }
 

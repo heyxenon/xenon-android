@@ -34,7 +34,7 @@ fun VoiceSection(voice: Voice) {
     )
     ListItem(
         headlineContent = { Text(stringResource(R.string.voice_natural)) },
-        supportingContent = { Text(stringResource(R.string.voice_natural_about)) },
+        supportingContent = { Text(voice.noNatural ?: stringResource(R.string.voice_natural_about)) },
         trailingContent = { Switch(voice.natural, voice::natural) },
     )
 }

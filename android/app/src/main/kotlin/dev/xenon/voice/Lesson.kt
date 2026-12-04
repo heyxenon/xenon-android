@@ -35,10 +35,15 @@ class Lesson(val wakeAfter: Boolean) {
         stage = Stage.Taking
     }
 
-    fun kept(takes: Int, read: String?, missed: String?) {
+    /** took counts the takes kept; after the last, teaching is done. */
+    fun took(takes: Int) {
         this.takes = takes
+        if (takes == of) stage = Stage.Done
+    }
+
+    /** kept shows the sentence to read next, or why the last take couldn't be kept. */
+    fun kept(read: String?, missed: String?) {
         this.read = read
         this.missed = missed
-        if (takes == of) stage = Stage.Done
     }
 }

@@ -111,7 +111,7 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         tellHearing()
     }
 
-    fun talk(on: Boolean) = call("talk", JSONObject().put("chat", chat.orEmpty()).put("on", on)) { talked(on) }
+    fun talk(on: Boolean) = call("talk", JSONObject().put("chat", chat.orEmpty()).put("on", on), ::teachFirst) { talked(on) }
 
     /** learn shows the teaching page; wakeAfter turns the wake word on once it is done. */
     fun learn(wakeAfter: Boolean = false) {
@@ -209,21 +209,22 @@ class Voice(private val context: Context, private val call: (String, String) -> 
 
     // tellHearing tells Go whether the wake word is on, the chat it talks in, whether the mic cancels echo,
     // whether anyone's voice is answered, and whether xenon speaks in the natural voice; each time, Go also starts the wake word over, as after the mic opens.
-    // With only the person's voice answered, Go waits to wake until it knows their voice, so the wake switch
-    // shows teaching first, and turns on once it's done.
     private fun tellHearing() {
         val args = JSONObject().put("wake", wake).put("chat", chat.orEmpty()).put("cancelsEcho", AcousticEchoCanceler.isAvailable())
             .put("anyone", !onlyMine).put("natural", natural)
-        call("hearing", args, { why ->
-            when {
-                TEACH_FIRST in why -> {
-                    knows(false)
-                    if (lesson == null) learn(wakeAfter = true)
-                    turnWake(false)
-                }
-                else -> { line = context.said(why) }
-            }
-        }) {}
+        call("hearing", args, ::teachFirst) {}
+    }
+
+    // teachFirst shows why Go refused; with only the person's voice answered, Go waits to wake or talk until it
+    // knows their voice, so the wake switch or the mic button shows teaching first; the wake word turns on once it's done.
+    private fun teachFirst(why: String) {
+        if (TEACH_FIRST !in why) {
+            line = context.said(why)
+            return
+        }
+        knows(false)
+        if (lesson == null) learn(wakeAfter = wake)
+        turnWake(false)
     }
 
     /**

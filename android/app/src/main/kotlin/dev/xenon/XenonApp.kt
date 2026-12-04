@@ -314,7 +314,7 @@ class XenonApp : DeviceApp() {
         val want = wanted ?: return
         // Android 14 gives the projection only to a service already in the foreground for it.
         val running = Running.current ?: return refuse()
-        running.foreground(ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        running.foreground(ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION, true)
         val projection = getSystemService(MediaProjectionManager::class.java).getMediaProjection(Activity.RESULT_OK, grant)!!
         // Android 14 wants it before the display. It also hears Stop in Android's own controls.
         projection.registerCallback(object : MediaProjection.Callback() {
@@ -365,7 +365,7 @@ class XenonApp : DeviceApp() {
     private fun unshared() {
         sharing?.release()
         sharing = null
-        Running.current?.foreground(0)
+        Running.current?.foreground(ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION, false)
         if (wanted != null) refuse()
     }
 

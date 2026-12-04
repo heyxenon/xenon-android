@@ -48,6 +48,7 @@ import dev.xenon.permissions.PermissionsPage
 import dev.xenon.permissions.allowances
 import dev.xenon.shared.R
 import dev.xenon.sharing.captureIntent
+import dev.xenon.voice.VoiceService
 import dev.xenon.watch.WatchView
 import dev.xenon.watch.closeWatch
 import kotlin.concurrent.thread
@@ -78,6 +79,7 @@ class MainActivity : DeviceActivity() {
         shown = this
         enableEdgeToEdge()
         val app = application as XenonApp
+        talkFrom(intent)
         // The splash stays only until the first screen is laid out, never for its own animation.
         var laidOut = false
         splash.setKeepOnScreenCondition { !laidOut }
@@ -116,10 +118,22 @@ class MainActivity : DeviceActivity() {
 
     // Android shows its capture question only over an app in front, so a
     // watcher that came while this one was away waits for it here.
+    // The mic too: Android lets xenon take it in the background only once it was in front.
     override fun onResume() {
         super.onResume()
         resumed = this
         if ((application as XenonApp).waitsForCapture) capture()
+        (application as XenonApp).voice.listen()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        talkFrom(intent)
+    }
+
+    // A tap on the listening notice opens the chat talking.
+    private fun talkFrom(intent: Intent) {
+        if (intent.action == VoiceService.TALK) (application as XenonApp).voice.talk(true)
     }
 
     override fun onPause() {

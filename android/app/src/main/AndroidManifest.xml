@@ -8,6 +8,7 @@
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Talking puts the phone in a call, so its echo cancelling hears xenon's voice. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
@@ -76,6 +77,7 @@
             android:turnScreenOn="true" />
         <receiver android:name=".tools.ring.Ringer$Stop" android:exported="false" />
         <receiver android:name=".XenonApp$Stop" android:exported="false" />
+        <receiver android:name=".voice.VoiceService$Stop" android:exported="false" />
         <service
             android:name=".tools.screen.ScreenService"
             android:exported="false"
@@ -87,11 +89,12 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility" />
         </service>
-        <!-- Running also captures the screen while the person shares it:
-             Android 14 gives a capture only to a service in the foreground for it. -->
+        <!-- Running also captures the screen while the person shares it, and
+             holds the mic while xenon listens: Android 14 gives each only to a
+             service in the foreground for it. -->
         <service
             android:name="dev.xenon.Running"
-            android:foregroundServiceType="specialUse|mediaProjection"
+            android:foregroundServiceType="specialUse|mediaProjection|microphone"
             tools:replace="android:foregroundServiceType" />
     </application>
 </manifest>

@@ -38,17 +38,20 @@ import org.json.JSONObject
 
 /**
  * Voice is talking with xenon on this phone. Go hears and answers; this opens
- * the mic while the wake word, talking or teaching is on, says what Go says,
- * and holds what the screens show of it.
+ * the mic while the wake word, talking or teaching is on, holds it in the
+ * service so it keeps hearing behind Home and locked, says what Go says, and
+ * holds what the screens show of it.
  */
 class Voice(private val context: Context, private val call: (String, String) -> String, hear: (ByteArray) -> Unit) {
     private val main = Handler(Looper.getMainLooper())
     private val saved = context.getSharedPreferences("voice", Context.MODE_PRIVATE)
+    private val service = VoiceService(context)
     private val mic = Mic(hear) { main.post(::tellHearing) } // Go starts the wake word over after a silence
+    private var speaking = false
     private var chat: String? = null // the chat on screen, which talking and a wake start in
 
     /** mouth says what Go says: the phone's Speaker, or a test's Clock. */
-    @Volatile var mouth: Mouth = Speaker(context)
+    @Volatile var mouth: Mouth = Speaker(context) { on -> main.post { speaking = on; listen() } }
 
     var wake by mutableStateOf(saved.getBoolean(WAKE, false))
         private set
@@ -115,7 +118,7 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         listen()
     }
 
-    /** stopListening turns off all that listens. */
+    /** stopListening turns off all that listens, as the notice's Stop listening does. */
     fun stopListening() {
         if (wake) wake(false)
         if (talking) talk(false)
@@ -182,17 +185,30 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         }) {}
     }
 
-    /** listen opens the mic while the wake word, talking or teaching is on, through the call echo cancelling while talking, and closes it after. */
+    /**
+     * listen opens the mic while the wake word, talking or teaching is on,
+     * through the call echo cancelling while talking, and closes it after.
+     * The notice says how it listens. It runs again when xenon comes to the
+     * front, as Android may only allow the mic from there.
+     */
     fun listen() {
         if (!wake && !talking && !teaching) {
             mic.stop()
+            service.release()
             return
         }
         if (!allowed(context)) {
             stopListening()
             return refused()
         }
+        val says = when {
+            speaking -> R.string.voice_speaking
+            talking || teaching -> R.string.voice_listening
+            else -> R.string.voice_listening_for_wake
+        }
+        if (!service.hold(says)) return
         runCatching { if (mic.start(cancelsEcho = talking)) tellHearing() }.onFailure {
+            service.release()
             line = context.getString(R.string.voice_mic_busy)
         }
     }

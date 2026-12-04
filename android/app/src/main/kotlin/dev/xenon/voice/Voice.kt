@@ -118,6 +118,7 @@ class Voice(private val context: Context, private val call: (String, String) -> 
     }
 
     fun talk(on: Boolean) {
+        line = null
         call("talk", JSONObject().put("chat", chat.orEmpty()).put("on", on), ::teachFirst) { talked(on) }
     }
 
@@ -157,13 +158,15 @@ class Voice(private val context: Context, private val call: (String, String) -> 
             "hearing" -> hearing(body)
             "heard" -> {
                 words = body.getString("words")
-                if (words.isNotBlank()) notYou = false
+                if (words.isBlank()) return
+                notYou = false
+                line = null // it hears again
             }
             "not_owner" -> notYou = true
             "woke", "talk" -> {
                 body.optString("chat").ifEmpty { null }?.takeIf { it != chat }?.let { talkingIn = it }
-                body.optString("why").ifEmpty { null }?.let { line = context.said(it) } // the turn heard didn't go
                 talked(topic == "woke" || body.getBoolean("on"))
+                body.optString("why").ifEmpty { null }?.let { line = context.said(it) } // the turn heard didn't go
             }
             "speaking" -> {
                 speaking = body.getBoolean("on")
@@ -201,12 +204,13 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         if (lesson.wakeAfter) wake(true) else if (wake) tellHearing()
     }
 
-    // talked shows talking on or off, whoever turned it.
+    // talked shows talking on or off, whoever turned it; turned on, an old line no longer holds.
     private fun talked(on: Boolean) {
         if (on == talking) return
         talking = on
         words = ""
         notYou = false
+        if (on) line = null
         mouth.inCall(on)
         listen()
     }

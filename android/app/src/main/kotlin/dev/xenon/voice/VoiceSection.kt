@@ -12,7 +12,7 @@ import androidx.compose.ui.res.stringResource
 import dev.xenon.design.Heading
 import dev.xenon.shared.R
 
-/** VoiceSection is the Model page's Voice: the wake word, answering only the person's voice and teaching it, and the natural voice. */
+/** VoiceSection is the Model page's Voice: the wake word, answering only the person's voice and teaching it (shown while that is on), and the natural voice. */
 @Composable
 fun VoiceSection(voice: Voice) {
     val withMic = rememberMic(voice)
@@ -26,12 +26,14 @@ fun VoiceSection(voice: Voice) {
         headlineContent = { Text(stringResource(R.string.voice_only_mine)) },
         trailingContent = { Switch(voice.onlyMine, voice::onlyMine) },
     )
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.voice_teach)) },
-        supportingContent = { Text(stringResource(if (voice.knowsYou) R.string.voice_knows_you else R.string.voice_not_taught)) },
-        trailingContent = { Icon(painterResource(R.drawable.icon_chevron_right), null) },
-        modifier = Modifier.clickable { voice.learn() },
-    )
+    if (voice.onlyMine) {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.voice_teach)) },
+            supportingContent = { Text(stringResource(if (voice.knowsYou) R.string.voice_knows_you else R.string.voice_not_taught)) },
+            trailingContent = { Icon(painterResource(R.drawable.icon_chevron_right), null) },
+            modifier = Modifier.clickable { voice.learn() },
+        )
+    }
     ListItem(
         headlineContent = { Text(stringResource(R.string.voice_natural)) },
         supportingContent = { Text(voice.noNatural ?: stringResource(R.string.voice_natural_about)) },

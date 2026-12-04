@@ -181,8 +181,8 @@ class Voice(private val context: Context, private val call: (String, String) -> 
     private fun hearing(body: JSONObject) {
         percent = null
         val why = body.opt("why")?.toString()
-        if (why != null && NO_NATURAL in why) {
-            noNatural = context.said(why)
+        if (body.optBoolean(NATURAL)) {
+            noNatural = context.said(why.orEmpty())
             return
         }
         line = null
@@ -285,7 +285,6 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         private const val ONLY_MINE = "only_mine"
         private const val NATURAL = "natural"
         private const val TEACH_FIRST = "voice.teach_first"
-        private const val NO_NATURAL = "voice.no_natural"
     }
 }
 

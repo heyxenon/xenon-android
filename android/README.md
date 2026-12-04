@@ -9,6 +9,6 @@ The apps use [libxenon](../shared/libxenon/README.md) as `app/libs/xenon.aar`. B
 ./gradlew assembleDebug
 ```
 
-Gradle generates the look, icons, words, logo and font from [`common/`](../common/README.md) on its own. For local models, `stage-llama.sh` copies `llama-server` into `app/src/main/jniLibs`; see [`shared/llama`](../shared/llama/README.md).
+Gradle generates the look, icons, words, logo and font from [`common/`](../common/README.md) on its own. For local models, `stage-llama.sh` copies `llama-server` into `app/src/main/jniLibs`; see [`shared/llama`](../shared/llama/README.md). It also builds the echo canceller voice uses, WebRTC's, with `build-echo.sh` (the NDK and [uv](https://docs.astral.sh/uv/), for meson).
 
 The phone presses on itself with an accessibility service and shares its screen with MediaProjection. It serves a Bluetooth doorbell and listens for others' (`Doorbell.kt`, `Bells.kt`). xenon doesn't pair Bluetooth keyboards; the person pairs them in the OS settings.

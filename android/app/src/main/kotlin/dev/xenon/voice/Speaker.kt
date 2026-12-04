@@ -38,10 +38,10 @@ interface Mouth {
 /**
  * Speaker is the phone's Mouth: the natural voice's sound and the device
  * voice, one after the other. xenon speaks only while talking, so both go out
- * as a call does. Other sound is lowered while it speaks, and speaking says
- * when it starts and stops.
+ * as a call does, and echo is told the natural voice's sound. Other sound is
+ * lowered while it speaks, and speaking says when it starts and stops.
  */
-class Speaker(context: Context, private val speaking: (Boolean) -> Unit) : Mouth {
+class Speaker(context: Context, private val echo: Echo?, private val speaking: (Boolean) -> Unit) : Mouth {
     private class Said(val cut: Int, val what: Any) // what is sound or text; cut is the hushes before it came
 
     private val waiting = LinkedBlockingQueue<Said>()
@@ -110,6 +110,7 @@ class Speaker(context: Context, private val speaking: (Boolean) -> Unit) : Mouth
             if (out.playState != AudioTrack.PLAYSTATE_PLAYING) out.play()
             val wrote = out.write(sound, at, minOf(SLICE, sound.size - at), AudioTrack.WRITE_BLOCKING)
             if (wrote <= 0) return
+            echo?.played(sound, at, wrote)
             at += wrote
         }
     }

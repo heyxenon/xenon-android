@@ -25,11 +25,12 @@ class Voice(private val context: Context, private val call: (String, String) -> 
     private val main = Handler(Looper.getMainLooper())
     private val saved = context.getSharedPreferences("voice", Context.MODE_PRIVATE)
     private val service = VoiceService(context)
-    private val mic = Mic(hear, { loud -> main.post { level = loud } }) { main.post(::tellHearing) } // Go starts the wake word over after a silence
+    private val echo = Echo.open() // one for the mic and the speaker: it cancels what one plays from what the other hears
+    private val mic = Mic(echo, hear, { loud -> main.post { level = loud } }) { main.post(::tellHearing) } // Go starts the wake word over after a silence
     private var chat: String? = null // the chat on screen, which talking and a wake start in
 
     /** mouth says what Go says: the phone's Speaker, or a test's Clock. */
-    @Volatile var mouth: Mouth = Speaker(context) { on -> main.post { speaking = on; listen() } }
+    @Volatile var mouth: Mouth = Speaker(context, echo) { on -> main.post { speaking = on; listen() } }
 
     var wake by mutableStateOf(saved.getBoolean(WAKE, false))
         private set

@@ -48,6 +48,7 @@ import dev.xenon.model.StartStop
 import dev.xenon.shared.R
 import dev.xenon.voice.HeardLine
 import dev.xenon.voice.MicButton
+import dev.xenon.voice.TalkBar
 import dev.xenon.voice.Voice
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -175,7 +176,10 @@ fun ChatInput(
     var message by rememberSaveable(chats.open) { mutableStateOf(newMessageId()) }
     var continueId by rememberSaveable(chats.open) { mutableStateOf(newMessageId()) }
     var sending by remember(chats.open) { mutableStateOf(false) }
+    // While talking, the talk bar shows instead of the composer, until a tap on it types.
+    var typing by remember(voice?.talking) { mutableStateOf(false) }
     val running = chats.turn?.state == Turn.RUNNING
+    val stop = { tryTo(R.string.chat_stop_failed) { chats.stop() } }
     fun send(words: String, id: String, sent: () -> Unit) {
         sending = true
         tryTo(R.string.chat_send_failed) {
@@ -198,29 +202,34 @@ fun ChatInput(
                 }
             }
         }
-        voice?.let { HeardLine(it) }
-        Composer(
-            text = text,
-            onText = {
-                text = it
-                message = newMessageId()
-            },
-            running = running,
-            sending = sending,
-            send = {
-                val words = text.trim()
-                // Clear only what was sent, keeping anything typed meanwhile.
-                send(words, message) {
-                    if (text.trim() == words) text = ""
+        if (voice != null && voice.talking && !typing) {
+            TalkBar(voice, running, { StopButton(stop) }) { typing = true }
+        } else {
+            voice?.let { HeardLine(it) }
+            Composer(
+                text = text,
+                onText = {
+                    text = it
                     message = newMessageId()
-                }
-            },
-            stop = { tryTo(R.string.chat_stop_failed) { chats.stop() } },
-            focusInput = focusInput,
-            answers = answers,
-            status = status,
-            talk = voice?.let { { MicButton(it) } },
-        )
+                },
+                running = running,
+                sending = sending,
+                send = {
+                    val words = text.trim()
+                    // Clear only what was sent, keeping anything typed meanwhile.
+                    send(words, message) {
+                        if (text.trim() == words) text = ""
+                        message = newMessageId()
+                        typing = false
+                    }
+                },
+                stop = stop,
+                focusInput = focusInput || typing,
+                answers = answers,
+                status = status,
+                talk = voice?.let { { MicButton(it) } },
+            )
+        }
     }
 }
 

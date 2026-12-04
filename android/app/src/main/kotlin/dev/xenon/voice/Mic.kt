@@ -10,6 +10,7 @@ import android.os.Build
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.concurrent.thread
+import kotlin.math.sqrt
 
 /**
  * Mic hands Go what the person says, 0.1 s at a time: 16 kHz mono float32
@@ -17,9 +18,10 @@ import kotlin.concurrent.thread
  * does, untouched, which the wake word needs; while talking, through the
  * phone's call echo cancelling, so the person can cut in over xenon's voice.
  * While Android silences it, for a call or another app's recording, nothing
- * is sent, not silence, and resumed runs once the sound comes back.
+ * is sent, not silence, and resumed runs once the sound comes back. loud
+ * says how loud each piece is, for the screen.
  */
-class Mic(private val hear: (ByteArray) -> Unit, private val resumed: () -> Unit) {
+class Mic(private val hear: (ByteArray) -> Unit, private val loud: (Float) -> Unit, private val resumed: () -> Unit) {
     @Volatile private var reading: Thread? = null
     private var cancelling = false
 
@@ -57,6 +59,7 @@ class Mic(private val hear: (ByteArray) -> Unit, private val resumed: () -> Unit
                 val pcm = ByteArray(read * Float.SIZE_BYTES)
                 ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().put(sound, 0, read)
                 hear(pcm)
+                loud(rms(sound, read))
             }
             if (reading === Thread.currentThread()) reading = null
             record.stop()
@@ -80,6 +83,9 @@ class Mic(private val hear: (ByteArray) -> Unit, private val resumed: () -> Unit
         private const val STOPPING_MS = 500L
     }
 }
+
+/** rms is how loud the first n samples are: their root mean square. */
+internal fun rms(sound: FloatArray, n: Int) = sqrt((0 until n).sumOf { sound[it].toDouble() * sound[it] } / n).toFloat()
 
 /** Silence lets sound through unless it is silenced, and runs resumed once each time the silencing ends. */
 internal class Silence(private val resumed: () -> Unit) {

@@ -6,31 +6,10 @@ import android.content.pm.PackageManager
 import android.media.audiofx.AcousticEchoCanceler
 import android.os.Handler
 import android.os.Looper
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.FilledIconToggleButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import dev.xenon.design.Heading
-import dev.xenon.design.Look.Space
 import dev.xenon.said
 import dev.xenon.shared.R
 import kotlin.concurrent.thread
@@ -46,8 +25,7 @@ class Voice(private val context: Context, private val call: (String, String) -> 
     private val main = Handler(Looper.getMainLooper())
     private val saved = context.getSharedPreferences("voice", Context.MODE_PRIVATE)
     private val service = VoiceService(context)
-    private val mic = Mic(hear) { main.post(::tellHearing) } // Go starts the wake word over after a silence
-    private var speaking = false
+    private val mic = Mic(hear, { loud -> main.post { level = loud } }) { main.post(::tellHearing) } // Go starts the wake word over after a silence
     private var chat: String? = null // the chat on screen, which talking and a wake start in
 
     /** mouth says what Go says: the phone's Speaker, or a test's Clock. */
@@ -61,7 +39,15 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         private set
     var talking by mutableStateOf(false)
         private set
-    var teaching by mutableStateOf(false)
+    var speaking by mutableStateOf(false)
+        private set
+
+    /** knowsYou is whether xenon was taught the person's voice on this phone. */
+    var knowsYou by mutableStateOf(saved.getBoolean(KNOWS_YOU, false))
+        private set
+
+    /** lesson is teaching xenon the person's voice, while its page shows. */
+    var lesson by mutableStateOf<Lesson?>(null)
         private set
 
     /** talkingIn is a chat a wake or Go opened talking in, until the chat screen shows it. */
@@ -72,13 +58,23 @@ class Voice(private val context: Context, private val call: (String, String) -> 
     var words by mutableStateOf("")
         private set
 
-    /** line is how hearing gets ready, or why xenon can't hear. */
+    /** notYou is on once a turn wasn't the person's voice, until xenon hears more. */
+    var notYou by mutableStateOf(false)
+        private set
+
+    /** level is how loud the mic hears, its root mean square. */
+    var level by mutableFloatStateOf(0f)
+        private set
+
+    /** percent is how far hearing is in getting ready, while it is. */
+    var percent by mutableStateOf<Int?>(null)
+        private set
+
+    /** line is why xenon can't hear. */
     var line by mutableStateOf<String?>(null)
         private set
 
-    /** taught is how teaching xenon the person's voice goes. */
-    var taught by mutableStateOf<String?>(null)
-        private set
+    private val teaching get() = lesson?.stage == Lesson.Stage.Taking
 
     /** joined shows talking off, as a new Go starts with it off, and tells it the wake word as the person left it. */
     fun joined() {
@@ -99,10 +95,8 @@ class Voice(private val context: Context, private val call: (String, String) -> 
     }
 
     fun wake(on: Boolean) {
-        wake = on
-        saved.edit().putBoolean(WAKE, on).apply()
+        turnWake(on)
         tellHearing()
-        listen()
     }
 
     fun onlyMine(on: Boolean) {
@@ -119,10 +113,21 @@ class Voice(private val context: Context, private val call: (String, String) -> 
 
     fun talk(on: Boolean) = call("talk", JSONObject().put("chat", chat.orEmpty()).put("on", on)) { talked(on) }
 
-    /** teach starts teaching xenon the person's voice over, or stops, then saying after. */
-    fun teach(on: Boolean, after: String? = null) = call("teach", JSONObject().put("on", on)) {
-        teaching = on
-        taught = if (on) context.getString(R.string.voice_teach_say) else after
+    /** learn shows the teaching page; wakeAfter turns the wake word on once it is done. */
+    fun learn(wakeAfter: Boolean = false) {
+        lesson = Lesson(wakeAfter)
+    }
+
+    /** startLesson starts teaching from the start, on the page learn showed. */
+    fun startLesson() = call("teach", JSONObject().put("on", true)) { answer ->
+        lesson?.started(JSONObject(answer).getInt("of"))
+        listen()
+    }
+
+    /** closeLesson stops teaching, if it's on, and closes its page. */
+    fun closeLesson() {
+        if (teaching) call("teach", JSONObject().put("on", false)) {}
+        lesson = null
         listen()
     }
 
@@ -130,7 +135,7 @@ class Voice(private val context: Context, private val call: (String, String) -> 
     fun stopListening() {
         if (wake) wake(false)
         if (talking) talk(false)
-        if (teaching) teach(false)
+        if (lesson != null) closeLesson()
     }
 
     /** refused says xenon can't hear without the mic, which the person didn't allow. */
@@ -141,32 +146,44 @@ class Voice(private val context: Context, private val call: (String, String) -> 
     /** event takes what Go says about voice, on the main thread. */
     fun event(topic: String, body: JSONObject) {
         when (topic) {
-            "hearing" -> line = when (body.getString("state")) {
-                "getting_ready" -> context.getString(R.string.voice_getting_ready, body.getInt("percent"))
-                "failed" -> context.said(body.get("why").toString())
-                else -> null
+            "hearing" -> hearing(body)
+            "heard" -> {
+                words = body.getString("words")
+                if (words.isNotBlank()) notYou = false
             }
-            "heard" -> words = body.getString("words")
+            "not_owner" -> notYou = true
             "woke", "talk" -> {
                 body.optString("chat").ifEmpty { null }?.takeIf { it != chat }?.let { talkingIn = it }
                 body.optString("why").ifEmpty { null }?.let { line = context.said(it) } // the turn heard didn't go
                 talked(topic == "woke" || body.getBoolean("on"))
             }
-            "taught" -> {
-                body.opt("why")?.let { line = context.said(it.toString()) } // the take wasn't kept
-                val read = body.opt("read")?.let { context.said(it.toString()) }
-                val takes = body.getInt("takes")
-                val of = body.getInt("of")
-                when {
-                    read != null -> taught = context.getString(R.string.voice_teach_read) + "\n" + read
-                    takes < of -> taught = context.getString(R.string.voice_teach_again, takes, of)
-                    else -> {
-                        teach(false, context.getString(R.string.voice_taught))
-                        if (wake) tellHearing() // the wake word waited for the person's voice
-                    }
-                }
-            }
+            "taught" -> taught(body)
         }
+    }
+
+    private fun hearing(body: JSONObject) {
+        percent = null
+        line = null
+        when (body.getString("state")) {
+            "getting_ready" -> percent = body.getInt("percent")
+            "failed" -> line = context.said(body.get("why").toString())
+        }
+    }
+
+    // taught shows a take kept, and the sentence to read next; after the last, teaching is done.
+    private fun taught(body: JSONObject) {
+        val lesson = lesson ?: return
+        lesson.kept(
+            body.getInt("takes"),
+            body.opt("read")?.let { context.said(it.toString()) },
+            body.opt("why")?.let { context.said(it.toString()) },
+        )
+        if (lesson.stage != Lesson.Stage.Done) return
+        call("teach", JSONObject().put("on", false)) {}
+        knows(true)
+        notYou = false
+        listen()
+        if (lesson.wakeAfter) wake(true) else if (wake) tellHearing()
     }
 
     // talked shows talking on or off, whoever turned it.
@@ -174,20 +191,36 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         if (on == talking) return
         talking = on
         words = ""
+        notYou = false
         mouth.inCall(on)
         listen()
+    }
+
+    private fun turnWake(on: Boolean) {
+        wake = on
+        saved.edit().putBoolean(WAKE, on).apply()
+        listen()
+    }
+
+    private fun knows(yes: Boolean) {
+        knowsYou = yes
+        saved.edit().putBoolean(KNOWS_YOU, yes).apply()
     }
 
     // tellHearing tells Go whether the wake word is on, the chat it talks in, whether the mic cancels echo,
     // whether anyone's voice is answered, and whether xenon speaks in the natural voice; each time, Go also starts the wake word over, as after the mic opens.
     // With only the person's voice answered, Go waits to wake until it knows their voice, so the wake switch
-    // teaches it first, right there.
+    // shows teaching first, and turns on once it's done.
     private fun tellHearing() {
         val args = JSONObject().put("wake", wake).put("chat", chat.orEmpty()).put("cancelsEcho", AcousticEchoCanceler.isAvailable())
             .put("anyone", !onlyMine).put("natural", natural)
         call("hearing", args, { why ->
             when {
-                TEACH_FIRST in why -> if (!teaching) teach(true)
+                TEACH_FIRST in why -> {
+                    knows(false)
+                    if (lesson == null) learn(wakeAfter = true)
+                    turnWake(false)
+                }
                 else -> { line = context.said(why) }
             }
         }) {}
@@ -203,6 +236,7 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         if (!wake && !talking && !teaching) {
             mic.stop()
             service.release()
+            level = 0f
             return
         }
         if (!allowed(context)) {
@@ -221,87 +255,23 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         }
     }
 
-    // call makes a call to Go off the main thread, then does done on the main thread, or failed with Go's why.
-    private fun call(name: String, args: JSONObject, failed: (String) -> Unit = { line = context.said(it) }, done: () -> Unit) {
+    // call makes a call to Go off the main thread, then does done with its answer on the main thread, or failed with Go's why.
+    private fun call(name: String, args: JSONObject, failed: (String) -> Unit = { line = context.said(it) }, done: (String) -> Unit) {
         thread {
-            val error = runCatching { call(name, args.toString()) }.exceptionOrNull()
-            main.post { if (error == null) done() else failed(error.message.orEmpty()) }
+            val answer = runCatching { call(name, args.toString()) }
+            main.post { answer.fold(done) { failed(it.message.orEmpty()) } }
         }
     }
 
     companion object {
         /** TOPICS are the events Voice takes; "speak" and "hush" go straight to the mouth, in Go's order. */
-        val TOPICS = setOf("hearing", "heard", "woke", "talk", "taught")
+        val TOPICS = setOf("hearing", "heard", "not_owner", "woke", "talk", "taught")
         private const val WAKE = "wake"
         private const val ONLY_MINE = "only_mine"
         private const val NATURAL = "natural"
+        private const val KNOWS_YOU = "knows_you"
         private const val TEACH_FIRST = "voice.teach_first"
     }
 }
 
-private fun allowed(context: Context) = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-
-/** rememberMic turns something that listens off, or on once the person allows the mic, asking them first if need be. */
-@Composable
-fun rememberMic(voice: Voice): (Boolean, (Boolean) -> Unit) -> Unit {
-    val context = LocalContext.current
-    var then by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
-    val asking = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) then?.invoke(true) else voice.refused()
-        then = null
-    }
-    return { on, turn ->
-        if (!on || allowed(context)) {
-            turn(on)
-        } else {
-            then = turn
-            asking.launch(Manifest.permission.RECORD_AUDIO)
-        }
-    }
-}
-
-/** MicButton is the composer's mic: it talks with xenon in the chat, and stops. */
-@Composable
-fun MicButton(voice: Voice) {
-    val withMic = rememberMic(voice)
-    val label = stringResource(if (voice.talking) R.string.voice_stop_talking else R.string.voice_talk)
-    FilledIconToggleButton(voice.talking, { withMic(it, voice::talk) }) {
-        Icon(painterResource(R.drawable.icon_mic), label, Modifier.size(20.dp))
-    }
-}
-
-/** HeardLine, above the composer, is what the person says as xenon hears it, or how hearing is. */
-@Composable
-fun HeardLine(voice: Voice) {
-    val said = voice.line ?: voice.words.ifEmpty { null } ?: if (voice.talking) stringResource(R.string.voice_listening) else return
-    Text(
-        said,
-        Modifier.padding(horizontal = Space.l, vertical = Space.xs).semantics { liveRegion = LiveRegionMode.Polite },
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-/** VoiceSection is the Model page's Voice: the wake word, teaching xenon the person's voice, and the natural voice. */
-@Composable
-fun VoiceSection(voice: Voice) {
-    val withMic = rememberMic(voice)
-    Heading(stringResource(R.string.voice_title))
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.voice_wake)) },
-        supportingContent = voice.line?.let { { Text(it) } },
-        trailingContent = { Switch(voice.wake, { withMic(it, voice::wake) }) },
-    )
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.voice_only_mine)) },
-        trailingContent = { Switch(voice.onlyMine, voice::onlyMine) },
-    )
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.voice_teach)) },
-        supportingContent = voice.taught?.let { { Text(it) } },
-        trailingContent = { Switch(voice.teaching, { withMic(it, voice::teach) }) },
-    )
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.voice_natural)) },
-        trailingContent = { Switch(voice.natural, voice::natural) },
-    )
-}
+internal fun allowed(context: Context) = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED

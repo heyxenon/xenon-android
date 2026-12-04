@@ -49,6 +49,7 @@ import dev.xenon.plugins.PluginsPage
 import dev.xenon.permissions.allowances
 import dev.xenon.shared.R
 import dev.xenon.sharing.captureIntent
+import dev.xenon.voice.TeachPage
 import dev.xenon.voice.VoiceService
 import dev.xenon.watch.WatchView
 import dev.xenon.watch.closeWatch
@@ -211,12 +212,14 @@ class MainActivity : DeviceActivity() {
         // Kept here, so closing another device's screen goes back to the page it was opened from.
         var page by rememberSaveable { mutableStateOf(Page.Chat) }
         // The first run joins, then asks who answers, then what xenon may use.
+        // Teaching xenon the person's voice shows over the rest.
         when {
             error != null -> JoinFailed(error, app::rejoin)
             link != null -> SignIn(link)
             name == null -> Joining()
             !app.welcomed -> ModelPage(app, back = null, onboarding = app::welcome)
             !app.permissionsAsked -> PermissionsPage(allowances(app), back = null, onboarding = app::askedPermissions)
+            app.voice.lesson != null -> TeachPage(app.voice)
             remote != null -> WatchView(remote, ::call, Modifier.fillMaxSize())
             else -> Shown(app) { Joined(app, page) { page = it } }
         }

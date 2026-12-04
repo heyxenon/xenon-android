@@ -102,7 +102,7 @@ private fun SendButton(send: () -> Unit, enabled: Boolean) {
 
 // Material's core icons have no stop square.
 @Composable
-private fun StopButton(stop: () -> Unit) {
+fun StopButton(stop: () -> Unit) {
     val label = stringResource(R.string.common_stop)
     FilledIconButton(onClick = stop, Modifier.semantics { contentDescription = label }) {
         Box(Modifier.size(12.dp).clip(RoundedCornerShape(2.dp)).background(LocalContentColor.current))

@@ -117,7 +117,7 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         tellHearing()
     }
 
-    fun talk(on: Boolean) = call("talk", JSONObject().put("chat", chat.orEmpty()).put("on", on)) { talked(on) }
+    fun talk(on: Boolean) = call("talk", JSONObject().put("chat", chat.orEmpty()).put("on", on), ::teachFirst) { talked(on) }
 
     /** teach starts teaching xenon the person's voice over, or stops, then saying after. */
     fun teach(on: Boolean, after: String? = null) = call("teach", JSONObject().put("on", on)) {
@@ -180,17 +180,19 @@ class Voice(private val context: Context, private val call: (String, String) -> 
 
     // tellHearing tells Go whether the wake word is on, the chat it talks in, whether the mic cancels echo,
     // whether anyone's voice is answered, and whether xenon speaks in the natural voice; each time, Go also starts the wake word over, as after the mic opens.
-    // With only the person's voice answered, Go waits to wake until it knows their voice, so the wake switch
-    // teaches it first, right there.
     private fun tellHearing() {
         val args = JSONObject().put("wake", wake).put("chat", chat.orEmpty()).put("cancelsEcho", AcousticEchoCanceler.isAvailable())
             .put("anyone", !onlyMine).put("natural", natural)
-        call("hearing", args, { why ->
-            when {
-                TEACH_FIRST in why -> if (!teaching) teach(true)
-                else -> { line = context.said(why) }
-            }
-        }) {}
+        call("hearing", args, ::teachFirst) {}
+    }
+
+    // teachFirst shows why Go refused; with only the person's voice answered, Go waits to wake or talk until it
+    // knows their voice, so the wake switch or the mic button teaches it first, right there.
+    private fun teachFirst(why: String) {
+        when {
+            TEACH_FIRST in why -> if (!teaching) teach(true)
+            else -> line = context.said(why)
+        }
     }
 
     /**

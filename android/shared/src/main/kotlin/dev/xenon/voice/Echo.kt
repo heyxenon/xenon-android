@@ -4,11 +4,11 @@ import android.util.Log
 
 /**
  * Echo takes xenon's natural voice out of what the mic hears while talking:
- * WebRTC's echo canceller (cpp/echo.cpp), told each sound as it goes to the
- * speaker. It works on top of the phone's own canceller, which some phones
- * lack and many run weakly. The device voice isn't told: its sound reaches
- * the app well before it plays, by more than the canceller can follow, so
- * the phone's own canceller has it alone, as it plays as a call.
+ * WebRTC's echo canceller (the phone app's cpp/echo.cpp), told each sound
+ * as it goes to the speaker. It works on top of the phone's own canceller,
+ * which some phones lack and many run weakly. The device voice isn't told:
+ * its sound reaches the app well before it plays, by more than the canceller
+ * can follow, so the phone's own canceller has it alone, as it plays as a call.
  */
 class Echo private constructor() {
     private val handle = make(Mic.RATE, Speaker.RATE)

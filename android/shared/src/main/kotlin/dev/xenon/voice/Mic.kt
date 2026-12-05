@@ -1,6 +1,9 @@
 package dev.xenon.voice
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
@@ -87,10 +90,10 @@ class Mic(private val echo: Echo?, private val hear: (ByteArray) -> Unit, privat
 }
 
 /** rms is how loud the first n samples are: their root mean square. */
-internal fun rms(sound: FloatArray, n: Int) = sqrt((0 until n).sumOf { sound[it].toDouble() * sound[it] } / n).toFloat()
+private fun rms(sound: FloatArray, n: Int) = sqrt((0 until n).sumOf { sound[it].toDouble() * sound[it] } / n).toFloat()
 
 /** Silence lets sound through unless it is silenced, and runs resumed once each time the silencing ends. */
-internal class Silence(private val resumed: () -> Unit) {
+class Silence(private val resumed: () -> Unit) {
     private var was = false
 
     fun passes(silenced: Boolean): Boolean {
@@ -99,3 +102,6 @@ internal class Silence(private val resumed: () -> Unit) {
         return !silenced
     }
 }
+
+/** allowed says whether the person let xenon use the mic. */
+fun allowed(context: Context) = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED

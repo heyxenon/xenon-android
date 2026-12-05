@@ -1,8 +1,6 @@
 package dev.xenon.voice
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.media.audiofx.AcousticEchoCanceler
 import android.os.Handler
 import android.os.Looper
@@ -287,5 +285,3 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         private const val TEACH_FIRST = "voice.teach_first"
     }
 }
-
-internal fun allowed(context: Context) = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED

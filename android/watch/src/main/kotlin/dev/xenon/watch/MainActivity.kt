@@ -43,7 +43,7 @@ class MainActivity : DeviceActivity() {
                     val nav = rememberSwipeDismissableNavController()
                     SwipeDismissableNavHost(nav, startDestination = HOME) {
                         composable(HOME) { Home(app, offline, ::wifi) { nav.navigate(DEVICES) } }
-                        composable(DEVICES) { Devices(app.network) }
+                        composable(DEVICES) { Devices(app) }
                     }
                 }
             }

@@ -42,6 +42,7 @@ import dev.xenon.devices.Shown
 import dev.xenon.firstrun.JoinFailed
 import dev.xenon.firstrun.Joining
 import dev.xenon.firstrun.SignIn
+import dev.xenon.general.GeneralPage
 import dev.xenon.model.ModelPage
 import dev.xenon.permissions.Allowance
 import dev.xenon.permissions.PermissionsPage
@@ -239,6 +240,7 @@ class MainActivity : DeviceActivity() {
             )
             Page.Permissions -> PermissionsPage(allowances(app), toChat)
             Page.Plugins -> PluginsPage(app.plugins, { app.network.labelOf(it) }, toChat, openPermissions = { open(Page.Permissions) })
+            Page.General -> GeneralPage(toChat)
         }
     }
 
@@ -276,4 +278,4 @@ class MainActivity : DeviceActivity() {
     }
 }
 
-enum class Page { Chat, Model, Devices, Permissions, Plugins }
+enum class Page { Chat, Model, Devices, Permissions, Plugins, General }

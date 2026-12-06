@@ -24,6 +24,7 @@ import dev.xenon.access.Gate
 import dev.xenon.accessibility.Presser
 import dev.xenon.chat.Chats
 import dev.xenon.devices.Radio
+import dev.xenon.general.Update
 import dev.xenon.model.Accounts
 import dev.xenon.model.Sources
 import dev.xenon.plugins.Due
@@ -128,6 +129,7 @@ class XenonApp : DeviceApp() {
         thinkingOn = getSharedPreferences(PICKED, MODE_PRIVATE).getString("think_on", null)
         super.onCreate()
         heard = Heard(this, plugins)
+        Update.keepUpdated(this)
         // Android forgets the places it watched when the phone restarts.
         MainScope().launch { runCatching { plugins.load() } }
     }

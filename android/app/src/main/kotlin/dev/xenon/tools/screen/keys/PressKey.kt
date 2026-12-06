@@ -5,6 +5,7 @@ import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS
 import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
+import dev.xenon.devices.failure
 import dev.xenon.tools.Tool
 import dev.xenon.tools.screen.ScreenAccess
 import dev.xenon.tools.screen.ScreenService
@@ -23,14 +24,14 @@ class PressKey : Tool {
     }
 
     private fun pressSystemKey(screen: ScreenService, key: String) {
-        val action = systemKeys[key] ?: error("The key is back, home, recents or enter.")
-        check(screen.performGlobalAction(action)) { "The phone refused the $key key." }
+        val action = systemKeys[key] ?: throw failure("tools.keys_allowed")
+        if (!screen.performGlobalAction(action)) throw failure("tools.key_refused", "key" to key)
     }
 
     // pressEnter sends the focused field's enter action, such as send or search.
     private fun pressEnter(screen: ScreenService) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) error("Enter needs Android 11 or newer.")
-        check(screen.focusedField().performAction(AccessibilityAction.ACTION_IME_ENTER.id)) { "The field has no enter action." }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) throw failure("tools.enter_needs_android_11")
+        if (!screen.focusedField().performAction(AccessibilityAction.ACTION_IME_ENTER.id)) throw failure("tools.no_enter_action")
     }
 
     private companion object {

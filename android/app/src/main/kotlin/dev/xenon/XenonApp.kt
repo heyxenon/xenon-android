@@ -39,7 +39,6 @@ import dev.xenon.tools.Tools
 import dev.xenon.tools.TvTools
 import dev.xenon.watch.Player
 import java.util.concurrent.Executors
-import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -333,7 +332,7 @@ class XenonApp : DeviceApp() {
         // Android 14 gives the projection only to a service already in the foreground for it.
         val running = Running.current ?: return refuse()
         running.foreground(ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
-        val projection = getSystemService(MediaProjectionManager::class.java).getMediaProjection(Activity.RESULT_OK, grant)!!
+        val projection = getSystemService(MediaProjectionManager::class.java).getMediaProjection(Activity.RESULT_OK, grant) ?: return refuse()
         // Android 14 wants it before the display. It also hears Stop in Android's own controls.
         projection.registerCallback(object : MediaProjection.Callback() {
             override fun onStop() = unshared()
@@ -359,17 +358,17 @@ class XenonApp : DeviceApp() {
     }
 
     fun stopShowing() {
-        thread { runCatching { xenon.call("stopShowing", "{}") } }
+        callAsync { runCatching { xenon.call("stopShowing", "{}") } }
     }
 
     // release lets go of device, which this phone controls.
     private fun release(device: String) {
         controlling = null
-        thread { runCatching { xenon.call("release", JSONObject().put("target", device).toString()) } }
+        callAsync { runCatching { xenon.call("release", JSONObject().put("target", device).toString()) } }
     }
 
     fun stopControl() {
-        thread { runCatching { xenon.call("stopControl", "{}") } }
+        callAsync { runCatching { xenon.call("stopControl", "{}") } }
     }
 
     // unshare stops capturing this phone's screen.
@@ -463,7 +462,7 @@ class XenonApp : DeviceApp() {
     private fun bringUp() {
         if (MainActivity.resumed != null) return
         broughtUp = true
-        runCatching { startActivity(packageManager.getLaunchIntentForPackage(packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        launchIntent()?.let { runCatching { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
     }
 
     /** announce tells the other devices whether this phone can press on itself, as Presser turns on or off. */
@@ -499,11 +498,20 @@ class XenonApp : DeviceApp() {
 }
 
 // openXenon is what a notice tapped opens: xenon, as it was last left.
-fun Context.openXenon(): PendingIntent =
-    PendingIntent.getActivity(this, 0, packageManager.getLaunchIntentForPackage(packageName)!!, PendingIntent.FLAG_IMMUTABLE)
+fun Context.openXenon(): PendingIntent? =
+    launchIntent()?.let { PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE) }
+
+// launchIntent opens xenon, or is null where Android has no launcher entry for it.
+fun Context.launchIntent(): Intent? = packageManager.getLaunchIntentForPackage(packageName)
 
 // models are a provider's models, as Go lists them.
-fun JSONObject.models(): List<JSONObject> = optJSONArray("models").let { list -> List(list?.length() ?: 0) { list!!.getJSONObject(it) } }
+fun JSONObject.models(): List<JSONObject> {
+    val list = optJSONArray("models") ?: return emptyList()
+    return List(list.length()) { list.getJSONObject(it) }
+}
 
 // rows reads a ControlView's list, null when it has none.
-private fun rows(list: JSONArray?) = List(list?.length() ?: 0) { XenonApp.ControlRow(list!!.getJSONObject(it)) }
+private fun rows(list: JSONArray?): List<XenonApp.ControlRow> {
+    if (list == null) return emptyList()
+    return List(list.length()) { XenonApp.ControlRow(list.getJSONObject(it)) }
+}

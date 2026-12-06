@@ -12,6 +12,7 @@ import android.os.Build
 import android.view.KeyEvent
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
+import dev.xenon.devices.failure
 import dev.xenon.tools.Tool
 import dev.xenon.tools.media.pressMediaKey
 import dev.xenon.tools.screen.ScreenAccess
@@ -45,21 +46,21 @@ class Press(private val context: Context) : Tool {
             "play" -> context.pressMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
             "pause" -> context.pressMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
             "delete" -> deleteLast(screen)
-            else -> error("$key isn't a button on the remote.")
+            else -> throw failure("tools.not_a_button", "key" to key)
         }
     }
 
     private fun global(screen: ScreenService, action: Int, key: String) {
-        check(screen.performGlobalAction(action)) { "The TV refused the $key button." }
+        if (!screen.performGlobalAction(action)) throw failure("tools.button_refused", "key" to key)
     }
 
     // Android 13 presses the arrows itself; before it, as on Fire TV, focus moves the way the arrow points.
     private fun arrow(screen: ScreenService, key: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return global(screen, arrows.getValue(key), key)
-        val focused = screen.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: error("Nothing on the TV's screen has focus.")
+        val focused = screen.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: throw failure("tools.nothing_focused")
         try {
             if (key == "center" || key == "select") {
-                check(focused.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { "The focused item can't be selected." }
+                if (!focused.performAction(AccessibilityNodeInfo.ACTION_CLICK)) throw failure("tools.cant_select")
             } else {
                 moveFocus(focused, key)
             }
@@ -71,8 +72,8 @@ class Press(private val context: Context) : Tool {
     private fun moveFocus(focused: AccessibilityNodeInfo, key: String) {
         val next = focused.focusSearch(directions.getValue(key))
         try {
-            check(next != null && next.isFocusable) { "The focus can't move further $key." }
-            check(next.performAction(AccessibilityNodeInfo.ACTION_FOCUS)) { "The item $key of the focus refused it." }
+            if (next == null || !next.isFocusable) throw failure("tools.focus_stuck", "key" to key)
+            if (!next.performAction(AccessibilityNodeInfo.ACTION_FOCUS)) throw failure("tools.focus_refused", "key" to key)
         } finally {
             next?.let(::recycle)
         }
@@ -87,7 +88,7 @@ class Press(private val context: Context) : Tool {
     // deleteLast removes the character before the cursor, as delete does while typing.
     private fun deleteLast(screen: ScreenService) {
         val field = screen.focusedField()
-        check(!field.isPassword) { "xenon can't see a password's characters: type it again with clear." }
+        if (field.isPassword) throw failure("tools.password_hidden")
         field.setText(field.held().dropLast(1))
     }
 

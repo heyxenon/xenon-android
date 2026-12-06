@@ -6,6 +6,7 @@ import android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTIO
 import android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT
 import android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import dev.xenon.devices.failure
 import dev.xenon.tools.Tool
 import dev.xenon.tools.screen.ScreenAccess
 import dev.xenon.tools.screen.ScreenService
@@ -36,7 +37,7 @@ fun AccessibilityNodeInfo.held(): String {
 // setText puts text in the field, with the cursor at its end as after typing.
 fun AccessibilityNodeInfo.setText(text: String) {
     val set = performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) })
-    check(set) { "The field refused the text." }
+    if (!set) throw failure("tools.field_refused_text")
     val end = Bundle().apply {
         putInt(ACTION_ARGUMENT_SELECTION_START_INT, text.length)
         putInt(ACTION_ARGUMENT_SELECTION_END_INT, text.length)

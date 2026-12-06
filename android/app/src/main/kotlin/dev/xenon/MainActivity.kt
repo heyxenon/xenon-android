@@ -52,7 +52,6 @@ import dev.xenon.shared.R
 import dev.xenon.sharing.captureIntent
 import dev.xenon.watch.WatchView
 import dev.xenon.watch.closeWatch
-import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -61,7 +60,8 @@ class MainActivity : DeviceActivity() {
     // A no ends the watches waiting for the picture.
     private val capturing = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val app = application as XenonApp
-        if (result.resultCode == Activity.RESULT_OK) app.share(result.data!!) else app.refuse()
+        val grant = result.data
+        if (result.resultCode == Activity.RESULT_OK && grant != null) app.share(grant) else app.refuse()
         answered()
     }
 
@@ -181,14 +181,19 @@ class MainActivity : DeviceActivity() {
     private fun call(name: String, args: JSONObject, done: () -> Unit) {
         val app = application as XenonApp
         XenonApp.said = null
-        thread {
+        callAsync {
             try {
                 app.call(name, args.toString())
-                runOnUiThread(done)
+                onUi(done)
             } catch (e: Exception) {
-                runOnUiThread { XenonApp.said = e.message; done() }
+                onUi { XenonApp.said = e.message; done() }
             }
         }
+    }
+
+    // onUi runs work on the main thread unless the screen is already gone.
+    private fun onUi(work: () -> Unit) {
+        if (!isDestroyed) runOnUiThread(work)
     }
 
     @Composable

@@ -11,12 +11,17 @@ android {
         applicationId = "dev.xenon"
         minSdk = 26
         targetSdk = 37
+        // Release builds pass -Pbuild=<the release commit's time in minutes>.
+        versionCode = providers.gradleProperty("build").orNull?.toInt() ?: 1
         versionName = "0.1"
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
-    // Remote control (Presser) exists only in the sideloaded build.
+    // Remote control (Presser) and updating itself exist only in the sideloaded build.
     flavorDimensions += "store"
     productFlavors {
         create("side") { dimension = "store" }
@@ -43,4 +48,6 @@ dependencies {
     implementation("androidx.window:window:1.5.1")
     implementation("com.google.android.gms:play-services-auth-blockstore:16.4.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    // The sideloaded build checks for updates once a day.
+    "sideImplementation"("androidx.work:work-runtime:2.11.2")
 }

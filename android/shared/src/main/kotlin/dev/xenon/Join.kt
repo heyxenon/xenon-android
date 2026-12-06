@@ -62,10 +62,10 @@ fun Context.joinSettings(kind: String, platform: String): JSONObject = JSONObjec
     .put("language", Locale.getDefault().toLanguageTag())
     .put("source", installSource())
 
-// Who installed the app, such as "com.android.vending", or "sideload".
+// "store" when Google Play installed the app, else "sideload".
 private fun Context.installSource(): String = runCatching {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) packageManager.getInstallSourceInfo(packageName).installingPackageName else null
-}.getOrNull() ?: "sideload"
+}.getOrNull().let { if (it == "com.android.vending") "store" else "sideload" }
 
 // startXenon makes a Xenon and joins on a thread of its own, as joining can
 // wait minutes for a sign-in. failed hears why it couldn't join.

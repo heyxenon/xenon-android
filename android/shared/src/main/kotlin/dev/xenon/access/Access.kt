@@ -20,12 +20,10 @@ class Permission(val name: String, @StringRes what: Int, @StringRes needs: Int =
 }
 
 // Setting is access only the Settings app grants, like an accessibility
-// service; screen is where the person switches it on. hint tells the model
-// anything more the person may need to know.
+// service; screen is where the person switches it on.
 class Setting(
     val screen: Intent,
     @StringRes what: Int,
-    @StringRes val hint: Int? = null,
     @StringRes needs: Int = R.string.access_needs,
     private val on: (Context) -> Boolean,
 ) : Access(what, needs) {

@@ -20,5 +20,5 @@ fun filesAccess(context: Context): Access {
         return Permission(Manifest.permission.READ_EXTERNAL_STORAGE, "your files", R.string.access_needs_files)
     }
     val screen = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}"))
-    return Setting(screen, "your files", needs = R.string.access_needs_files) { Environment.isExternalStorageManager() }
+    return Setting(screen, R.string.access_your_files, needs = R.string.access_needs_files) { Environment.isExternalStorageManager() }
 }

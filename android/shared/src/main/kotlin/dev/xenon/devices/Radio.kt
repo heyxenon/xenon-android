@@ -19,9 +19,13 @@ import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import dev.xenon.DeviceActivity
 import dev.xenon.Keys
+import dev.xenon.callAsync
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -44,7 +48,8 @@ class Radio(private val context: Context, private val screen: Class<out Activity
     @Volatile private var hid: BluetoothHidDevice? = null
     @Volatile private var descriptor: ByteArray? = null
     @Volatile private var registered = false
-    @Volatile private var refused = false
+    @Volatile private var starting: CompletableDeferred<Boolean>? = null // up waits on it for Android's answer
+    @Volatile private var linking: CompletableDeferred<Unit>? = null // linked waits on it for the host to connect
     @Volatile private var host: BluetoothDevice? = null
 
     /** keyboard is true once this device's Bluetooth has offered the HID device profile, which Android tells only when asked. */
@@ -73,11 +78,15 @@ class Radio(private val context: Context, private val screen: Class<out Activity
         object : BluetoothHidDevice.Callback() {
             override fun onAppStatusChanged(plugged: BluetoothDevice?, registered: Boolean) {
                 this@Radio.registered = registered
+                if (registered) starting?.complete(true)
             }
 
             override fun onConnectionStateChanged(device: BluetoothDevice, state: Int) {
                 when (state) {
-                    BluetoothProfile.STATE_CONNECTED -> host = device
+                    BluetoothProfile.STATE_CONNECTED -> {
+                        host = device
+                        linking?.complete(Unit)
+                    }
                     BluetoothProfile.STATE_DISCONNECTED -> if (host == device) host = null
                 }
             }
@@ -113,9 +122,11 @@ class Radio(private val context: Context, private val screen: Class<out Activity
     }
 
     init {
-        ContextCompat.registerReceiver(context, heard, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_EXPORTED)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) runCatching { adapter.getProfileProxy(context, profile, BluetoothProfile.HID_DEVICE) }
-        runCatching { serveDoorbell() } // a doorbell that can't open now opens once Bluetooth turns on
+        ContextCompat.registerReceiver(context, heard, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+        callAsync {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) runCatching { adapter.getProfileProxy(context, profile, BluetoothProfile.HID_DEVICE) }
+            runCatching { serveDoorbell() } // a doorbell that can't open now opens once Bluetooth turns on
+        }
     }
 
     /** run does one of Go's radio ops and returns once it is done. */
@@ -204,16 +215,14 @@ class Radio(private val context: Context, private val screen: Class<out Activity
         if (decoded.isEmpty()) throw failure("bluetooth.cant_be_keyboard")
         descriptor = decoded
         if (registered) return
-        refused = false
+        val started = CompletableDeferred<Boolean>().also { starting = it }
         hid?.let { register(it, decoded) }
-        val end = SystemClock.elapsedRealtime() + STARTING_MS
-        while (!registered && !refused && SystemClock.elapsedRealtime() < end) Thread.sleep(POLL_MS)
-        if (!registered) throw failure("bluetooth.cant_be_keyboard")
+        if (runBlocking { withTimeoutOrNull(STARTING_MS) { started.await() } } != true) throw failure("bluetooth.cant_be_keyboard")
     }
 
     private fun register(hid: BluetoothHidDevice, descriptor: ByteArray) {
         val sdp = BluetoothHidDeviceAppSdpSettings("xenon hands", "Keyboard, mouse and touchscreen", context.applicationInfo.loadLabel(context.packageManager).toString(), BluetoothHidDevice.SUBCLASS1_COMBO, descriptor)
-        refused = !hid.registerApp(sdp, null, null, callbacks, callback)
+        if (!hid.registerApp(sdp, null, null, callbacks, callback)) starting?.complete(false)
     }
 
     private fun linked(name: String): BluetoothDevice {
@@ -223,7 +232,8 @@ class Radio(private val context: Context, private val screen: Class<out Activity
         val end = SystemClock.elapsedRealtime() + LINK_MS
         while (host != device && SystemClock.elapsedRealtime() < end) {
             if (hid?.getConnectionState(device) == BluetoothProfile.STATE_DISCONNECTED) hid?.connect(device)
-            Thread.sleep(POLL_MS)
+            val connected = CompletableDeferred<Unit>().also { linking = it }
+            runBlocking { withTimeoutOrNull(POLL_MS) { connected.await() } }
         }
         if (host == device) return device
         hid?.disconnect(device)

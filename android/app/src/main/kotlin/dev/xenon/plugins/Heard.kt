@@ -67,8 +67,7 @@ class Heard(private val context: Context, private val plugins: Plugins) {
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
             addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
         }
-        // Exported, as Bluetooth's broadcasts come from its own app; only the system may send any of these.
-        ContextCompat.registerReceiver(context, heard, filter, ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(context, heard, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     private fun power(intent: Intent) {

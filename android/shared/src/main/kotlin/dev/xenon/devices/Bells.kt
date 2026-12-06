@@ -116,7 +116,7 @@ class Bells(private val context: Context, private val keys: Keys) {
         val parts = String(value).split(" ")
         val number = parts.getOrNull(0)?.toLongOrNull() ?: return
         val signature = parts.getOrNull(1) ?: return
-        val doorbells = runCatching { JSONObject(keys["doorbells"]!!) }.getOrNull() ?: return
+        val doorbells = keys["doorbells"]?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return
         val me = doorbells.optString("device")
         val bells = doorbells.optJSONObject("bells") ?: return
         val signer = bells.keys().asSequence().firstOrNull { name ->

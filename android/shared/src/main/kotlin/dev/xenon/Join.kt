@@ -7,7 +7,6 @@ import bind.Host
 import bind.Xenon
 import java.net.NetworkInterface
 import java.time.ZoneId
-import kotlin.concurrent.thread
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -63,7 +62,7 @@ fun Context.joinSettings(kind: String, platform: String): JSONObject = JSONObjec
 fun startXenon(settings: JSONObject, host: Host, failed: (String?) -> Unit): Xenon {
     Bind.useInterfaces { interfaces() }
     val xenon = Bind.new_(settings.toString(), host)
-    thread {
+    callAsync {
         try {
             xenon.start()
         } catch (e: Exception) {

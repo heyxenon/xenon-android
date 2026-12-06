@@ -52,6 +52,7 @@ import dev.xenon.tools.files.filesAccess
 import dev.xenon.tools.notices.NoticeListener
 import dev.xenon.tools.ring.ringNeeds
 import dev.xenon.tools.screen.ScreenAccess
+import org.json.JSONObject
 
 // Allowance is one row: on says whether it's allowed now, and turnOn asks for it.
 // A row the person may also turn off has turnOff, and shows a switch with about under its name.
@@ -88,7 +89,21 @@ fun allowances(context: Context, app: XenonApp, ask: (List<Access>) -> Unit, cho
         turnOff = { context.allowAppSignals(false) },
         about = R.string.permissions_app_signals_about,
     ) { context.allowAppSignals(true) },
+    Allowance(
+        R.drawable.icon_permissions,
+        R.string.permissions_share_usage,
+        { app.sharesUsage() },
+        turnOff = { app.shareUsage(false) },
+        about = R.string.permissions_share_usage_about,
+    ) { app.shareUsage(true) },
 )
+
+// Go keeps the choice, so every start of xenon on this phone hears it.
+private fun XenonApp.sharesUsage() = runCatching { JSONObject(call("usage", "{}")).getBoolean("share") }.getOrDefault(false)
+
+private fun XenonApp.shareUsage(on: Boolean) {
+    runCatching { call("usage.share", JSONObject().put("on", on).toString()) }
+}
 
 // Android 11 and later ask for location all the time on its own, after location in use, so each tap asks for the next.
 private fun locationAllowance(context: Context, ask: (List<Access>) -> Unit): Allowance {

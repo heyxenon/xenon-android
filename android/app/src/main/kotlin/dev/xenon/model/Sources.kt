@@ -13,7 +13,7 @@ import org.json.JSONObject
 // model in use, which may run on this phone.
 data class Source(
     val id: String,
-    val kind: String, // "account", "cloud" or "local"
+    val kind: String, // "account", "cloud", "endpoint" or "local"
     val provider: String,
     val name: String,
     val email: String,

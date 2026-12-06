@@ -3,6 +3,7 @@ package dev.xenon.model
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
@@ -62,15 +63,21 @@ fun KeyForm(app: XenonApp, picked: () -> Unit) {
         Picker(stringResource(R.string.model_label), models.map { it.getString("name") }, models.indexOfFirst { it.getString("id") == modelId }) {
             modelId = models[it].getString("id")
         }
-        OutlinedSecureTextField(
-            key,
-            Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.model_key)) },
-            placeholder = { Text(stringResource(if (keySaved) R.string.model_key_empty_keeps else R.string.model_key_paste)) },
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Button(::save, enabled = modelId != null && (typed.isNotEmpty() || keySaved)) { Text(stringResource(R.string.common_save)) }
-        }
+        KeyEntry(key, keySaved, modelId != null && (typed.isNotEmpty() || keySaved), ::save)
     }
     failed?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+}
+
+// KeyEntry is the field for an API key, which an empty field keeps while Go has one saved, and Save.
+@Composable
+fun KeyEntry(key: TextFieldState, keySaved: Boolean, canSave: Boolean, save: () -> Unit, placeholder: Int = R.string.model_key_paste) {
+    OutlinedSecureTextField(
+        key,
+        Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.model_key)) },
+        placeholder = { Text(stringResource(if (keySaved) R.string.model_key_empty_keeps else placeholder)) },
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        Button(save, enabled = canSave) { Text(stringResource(R.string.common_save)) }
+    }
 }

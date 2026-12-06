@@ -19,15 +19,18 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.util.Size
 import android.view.Display
 import android.view.Surface
 import androidx.annotation.RequiresApi
 import bind.Xenon
 import dev.xenon.XenonApp
+import dev.xenon.callAsync
 import dev.xenon.shared.R
-import kotlin.concurrent.thread
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 
 // What a shared screen is tuned by; Go picks the bitrate and the largest size watchers show.
@@ -102,6 +105,7 @@ class Share(private val context: Context, private val projection: MediaProjectio
             resize()
             encoder = Encoder(display, size.width, size.height, want.bitrate, xenon)
         } catch (e: Exception) {
+            Log.w("xenon", "Sharing the screen failed", e)
             XenonApp.said = context.getString(R.string.share_failed)
             stop()
         }
@@ -140,7 +144,7 @@ class Share(private val context: Context, private val projection: MediaProjectio
 private class Encoder(private val display: VirtualDisplay?, width: Int, height: Int, bitrate: Int, private val xenon: Xenon) {
     private val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
     private val input: Surface
-    private val sending: Thread
+    private val sending: Job
     @Volatile private var on = true
 
     init {
@@ -148,7 +152,7 @@ private class Encoder(private val display: VirtualDisplay?, width: Int, height: 
         input = codec.createInputSurface()
         codec.start()
         display?.surface = input
-        sending = thread {
+        sending = callAsync {
             try {
                 send()
             } catch (e: IllegalStateException) {
@@ -184,7 +188,7 @@ private class Encoder(private val display: VirtualDisplay?, width: Int, height: 
     fun stop() {
         display?.surface = null
         on = false
-        sending.join()
+        runBlocking { sending.join() }
     }
 
     // send hands Go each frame. The encoder gives SPS and PPS once, first, and

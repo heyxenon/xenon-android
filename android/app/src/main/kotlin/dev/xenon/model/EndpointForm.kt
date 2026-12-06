@@ -1,7 +1,5 @@
 package dev.xenon.model
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -69,6 +67,7 @@ fun EndpointForm(app: XenonApp, picked: () -> Unit) {
         protocol = chosen?.protocol ?: protocol
         listed = emptyList()
     }
+    OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.model_endpoint_name)) })
     OutlinedTextField(url, { url = it; listed = emptyList() }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.model_endpoint_url_label)) })
     Picker(stringResource(R.string.model_endpoint_protocol_label), listOf("OpenAI", "Anthropic"), if (protocol == "openai") 0 else 1) {
         protocol = if (it == 0) "openai" else "anthropic"
@@ -77,11 +76,9 @@ fun EndpointForm(app: XenonApp, picked: () -> Unit) {
     if (listed.isEmpty()) {
         OutlinedTextField(model, { model = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.model_endpoint_model)) })
     } else {
-        Picker(stringResource(R.string.model_endpoint_model), listed, listed.indexOf(model)) { model = listed[it] }
+        Picker(stringResource(R.string.model_endpoint_model), listed, listed.indexOf(model).coerceAtLeast(0)) { model = listed[it] }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
-        TextButton(::find, enabled = url.isNotBlank()) { Text(stringResource(R.string.model_endpoint_find)) }
-    }
+    TextButton(::find, enabled = url.isNotBlank()) { Text(stringResource(R.string.model_endpoint_find)) }
     KeyEntry(key, keySaved, canSave = url.isNotBlank(), ::save, R.string.model_endpoint_key_optional)
     failed?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 }

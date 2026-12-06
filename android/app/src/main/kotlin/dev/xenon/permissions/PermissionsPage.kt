@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.xenon.XenonApp
+import dev.xenon.design.focusRing
 import dev.xenon.isTv
 import dev.xenon.access.Access
 import dev.xenon.access.Permission
@@ -167,7 +168,7 @@ fun PermissionsPage(allowances: List<Allowance>, back: (() -> Unit)?, onboarding
     val title = stringResource(if (onboarding != null) R.string.permissions_may_use_phone else R.string.permissions_title)
     val bottomBar = @Composable {
         if (onboarding != null) {
-            Button(onClick = onboarding, Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.l, vertical = Space.m)) {
+            Button(onClick = onboarding, Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.l, vertical = Space.m).focusRing()) {
                 Text(stringResource(R.string.common_continue))
             }
         }

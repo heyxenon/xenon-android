@@ -256,7 +256,7 @@ class MainActivity : DeviceActivity() {
             back = back,
             peerActions = { peer -> PeerActions(peer, ::call) },
             remove = { peer -> call("devices.remove", JSONObject().put("device", peer.name)) {} },
-            pairings = { Pairings() },
+            pairings = { if (!isTv) Pairings() },
         )
     }
 

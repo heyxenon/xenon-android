@@ -60,7 +60,7 @@ class XenonApp : DeviceApp() {
         constructor(json: JSONObject) : this(json.getString("device"), json.getBoolean("online"), json.getString("busy"))
     }
 
-    override val gate = Gate(this, MainActivity::class.java)
+    override val gate = Gate(this, MainActivity::class.java, ::call)
 
     // Some tools read the app's context as they're made, which it has only
     // once the app starts.
@@ -77,7 +77,7 @@ class XenonApp : DeviceApp() {
     private val pressing = Executors.newSingleThreadExecutor()
 
     // Kept here so the chats outlive a rejoin.
-    val chats = Chats(::call, gate) { network.name }
+    val chats = Chats(::call) { network.name }
 
     val accounts = Accounts(::call)
     val sources = Sources(::call)

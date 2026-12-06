@@ -28,7 +28,6 @@ import java.util.concurrent.TimeUnit
 val ScreenAccess = Setting(
     Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
     R.string.access_screen_control,
-    hint = R.string.access_screen_control_hint,
 ) { ScreenService.running }
 
 // ScreenService serves the screen tools and remote control, so Accessibility settings list xenon once.

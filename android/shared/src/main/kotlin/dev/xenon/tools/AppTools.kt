@@ -2,6 +2,8 @@ package dev.xenon.tools
 
 import dev.xenon.access.Access
 import dev.xenon.access.Gate
+import dev.xenon.access.Permission
+import org.json.JSONArray
 import org.json.JSONObject
 
 // AppTools runs the tools an app lists, each once the gate lets it through.
@@ -21,9 +23,9 @@ abstract class AppTools(private val gate: Gate) {
     }
 
     // answer runs the call in a "tool" event and returns what goes back in
-    // call("result"): the tool's result, or why it failed. Go asks for an
-    // access the same way, as the call "allow", and asks the person a yes or
-    // no question as the call "ask"; neither is one of the tools.
+    // call("result"): the tool's result, or why it failed. Go also asks for
+    // the state of accesses as "granted", and the person a yes or no question
+    // as "ask"; neither is one of the tools.
     fun answer(event: String): String {
         val call = JSONObject(event)
         val name = call.getString("name")
@@ -31,7 +33,7 @@ abstract class AppTools(private val gate: Gate) {
         val answer = JSONObject().put("id", call.getString("id"))
         runCatching {
             when (name) {
-                "allow" -> allow(args.getString("access"))
+                "granted" -> granted(args.getJSONArray("accesses"))
                 "ask" -> JSONObject().put("yes", ask(args.getJSONObject("question").toString(), args.getJSONObject("yes").toString()))
                 else -> run(name, args)
             }
@@ -41,12 +43,20 @@ abstract class AppTools(private val gate: Gate) {
         return answer.toString()
     }
 
-    // allow answers {} once the access is granted, and otherwise fails as the
-    // gate does, having asked the person.
-    private fun allow(name: String): JSONObject {
-        val access = accesses[name] ?: error("xenon can't give access to $name on this device.")
-        gate.require(listOf(access))
-        return JSONObject()
+    // accessesNamed are the app's accesses Go names what, such as both
+    // calendar permissions for "your calendar", or its files for "files".
+    fun accessesNamed(what: String): List<Access> =
+        (listOfNotNull(accesses[what]) + all.flatMap { it.needs }.filter { gate.name(it) == what }).distinctBy { (it as? Permission)?.name ?: it }
+
+    // granted answers whether each access Go names is allowed, leaving out those this app doesn't have.
+    private fun granted(names: JSONArray): JSONObject {
+        val answer = JSONObject()
+        for (i in 0 until names.length()) {
+            val what = names.getString(i)
+            val named = accessesNamed(what)
+            if (named.isNotEmpty()) answer.put(what, gate.allows(named))
+        }
+        return answer
     }
 
     // ask waits for the person to answer question, Go's words, with Cancel or

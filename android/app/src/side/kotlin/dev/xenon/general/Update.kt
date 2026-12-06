@@ -7,8 +7,9 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageInstaller.SessionParams
 import android.net.ConnectivityManager
-import android.os.BatteryManager
 import android.os.Build
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.IntentCompat
-import androidx.core.content.pm.PackageInfoCompat
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
@@ -26,6 +26,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import dev.xenon.BuildConfig
 import dev.xenon.MainActivity
 import dev.xenon.XenonApp
 import dev.xenon.model.ChoiceMark
@@ -59,6 +60,7 @@ object Update {
 
     // Go fetches at most once a day, so the daily work only needs a network.
     fun keepUpdated(context: Context) {
+        if (BuildConfig.DEBUG) return
         val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
         val daily = PeriodicWorkRequestBuilder<Daily>(1, TimeUnit.DAYS).setConstraints(online).build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork("update", ExistingPeriodicWorkPolicy.KEEP, daily)
@@ -66,6 +68,7 @@ object Update {
 
     @Composable
     fun Rows() {
+        if (BuildConfig.DEBUG) return
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         LaunchedEffect(Unit) { withContext(Dispatchers.IO) { check(context, now = false) } }
@@ -78,14 +81,17 @@ object Update {
             enabled = status != Status.Checking && !installing,
         ) { scope.launch(Dispatchers.IO) { check(context, now = true) } }
         val ready = ready ?: return
+        val restart: () -> Unit = { scope.launch(Dispatchers.IO) { install(context) } }
         RowDivider()
         ChoiceRow(
-            stringResource(R.string.general_restart),
-            readyLine(ready),
+            stringResource(R.string.general_ready, ready.version),
+            installLine(),
             ChoiceMark.None,
             failed = installFailed,
             enabled = !installing,
-        ) { scope.launch(Dispatchers.IO) { install(context) } }
+            trailing = { TextButton(restart, enabled = !installing) { Text(stringResource(R.string.general_restart)) } },
+            onClick = restart,
+        )
     }
 
     @Composable
@@ -97,32 +103,29 @@ object Update {
     }
 
     @Composable
-    private fun readyLine(ready: Ready) = when {
+    private fun installLine() = when {
         installing -> stringResource(R.string.general_installing)
         installFailed -> stringResource(R.string.general_install_failed)
-        else -> stringResource(R.string.general_ready, ready.version)
+        else -> null
     }
 
-    // Without now, Go fetches at most once a day and waits for a free network or a charger.
+    // Without now, Go fetches at most once a day and waits for a network that costs nothing; its failures
+    // then stay quiet, as the person didn't ask.
     private fun check(context: Context, now: Boolean) {
         if (now) status = Status.Checking
         val asked = JSONObject()
             .put("platform", "android")
-            .put("build", build(context))
+            .put("build", BuildConfig.VERSION_CODE)
             .put("metered", context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered)
-            .put("charging", context.getSystemService(BatteryManager::class.java).isCharging)
             .put("now", now)
         try {
             val answer = JSONObject((context.applicationContext as XenonApp).call("update", asked.toString()))
             ready = answer.optString("file").ifEmpty { null }?.let { Ready(answer.getString("version"), File(it)) }
             if (now) status = if (ready == null) Status.UpToDate else Status.Idle
         } catch (e: Exception) {
-            status = Status.Failed(context.said(e.message.orEmpty()))
+            if (now) status = Status.Failed(context.said(e.message.orEmpty()))
         }
     }
-
-    private fun build(context: Context) =
-        PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0))
 
     private fun install(context: Context) {
         val file = ready?.file ?: return

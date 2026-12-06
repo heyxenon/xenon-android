@@ -8,11 +8,10 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import dev.xenon.BuildConfig
 import dev.xenon.design.PageScaffold
 import dev.xenon.model.Group
 import dev.xenon.shared.R
@@ -23,19 +22,12 @@ fun GeneralPage(back: () -> Unit) {
     PageScaffold(stringResource(R.string.general_title), back) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
             Group(null) {
-                Version()
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.general_version, BuildConfig.VERSION_NAME)) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                )
                 Update.Rows()
             }
         }
     }
-}
-
-@Composable
-private fun Version() {
-    val context = LocalContext.current
-    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.general_version, version)) },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    )
 }

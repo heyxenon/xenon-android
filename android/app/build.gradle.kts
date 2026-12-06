@@ -11,11 +11,15 @@ android {
         applicationId = "dev.xenon"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
+        // Release builds pass -Pbuild=<the release commit's time in minutes>.
+        versionCode = (findProperty("build") as String?)?.toInt() ?: 1
         versionName = "0.1"
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     // Remote control (Presser) and updating itself exist only in the sideloaded build.
     flavorDimensions += "store"

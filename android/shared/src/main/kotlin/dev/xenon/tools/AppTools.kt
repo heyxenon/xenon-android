@@ -23,9 +23,9 @@ abstract class AppTools(private val gate: Gate) {
     }
 
     // answer runs the call in a "tool" event and returns what goes back in
-    // call("result"): the tool's result, or why it failed. Go also asks the
-    // gate for an access as "allow", for the state of accesses as "granted",
-    // and the person a yes or no question as "ask"; none is one of the tools.
+    // call("result"): the tool's result, or why it failed. Go also asks for
+    // the state of accesses as "granted", and the person a yes or no question
+    // as "ask"; neither is one of the tools.
     fun answer(event: String): String {
         val call = JSONObject(event)
         val name = call.getString("name")
@@ -33,7 +33,6 @@ abstract class AppTools(private val gate: Gate) {
         val answer = JSONObject().put("id", call.getString("id"))
         runCatching {
             when (name) {
-                "allow" -> allow(args.getString("access"))
                 "granted" -> granted(args.getJSONArray("accesses"))
                 "ask" -> JSONObject().put("yes", ask(args.getJSONObject("question").toString(), args.getJSONObject("yes").toString()))
                 else -> run(name, args)
@@ -45,16 +44,9 @@ abstract class AppTools(private val gate: Gate) {
     }
 
     // accessesNamed are the app's accesses Go names what, such as both
-    // calendar permissions for "your calendar".
+    // calendar permissions for "your calendar", or its files for "files".
     fun accessesNamed(what: String): List<Access> =
-        (all.flatMap { it.needs } + accesses.values).filter { it.what == what }.distinctBy { (it as? Permission)?.name ?: it }
-
-    // allow answers {} once the access is granted, and otherwise fails as the gate does.
-    private fun allow(name: String): JSONObject {
-        val access = accesses[name] ?: error("xenon can't give access to $name on this device.")
-        gate.require(listOf(access))
-        return JSONObject()
-    }
+        (listOfNotNull(accesses[what]) + all.flatMap { it.needs }.filter { it.what == what }).distinctBy { (it as? Permission)?.name ?: it }
 
     // granted answers whether each access Go names is allowed, leaving out those this app doesn't have.
     private fun granted(names: JSONArray): JSONObject {

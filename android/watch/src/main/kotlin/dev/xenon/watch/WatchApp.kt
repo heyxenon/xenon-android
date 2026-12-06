@@ -47,9 +47,14 @@ class WatchApp : DeviceApp() {
 
     override fun radio(op: String) = bluetooth.run(op)
 
-    // The watch has no room for the card, so it asks at once while in front.
+    private var allowed: String? = null // the last card allowed
+
+    // The watch has no room for the card, so it asks at once while in front; call it on the main thread.
     fun allowWhileInFront() {
-        if (gate.card != null && gate.asker != null) gate.answer(true)
+        val card = gate.card ?: return
+        if (gate.asker == null || card.id == allowed) return
+        allowed = card.id
+        gate.answer(true)
     }
 
     // The watch presses nothing for the others and watches no screens, so Go never asks it to.

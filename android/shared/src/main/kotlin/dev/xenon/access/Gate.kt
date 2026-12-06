@@ -48,10 +48,10 @@ class Gate(private val context: Context, private val screen: Class<out Activity>
             }
         }
         val inFront = lacking.filterIsInstance<InFront>().firstOrNull()
-        if (inFront != null) error(inFront.askToOpen)
-        var reason = "xenon needs ${lacking.what}."
+        if (inFront != null) error(context.getString(inFront.askToOpen))
+        var reason = "xenon needs ${lacking.what(context)}."
         for (setting in lacking.filterIsInstance<Setting>()) {
-            if (setting.hint.isNotEmpty()) reason += " ${setting.hint}"
+            setting.hint?.let { reason += " ${context.getString(it)}" }
         }
         error("$reason Ask the person to allow it, then tap Continue.")
     }
@@ -87,7 +87,7 @@ class Gate(private val context: Context, private val screen: Class<out Activity>
 }
 
 // Names the list for the person, as in "your calendar and notifications".
-val List<Access>.what get() = map { it.what }.distinct().joinToString(" and ")
+fun List<Access>.what(context: Context) = map { context.getString(it.what) }.distinct().joinToString(" and ")
 
 // The person's sentence for what the list lacks, or a general one when it lacks several kinds.
 val List<Access>.needs get() = map { it.needs }.distinct().singleOrNull() ?: R.string.access_needs

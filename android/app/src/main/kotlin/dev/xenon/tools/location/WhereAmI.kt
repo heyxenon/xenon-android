@@ -7,6 +7,7 @@ import android.location.LocationManager
 import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
+import dev.xenon.devices.failure
 import dev.xenon.permissions.locationAlways
 import dev.xenon.tools.Tool
 import java.util.concurrent.CompletableFuture
@@ -37,7 +38,7 @@ class WhereAmI(private val context: Context) : Tool {
     private fun locate(deadline: Long): Location {
         val locations = context.getSystemService(LocationManager::class.java)
         val provider = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
-            .firstOrNull { locations.isProviderEnabled(it) } ?: error("Location is off on this phone.")
+            .firstOrNull { locations.isProviderEnabled(it) } ?: throw failure("tools.location_off")
         val found = CompletableFuture<Location?>()
         val cancel = CancellationSignal()
         LocationManagerCompat.getCurrentLocation(locations, provider, cancel, ContextCompat.getMainExecutor(context)) { found.complete(it) }
@@ -48,7 +49,7 @@ class WhereAmI(private val context: Context) : Tool {
         } finally {
             cancel.cancel()
         }
-        return location ?: error("The phone couldn't find where it is within $LIMIT_SECONDS seconds.")
+        return location ?: throw failure("tools.location_timeout", "seconds" to "$LIMIT_SECONDS")
     }
 
     // place names the spot, as in "Brigade Road, Bengaluru, India"; it needs the network, so it may not

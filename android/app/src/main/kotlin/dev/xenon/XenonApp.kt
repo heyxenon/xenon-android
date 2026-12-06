@@ -25,6 +25,7 @@ import dev.xenon.accessibility.Presser
 import dev.xenon.chat.Chats
 import dev.xenon.devices.Radio
 import dev.xenon.model.Accounts
+import dev.xenon.model.Endpoints
 import dev.xenon.model.Sources
 import dev.xenon.plugins.Due
 import dev.xenon.plugins.Heard
@@ -81,6 +82,7 @@ class XenonApp : DeviceApp() {
 
     val accounts = Accounts(::call)
     val sources = Sources(::call)
+    val endpoints = Endpoints(::call)
     val plugins = Plugins(::call) { heard.arm(it) }
     private lateinit var heard: Heard
 

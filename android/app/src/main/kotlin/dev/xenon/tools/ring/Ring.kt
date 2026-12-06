@@ -27,7 +27,7 @@ class Ring(private val context: Context) : Tool {
 // Android 13 and later show the ringing screen's full-screen notice only once these are allowed.
 fun ringNeeds(context: Context) = buildList {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        add(Permission(Manifest.permission.POST_NOTIFICATIONS, "notifications"))
+        add(Permission(Manifest.permission.POST_NOTIFICATIONS, R.string.access_notifications))
     }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
         val screen = Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${context.packageName}"))

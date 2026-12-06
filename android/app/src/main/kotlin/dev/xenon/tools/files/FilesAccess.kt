@@ -17,7 +17,7 @@ import dev.xenon.shared.R
 // storage permission.
 fun filesAccess(context: Context): Access {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-        return Permission(Manifest.permission.READ_EXTERNAL_STORAGE, "your files", R.string.access_needs_files)
+        return Permission(Manifest.permission.READ_EXTERNAL_STORAGE, R.string.access_your_files, R.string.access_needs_files)
     }
     val screen = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}"))
     return Setting(screen, R.string.access_your_files, needs = R.string.access_needs_files) { Environment.isExternalStorageManager() }

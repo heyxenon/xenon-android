@@ -15,7 +15,7 @@ import org.json.JSONObject
 
 // WatchApp is the watch's DeviceApp.
 class WatchApp : DeviceApp() {
-    override val gate = Gate(this, MainActivity::class.java)
+    override val gate = Gate(this, MainActivity::class.java, ::call)
 
     // Some tools read the app's context as they're made, which it has only
     // once the app starts.
@@ -47,6 +47,11 @@ class WatchApp : DeviceApp() {
 
     override fun radio(op: String) = bluetooth.run(op)
 
+    // The watch has no room for the card, so it asks at once while in front.
+    fun allowWhileInFront() {
+        if (gate.card != null && gate.asker != null) gate.answer(true)
+    }
+
     // The watch presses nothing for the others and watches no screens, so Go never asks it to.
     override fun press(input: String): Unit = throw Exception("xenon can't press on this device.")
 
@@ -66,6 +71,7 @@ class WatchApp : DeviceApp() {
         if (topic == "removed") removed = true
         if (topic == "up") removed = false
         super.show(topic, body)
+        if (topic == "need") allowWhileInFront()
     }
 
     // Call it on the main thread.

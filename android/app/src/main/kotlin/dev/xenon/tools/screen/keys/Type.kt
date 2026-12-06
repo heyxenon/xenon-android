@@ -20,25 +20,26 @@ class Type : Tool {
         val screen = ScreenService.ready()
         val field = screen.focusedField()
         screen.cursor.type(field.centreNow())
-        setText(field, textAfterTyping(field, args.getString("text"), args.optBoolean("clear")))
+        val typed = args.getString("text")
+        field.setText(if (args.optBoolean("clear")) typed else field.held() + typed)
         return screen.settled().json()
     }
+}
 
-    // textAfterTyping adds the typed text to what the field holds. A password
-    // field only shows dots, and a hint isn't text, so typing there replaces it.
-    private fun textAfterTyping(field: AccessibilityNodeInfo, typed: String, clear: Boolean): String {
-        if (clear || field.isPassword || AccessibilityNodeInfoCompat.wrap(field).isShowingHintText) return typed
-        return field.text?.toString().orEmpty() + typed
-    }
+// held is the text the field holds. A password field only shows dots, and a
+// hint isn't text, so neither counts.
+fun AccessibilityNodeInfo.held(): String {
+    if (isPassword || AccessibilityNodeInfoCompat.wrap(this).isShowingHintText) return ""
+    return text?.toString().orEmpty()
+}
 
-    // setText puts text in the field, with the cursor at its end as after typing.
-    private fun setText(field: AccessibilityNodeInfo, text: String) {
-        val set = field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) })
-        check(set) { "The field refused the text." }
-        val end = Bundle().apply {
-            putInt(ACTION_ARGUMENT_SELECTION_START_INT, text.length)
-            putInt(ACTION_ARGUMENT_SELECTION_END_INT, text.length)
-        }
-        field.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, end)
+// setText puts text in the field, with the cursor at its end as after typing.
+fun AccessibilityNodeInfo.setText(text: String) {
+    val set = performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) })
+    check(set) { "The field refused the text." }
+    val end = Bundle().apply {
+        putInt(ACTION_ARGUMENT_SELECTION_START_INT, text.length)
+        putInt(ACTION_ARGUMENT_SELECTION_END_INT, text.length)
     }
+    performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, end)
 }

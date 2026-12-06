@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.xenon.XenonApp
+import dev.xenon.isTv
 import dev.xenon.access.Access
 import dev.xenon.access.Permission
 import dev.xenon.access.Setting
@@ -69,13 +70,21 @@ private fun accesses(@DrawableRes icon: Int, @StringRes title: Int, accesses: Li
     Allowance(icon, title, { context -> accesses.all { it.granted(context) } }) { ask(accesses) }.takeIf { accesses.isNotEmpty() }
 
 // In the order the person most needs them.
-fun allowances(context: Context, app: XenonApp, ask: (List<Access>) -> Unit, chooseAssistant: () -> Unit) = listOfNotNull(
+fun allowances(context: Context, app: XenonApp, ask: (List<Access>) -> Unit, chooseAssistant: () -> Unit): List<Allowance> {
+    val control = presserAllowance(context) ?: accesses(R.drawable.icon_control, R.string.permissions_accessibility, listOf(ScreenAccess), ask)
+    val files = accesses(R.drawable.icon_permissions, R.string.permissions_files, listOf(filesAccess(context)), ask)
+    // A TV's tools only read and press on its screen and reach its files.
+    if (context.isTv) return listOfNotNull(control, files)
+    return phoneAllowances(context, ask, chooseAssistant, control, files)
+}
+
+private fun phoneAllowances(context: Context, ask: (List<Access>) -> Unit, chooseAssistant: () -> Unit, control: Allowance?, files: Allowance?) = listOfNotNull(
     Allowance(R.drawable.icon_assistant, R.string.permissions_assistant, ::isAssistant, turnOn = chooseAssistant),
-    presserAllowance(context) ?: accesses(R.drawable.icon_control, R.string.permissions_accessibility, listOf(ScreenAccess), ask),
+    control,
     accesses(R.drawable.icon_notifications, R.string.permissions_notifications, notifyAccess(), ask),
     accesses(R.drawable.icon_devices, R.string.permissions_local_network, localNetworkAccess(), ask),
     accesses(R.drawable.icon_permissions, R.string.permissions_calendar, CalendarAccess, ask),
-    accesses(R.drawable.icon_permissions, R.string.permissions_files, listOf(filesAccess(context)), ask),
+    files,
     accesses(R.drawable.icon_notifications, R.string.permissions_notices, listOf(NoticeListener.access(context)), ask),
     accesses(R.drawable.icon_phone, R.string.permissions_ring, ringNeeds(context), ask),
     locationAllowance(context, ask),

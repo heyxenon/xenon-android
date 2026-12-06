@@ -45,6 +45,8 @@ dependencies {
     implementation("androidx.browser:browser:1.8.0")
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.core:core:1.18.0")
+    // Play services bring Fragment 1.1.0, too old for the activity result API that lint checks in release builds.
+    implementation("androidx.fragment:fragment:1.8.9")
     implementation("androidx.window:window:1.5.1")
     implementation("com.google.android.gms:play-services-auth-blockstore:16.4.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")

@@ -49,7 +49,7 @@ class WhereAmI(private val context: Context) : Tool {
         } finally {
             cancel.cancel()
         }
-        return location ?: throw failure("tools.location_not_found", "seconds" to "$LIMIT_SECONDS")
+        return location ?: throw failure("tools.location_timeout", "seconds" to "$LIMIT_SECONDS")
     }
 
     // place names the spot, as in "Brigade Road, Bengaluru, India"; it needs the network, so it may not

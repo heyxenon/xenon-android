@@ -116,7 +116,7 @@ class ScreenService : AccessibilityService() {
 
     // waitFor reads the screen until an element's label holds the text.
     fun waitFor(text: String) {
-        if (!until(WAIT_LIMIT_MS) { shows(text) }) throw failure("tools.not_appeared", "text" to text)
+        if (!until(WAIT_LIMIT_MS) { shows(text) }) throw failure("tools.text_didnt_appear", "text" to text)
     }
 
     // shows is whether an element's label holds the text. While no window can
@@ -130,7 +130,7 @@ class ScreenService : AccessibilityService() {
     fun shown(packageName: String, name: String): ScreenContent {
         until(APP_START_LIMIT_MS) { frontPackage() == packageName }
         val screen = settled()
-        if (frontPackage() != packageName) throw failure("tools.not_in_front", "name" to name)
+        if (frontPackage() != packageName) throw failure("tools.not_in_front", "title" to name)
         return screen
     }
 

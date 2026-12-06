@@ -49,6 +49,17 @@ class Chats(
     var continueIn by mutableStateOf<String?>(null)
         private set
 
+    // What a new chat's input starts with, unsent, as Fix in chat and Change leave it; the input takes it once.
+    var draft by mutableStateOf("")
+        private set
+
+    fun startWith(text: String) {
+        clear(null)
+        draft = text
+    }
+
+    fun takeDraft() = draft.also { draft = "" }
+
     private val turns = mutableStateMapOf<String, Turn>()
 
     // A call can answer with news older than an event that came while it ran, so heardAt keeps when each kind of news last came.

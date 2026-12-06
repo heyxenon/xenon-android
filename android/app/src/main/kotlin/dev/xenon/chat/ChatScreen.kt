@@ -159,6 +159,7 @@ fun ChatInput(
     tryTo: (Int, suspend () -> Unit) -> Unit,
 ) {
     var text by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(chats.draft) { chats.takeDraft().takeIf { it.isNotEmpty() }?.let { text = it } }
     // A failed send keeps the message's ID, so sending again doesn't get it answered twice.
     var message by rememberSaveable(chats.open) { mutableStateOf(newMessageId()) }
     var continueId by rememberSaveable(chats.open) { mutableStateOf(newMessageId()) }

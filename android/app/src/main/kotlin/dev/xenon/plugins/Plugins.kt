@@ -12,11 +12,12 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-// When is one thing that sets a plugin off: a schedule, at, or an event it is on, such as "place" with its circle.
-data class When(val at: String, val on: String, val lat: Double, val lon: Double, val metres: Double) {
+// When is one thing that sets a plugin off: a schedule, at, or an event it is on, such as "place" with its circle and the state it waits for.
+data class When(val at: String, val on: String, val state: String, val lat: Double, val lon: Double, val metres: Double) {
     constructor(json: JSONObject) : this(
         json.optString("at"),
         json.optString("on"),
+        json.optString("state"),
         json.optDouble("lat", 0.0),
         json.optDouble("lon", 0.0),
         json.optDouble("metres", 0.0),
@@ -34,6 +35,7 @@ data class Plugin(
     val on: Boolean,
     val ran: Instant?,
     val problem: String,
+    val next: Instant?, // when its next schedule comes, while it is on
 ) {
     constructor(json: JSONObject) : this(
         json.getString("name"),
@@ -45,6 +47,7 @@ data class Plugin(
         json.optBoolean("on"),
         json.optString("ran").ifEmpty { null }?.let { OffsetDateTime.parse(it).toInstant() },
         json.optString("problem"),
+        json.optString("next").ifEmpty { null }?.let { OffsetDateTime.parse(it).toInstant() },
     )
 }
 

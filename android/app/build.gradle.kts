@@ -12,7 +12,7 @@ android {
         minSdk = 26
         targetSdk = 37
         // Release builds pass -Pbuild=<the release commit's time in minutes>.
-        versionCode = (findProperty("build") as String?)?.toInt() ?: 1
+        versionCode = providers.gradleProperty("build").orNull?.toInt() ?: 1
         versionName = "0.1"
     }
 

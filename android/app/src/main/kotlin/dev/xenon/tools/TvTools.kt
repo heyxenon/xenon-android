@@ -4,7 +4,6 @@ import android.content.Context
 import dev.xenon.access.Gate
 import dev.xenon.tools.apps.ListApps
 import dev.xenon.tools.apps.OpenApp
-import dev.xenon.tools.files.filesAccess
 import dev.xenon.tools.media.SetVolume
 import dev.xenon.tools.screen.keys.Press
 import dev.xenon.tools.screen.keys.Type
@@ -19,9 +18,5 @@ class TvTools(context: Context, gate: Gate) : AppTools(gate) {
         Screen(),
         SetVolume(context),
         Type(),
-    )
-
-    override val accesses = mapOf(
-        "files" to filesAccess(context),
     )
 }

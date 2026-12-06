@@ -193,7 +193,10 @@ class MainActivity : DeviceActivity() {
 
     @Composable
     private fun Screen(app: XenonApp) {
-        val (error, link, name, _, code) = app.network
+        val network = app.network
+        val error = network.error
+        val link = network.link
+        val code = network.code
         val remote = XenonApp.controlling ?: XenonApp.watching
         // Kept here, so closing another device's screen goes back to the page it was opened from.
         var page by rememberSaveable { mutableStateOf(Page.Chat) }
@@ -202,7 +205,7 @@ class MainActivity : DeviceActivity() {
             error != null -> JoinFailed(error, app::rejoin)
             link != null -> SignIn(link)
             code != null -> JoinByCode(code)
-            name == null -> Joining()
+            network.name == null -> Joining()
             // A TV doesn't think, so it picks no model.
             !app.welcomed && !isTv -> ModelPage(app, back = null, onboarding = app::welcome)
             !app.permissionsAsked -> PermissionsPage(allowances(app), back = null, onboarding = app::askedPermissions)

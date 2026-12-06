@@ -27,7 +27,11 @@ class Press(private val context: Context) : Tool {
     override fun run(args: JSONObject): JSONObject {
         val screen = ScreenService.ready()
         val keys = args.getJSONArray("keys")
-        for (i in 0 until keys.length()) press(screen, keys.getString(i))
+        for (i in 0 until keys.length()) {
+            // Each press lands on the screen the one before left, not mid-change.
+            if (i > 0) Thread.sleep(BETWEEN_KEYS_MS)
+            press(screen, keys.getString(i))
+        }
         if (args.optBoolean("quick")) return JSONObject()
         return screen.withPicture(screen.settled())
     }
@@ -41,7 +45,7 @@ class Press(private val context: Context) : Tool {
             "play" -> context.pressMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
             "pause" -> context.pressMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
             "delete" -> deleteLast(screen)
-            else -> error("xenon can't press $key on this TV.")
+            else -> error("$key isn't a button on the remote.")
         }
     }
 
@@ -49,16 +53,35 @@ class Press(private val context: Context) : Tool {
         check(screen.performGlobalAction(action)) { "The TV refused the $key button." }
     }
 
-    // Android 13 presses the arrows itself; before it, focus moves the way the arrow points.
+    // Android 13 presses the arrows itself; before it, as on Fire TV, focus moves the way the arrow points.
     private fun arrow(screen: ScreenService, key: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return global(screen, arrows.getValue(key), key)
         val focused = screen.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: error("Nothing on the TV's screen has focus.")
-        val moved = if (key == "center" || key == "select") {
-            focused.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-        } else {
-            focused.focusSearch(directions.getValue(key))?.performAction(AccessibilityNodeInfo.ACTION_FOCUS) == true
+        try {
+            if (key == "center" || key == "select") {
+                check(focused.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { "The focused item can't be selected." }
+            } else {
+                moveFocus(focused, key)
+            }
+        } finally {
+            recycle(focused)
         }
-        check(moved) { "Nothing is $key of the focus." }
+    }
+
+    private fun moveFocus(focused: AccessibilityNodeInfo, key: String) {
+        val next = focused.focusSearch(directions.getValue(key))
+        try {
+            check(next != null && next.isFocusable) { "The focus can't move further $key." }
+            check(next.performAction(AccessibilityNodeInfo.ACTION_FOCUS)) { "The item $key of the focus refused it." }
+        } finally {
+            next?.let(::recycle)
+        }
+    }
+
+    // Before Android 10 a node read from the screen goes back to Android's pool, or the pool runs dry.
+    @Suppress("DEPRECATION")
+    private fun recycle(node: AccessibilityNodeInfo) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) node.recycle()
     }
 
     // deleteLast removes the character before the cursor, as delete does while typing.
@@ -77,6 +100,7 @@ class Press(private val context: Context) : Tool {
             "center" to GLOBAL_ACTION_DPAD_CENTER,
             "select" to GLOBAL_ACTION_DPAD_CENTER,
         )
+        const val BETWEEN_KEYS_MS = 150L
         val directions = mapOf("up" to View.FOCUS_UP, "down" to View.FOCUS_DOWN, "left" to View.FOCUS_LEFT, "right" to View.FOCUS_RIGHT)
     }
 }

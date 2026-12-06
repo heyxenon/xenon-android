@@ -72,32 +72,29 @@ private fun accesses(@DrawableRes icon: Int, @StringRes title: Int, accesses: Li
 // In the order the person most needs them.
 fun allowances(context: Context, app: XenonApp, ask: (List<Access>) -> Unit, chooseAssistant: () -> Unit): List<Allowance> {
     val control = presserAllowance(context) ?: accesses(R.drawable.icon_control, R.string.permissions_accessibility, listOf(ScreenAccess), ask)
-    val files = accesses(R.drawable.icon_permissions, R.string.permissions_files, listOf(filesAccess(context)), ask)
-    // A TV's tools only read and press on its screen and reach its files.
-    if (context.isTv) return listOfNotNull(control, files)
-    return phoneAllowances(context, ask, chooseAssistant, control, files)
+    // A TV's tools only read and press on its screen.
+    if (context.isTv) return listOfNotNull(control)
+    return listOfNotNull(
+        Allowance(R.drawable.icon_assistant, R.string.permissions_assistant, ::isAssistant, turnOn = chooseAssistant),
+        control,
+        accesses(R.drawable.icon_notifications, R.string.permissions_notifications, notifyAccess(), ask),
+        accesses(R.drawable.icon_devices, R.string.permissions_local_network, localNetworkAccess(), ask),
+        accesses(R.drawable.icon_permissions, R.string.permissions_calendar, CalendarAccess, ask),
+        accesses(R.drawable.icon_permissions, R.string.permissions_files, listOf(filesAccess(context)), ask),
+        accesses(R.drawable.icon_notifications, R.string.permissions_notices, listOf(NoticeListener.access(context)), ask),
+        accesses(R.drawable.icon_phone, R.string.permissions_ring, ringNeeds(context), ask),
+        locationAllowance(context, ask),
+        accesses(R.drawable.icon_devices, R.string.permissions_nearby_devices, nearbyDevices(), ask),
+        accesses(R.drawable.icon_plugins, R.string.permissions_exact_alarms, exactAlarms(context), ask),
+        Allowance(
+            R.drawable.icon_plugins,
+            R.string.permissions_app_signals,
+            { it.appSignalsOn() },
+            turnOff = { context.allowAppSignals(false) },
+            about = R.string.permissions_app_signals_about,
+        ) { context.allowAppSignals(true) },
+    )
 }
-
-private fun phoneAllowances(context: Context, ask: (List<Access>) -> Unit, chooseAssistant: () -> Unit, control: Allowance?, files: Allowance?) = listOfNotNull(
-    Allowance(R.drawable.icon_assistant, R.string.permissions_assistant, ::isAssistant, turnOn = chooseAssistant),
-    control,
-    accesses(R.drawable.icon_notifications, R.string.permissions_notifications, notifyAccess(), ask),
-    accesses(R.drawable.icon_devices, R.string.permissions_local_network, localNetworkAccess(), ask),
-    accesses(R.drawable.icon_permissions, R.string.permissions_calendar, CalendarAccess, ask),
-    files,
-    accesses(R.drawable.icon_notifications, R.string.permissions_notices, listOf(NoticeListener.access(context)), ask),
-    accesses(R.drawable.icon_phone, R.string.permissions_ring, ringNeeds(context), ask),
-    locationAllowance(context, ask),
-    accesses(R.drawable.icon_devices, R.string.permissions_nearby_devices, nearbyDevices(), ask),
-    accesses(R.drawable.icon_plugins, R.string.permissions_exact_alarms, exactAlarms(context), ask),
-    Allowance(
-        R.drawable.icon_plugins,
-        R.string.permissions_app_signals,
-        { it.appSignalsOn() },
-        turnOff = { context.allowAppSignals(false) },
-        about = R.string.permissions_app_signals_about,
-    ) { context.allowAppSignals(true) },
-)
 
 // Android 11 and later ask for location all the time on its own, after location in use, so each tap asks for the next.
 private fun locationAllowance(context: Context, ask: (List<Access>) -> Unit): Allowance {

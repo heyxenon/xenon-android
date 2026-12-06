@@ -70,6 +70,8 @@ class Heard(private val context: Context, private val plugins: Plugins) {
         ContextCompat.registerReceiver(context, heard, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
+    fun close() = context.unregisterReceiver(heard)
+
     private fun power(intent: Intent) {
         val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
         val percent = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)

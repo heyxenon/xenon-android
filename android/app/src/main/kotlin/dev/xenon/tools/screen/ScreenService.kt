@@ -62,9 +62,7 @@ class ScreenService : AccessibilityService() {
         return content
     }
 
-    // frontRoot is the root of the window in front. Android sometimes has no
-    // active window to give, as while windows change, though the window list
-    // still marks the one in front.
+    // frontRoot falls back to the window list, as Android sometimes has no active window while windows change.
     internal fun frontRoot(): AccessibilityNodeInfo? =
         rootInActiveWindow ?: windows.firstOrNull { it.isActive || it.isFocused }?.root
 
@@ -87,11 +85,7 @@ class ScreenService : AccessibilityService() {
         app
     }
 
-    // settled reads the screen until it has stayed the same for a moment, so
-    // an action's result shows rather than the screen before it: a tap that
-    // opens another app leaves the old screen up for a few hundred
-    // milliseconds. An empty screen is most likely one window giving way to
-    // the next, so it never counts as settled.
+    // settled waits for the screen to hold still, so a tap's result shows, not the screen before it.
     fun settled(): ScreenContent {
         var shown: ScreenContent? = null
         var steady: ScreenContent? = null
@@ -132,9 +126,7 @@ class ScreenService : AccessibilityService() {
         return screen.elements.values.any { it.label.contains(text, ignoreCase = true) }
     }
 
-    // shown waits up to 5 seconds for the app to come to the front, then reads
-    // the screen once it settles. Something else that stays in front, such as
-    // the volume panel, fails it.
+    // shown waits for the app to come to the front; something else that stays in front fails it.
     fun shown(packageName: String, name: String): ScreenContent {
         until(APP_START_LIMIT_MS) { frontPackage() == packageName }
         val screen = settled()

@@ -29,13 +29,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
-// Radio makes this device another device's Bluetooth keyboard and mouse, with
-// a doorbell beside it for an iPhone's xenon. The Bluetooth HID device came in
-// Android 9, and not every watch's Bluetooth serves it. People pair in the
-// other device's own Bluetooth settings; screen is the activity that asks for
-// Nearby devices, and found runs once this device first turns out able to be
-// a keyboard, as Go learns that only when it joins. keys holds the doorbells'
-// secrets Go fetched, which this device's Bells check rings with.
+// Radio makes this device another device's Bluetooth keyboard, with a doorbell beside it for an iPhone's xenon.
 @SuppressLint("MissingPermission", "NewApi")
 class Radio(private val context: Context, private val screen: Class<out Activity>, keys: Keys, private val found: () -> Unit = {}) {
     private val adapter = context.getSystemService(BluetoothManager::class.java).adapter
@@ -128,6 +122,8 @@ class Radio(private val context: Context, private val screen: Class<out Activity
             runCatching { serveDoorbell() } // a doorbell that can't open now opens once Bluetooth turns on
         }
     }
+
+    fun close() = context.unregisterReceiver(heard)
 
     /** run does one of Go's radio ops and returns once it is done. */
     fun run(op: String) {

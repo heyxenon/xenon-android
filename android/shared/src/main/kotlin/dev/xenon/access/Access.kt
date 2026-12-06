@@ -15,7 +15,11 @@ sealed class Access(val what: (Context) -> String, @StringRes val needs: Int) {
 }
 
 // Permission is a runtime permission, asked for in the system dialog.
-class Permission(val name: String, what: String, @StringRes needs: Int = R.string.access_needs) : Access({ what }, needs) {
+class Permission private constructor(val name: String, what: (Context) -> String, @StringRes needs: Int) : Access(what, needs) {
+    constructor(name: String, what: String, @StringRes needs: Int = R.string.access_needs) : this(name, { what }, needs)
+
+    constructor(name: String, @StringRes what: Int, @StringRes needs: Int = R.string.access_needs) : this(name, { it.getString(what) }, needs)
+
     override fun granted(context: Context) = context.checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED
 }
 

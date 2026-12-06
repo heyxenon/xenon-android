@@ -35,14 +35,17 @@ class Gate(
     var card by mutableStateOf<NeedCard?>(null)
         private set
 
+    // name is the access as Go and the model read it, in the device's language.
+    fun name(access: Access) = context.getString(access.what)
+
     fun allows(accesses: List<Access>) = accesses.all { it.granted(context) }
 
     // require fails as {"needs":[…]}, which Go reads to ask the person.
     fun require(needs: List<Access>) {
         val lacking = needs.filterNot { it.granted(context) }
         if (lacking.isEmpty()) return
-        lacking.filterIsInstance<InFront>().firstOrNull()?.let { error(it.askToOpen) }
-        error(JSONObject().put("needs", JSONArray(lacking.map { it.what }.distinct())).toString())
+        lacking.filterIsInstance<InFront>().firstOrNull()?.let { error(context.getString(it.askToOpen)) }
+        error(JSONObject().put("needs", JSONArray(lacking.map(::name).distinct())).toString())
     }
 
     // show takes Go's card, or null once it's gone; a card that comes while

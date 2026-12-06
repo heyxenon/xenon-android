@@ -130,7 +130,7 @@ class Chats(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (open == chat) failed = e.message.orEmpty()
+            if (open == chat) failed = e.message ?: e.toString()
         } finally {
             if (open == chat) opening = false
         }

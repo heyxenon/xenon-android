@@ -46,7 +46,7 @@ abstract class AppTools(private val gate: Gate) {
     // accessesNamed are the app's accesses Go names what, such as both
     // calendar permissions for "your calendar", or its files for "files".
     fun accessesNamed(what: String): List<Access> =
-        (listOfNotNull(accesses[what]) + all.flatMap { it.needs }.filter { it.what == what }).distinctBy { (it as? Permission)?.name ?: it }
+        (listOfNotNull(accesses[what]) + all.flatMap { it.needs }.filter { gate.name(it) == what }).distinctBy { (it as? Permission)?.name ?: it }
 
     // granted answers whether each access Go names is allowed, leaving out those this app doesn't have.
     private fun granted(names: JSONArray): JSONObject {

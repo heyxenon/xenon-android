@@ -16,6 +16,8 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.window.layout.WindowMetricsCalculator
 import dev.xenon.access.Setting
 import dev.xenon.accessibility.Presser
+import dev.xenon.devices.failure
+import dev.xenon.shared.R
 import dev.xenon.tools.screen.cursor.Cursor
 import dev.xenon.tools.screen.guard.failIfPermissionPrompt
 import dev.xenon.tools.screen.read.ScreenContent
@@ -25,7 +27,7 @@ import java.util.concurrent.TimeUnit
 // ScreenAccess is what every screen tool needs: this service switched on.
 val ScreenAccess = Setting(
     Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
-    "screen control",
+    R.string.access_screen_control,
 ) { ScreenService.running }
 
 // ScreenService serves the screen tools and remote control, so Accessibility settings list xenon once.
@@ -48,7 +50,7 @@ class ScreenService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     // read reads the app in front, which becomes the latest screen.
-    fun read(): ScreenContent = readOrNull() ?: error("No window is in front that xenon can read.")
+    fun read(): ScreenContent = readOrNull() ?: throw failure("tools.no_window")
 
     // readOrNull is read, or null while no window is in front, as between two
     // windows.
@@ -59,9 +61,7 @@ class ScreenService : AccessibilityService() {
         return content
     }
 
-    // frontRoot is the root of the window in front. Android sometimes has no
-    // active window to give, as while windows change, though the window list
-    // still marks the one in front.
+    // frontRoot falls back to the window list, as Android sometimes has no active window while windows change.
     internal fun frontRoot(): AccessibilityNodeInfo? =
         rootInActiveWindow ?: windows.firstOrNull { it.isActive || it.isFocused }?.root
 
@@ -84,36 +84,38 @@ class ScreenService : AccessibilityService() {
         app
     }
 
-    // settled reads the screen until it has stayed the same for a moment, so
-    // an action's result shows rather than the screen before it: a tap that
-    // opens another app leaves the old screen up for a few hundred
-    // milliseconds. An empty screen is most likely one window giving way to
-    // the next, so it never counts as settled.
+    // settled waits for the screen to hold still, so a tap's result shows, not the screen before it.
     fun settled(): ScreenContent {
-        val until = SystemClock.uptimeMillis() + SETTLE_LIMIT_MS
         var shown: ScreenContent? = null
+        var steady: ScreenContent? = null
         var steadySince = SystemClock.uptimeMillis()
-        while (SystemClock.uptimeMillis() < until) {
+        until(SETTLE_LIMIT_MS) {
             // Between two windows there may be none to read, which is a change too.
             val again = readOrNull()
             if (again == null || again != shown || again.elements.isEmpty()) {
                 shown = again
                 steadySince = SystemClock.uptimeMillis()
             } else if (SystemClock.uptimeMillis() - steadySince >= STEADY_MS) {
-                return again
+                steady = again
             }
+            steady != null
+        }
+        return steady ?: shown ?: read()
+    }
+
+    // until polls done for up to limitMs and says whether it came true.
+    private fun until(limitMs: Long, done: () -> Boolean): Boolean {
+        val end = SystemClock.uptimeMillis() + limitMs
+        while (!done()) {
+            if (SystemClock.uptimeMillis() >= end) return false
             Thread.sleep(SETTLE_STEP_MS)
         }
-        return shown ?: read()
+        return true
     }
 
     // waitFor reads the screen until an element's label holds the text.
     fun waitFor(text: String) {
-        val until = SystemClock.uptimeMillis() + WAIT_LIMIT_MS
-        while (!shows(text)) {
-            if (SystemClock.uptimeMillis() > until) error("“$text” didn't appear within 15 seconds.")
-            Thread.sleep(SETTLE_STEP_MS)
-        }
+        if (!until(WAIT_LIMIT_MS) { shows(text) }) throw failure("tools.text_didnt_appear", "text" to text)
     }
 
     // shows is whether an element's label holds the text. While no window can
@@ -123,16 +125,11 @@ class ScreenService : AccessibilityService() {
         return screen.elements.values.any { it.label.contains(text, ignoreCase = true) }
     }
 
-    // shown waits up to 5 seconds for the app to come to the front, then reads
-    // the screen once it settles. Something else that stays in front, such as
-    // the volume panel, fails it.
+    // shown waits for the app to come to the front; something else that stays in front fails it.
     fun shown(packageName: String, name: String): ScreenContent {
-        val until = SystemClock.uptimeMillis() + APP_START_LIMIT_MS
-        while (frontPackage() != packageName && SystemClock.uptimeMillis() < until) {
-            Thread.sleep(SETTLE_STEP_MS)
-        }
+        until(APP_START_LIMIT_MS) { frontPackage() == packageName }
         val screen = settled()
-        if (frontPackage() != packageName) error("“$name” didn't come to the front. Ask the person to tap it, then try again.")
+        if (frontPackage() != packageName) throw failure("tools.not_in_front", "title" to name)
         return screen
     }
 
@@ -145,7 +142,7 @@ class ScreenService : AccessibilityService() {
     fun focusedField(): AccessibilityNodeInfo {
         failIfPermissionPrompt()
         val field = findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-        if (field == null || !field.isEditable) error("No text field is focused. Tap one first.")
+        if (field == null || !field.isEditable) throw failure("tools.no_text_field")
         return field
     }
 
@@ -212,8 +209,8 @@ class ScreenService : AccessibilityService() {
             }
         }
         val sent = dispatchGesture(gesture, callback, null)
-        check(sent) { "The gesture couldn't be sent." }
-        check(done.get(millis + GESTURE_WAIT_MS, TimeUnit.MILLISECONDS)) { "The gesture was cancelled." }
+        if (!sent) throw failure("tools.gesture_not_sent")
+        if (!done.get(millis + GESTURE_WAIT_MS, TimeUnit.MILLISECONDS)) throw failure("tools.gesture_cancelled")
     }
 
     companion object {
@@ -239,7 +236,7 @@ class ScreenService : AccessibilityService() {
         // already checked that it's running.
         fun ready(): ScreenService {
             val service = checkNotNull(service)
-            if (service.getSystemService(KeyguardManager::class.java).isKeyguardLocked) error("The screen is locked. Ask the person to unlock it.")
+            if (service.getSystemService(KeyguardManager::class.java).isKeyguardLocked) throw failure("tools.screen_locked")
             return service
         }
     }

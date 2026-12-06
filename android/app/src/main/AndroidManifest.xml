@@ -21,7 +21,11 @@
          notice, which Android otherwise hides unless it's in the launcher. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
-    <application android:name=".XenonApp" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:localeConfig="@xml/locales_config" android:supportsRtl="true" android:theme="@style/Xenon">
+    <!-- The same app runs on Android TV and Fire TV, which have no touchscreen. -->
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+
+    <application android:name=".XenonApp" android:banner="@drawable/banner" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:localeConfig="@xml/locales_config" android:supportsRtl="true" android:theme="@style/Xenon">
         <!-- singleTop: opening xenon again while it's in front reuses the screen rather than stacking another. -->
         <activity
             android:name=".MainActivity"
@@ -34,6 +38,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
             <!-- The sign-in page's "Open xenon" button. -->
             <intent-filter>

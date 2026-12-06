@@ -38,6 +38,7 @@ import dev.xenon.sharing.Share
 import dev.xenon.sharing.Shared
 import dev.xenon.sharing.Shots
 import dev.xenon.tools.Tools
+import dev.xenon.tools.TvTools
 import dev.xenon.watch.Player
 import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
@@ -47,7 +48,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-// XenonApp is the phone's DeviceApp. It also answers the person's chat with
+// XenonApp is the phone's or TV's DeviceApp. It also answers the person's chat with
 // the model they picked, lends this phone to the other devices to control,
 // and shares its screen with those that watch it.
 class XenonApp : DeviceApp() {
@@ -65,7 +66,7 @@ class XenonApp : DeviceApp() {
 
     // Some tools read the app's context as they're made, which it has only
     // once the app starts.
-    override val tools by lazy { Tools(this, gate, ::yesOrNo) }
+    override val tools by lazy { if (isTv) TvTools(this, gate) else Tools(this, gate, ::yesOrNo) }
 
     // question is what Go asks the person now, shown over xenon's screen.
     var question by mutableStateOf<Question?>(null)

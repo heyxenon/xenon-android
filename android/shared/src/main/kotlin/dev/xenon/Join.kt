@@ -1,6 +1,8 @@
 package dev.xenon
 
+import android.app.UiModeManager
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import bind.Bind
 import bind.Host
@@ -48,6 +50,9 @@ data class Network(
         else -> this
     }
 }
+
+// isTv is true on Android TV and Fire TV.
+val Context.isTv get() = getSystemService(UiModeManager::class.java).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
 
 // joinSettings is what every app tells Xenon about this device.
 fun Context.joinSettings(kind: String, platform: String): JSONObject = JSONObject()

@@ -39,6 +39,7 @@ import dev.xenon.devices.DevicesPage
 import dev.xenon.devices.Pairings
 import dev.xenon.devices.PeerActions
 import dev.xenon.devices.Shown
+import dev.xenon.firstrun.JoinByCode
 import dev.xenon.firstrun.JoinFailed
 import dev.xenon.firstrun.Joining
 import dev.xenon.firstrun.SignIn
@@ -198,7 +199,10 @@ class MainActivity : DeviceActivity() {
 
     @Composable
     private fun Screen(app: XenonApp) {
-        val (error, link, name) = app.network
+        val network = app.network
+        val error = network.error
+        val link = network.link
+        val code = network.code
         val remote = XenonApp.controlling ?: XenonApp.watching
         // Kept here, so closing another device's screen goes back to the page it was opened from.
         var page by rememberSaveable { mutableStateOf(Page.Chat) }
@@ -206,10 +210,13 @@ class MainActivity : DeviceActivity() {
         when {
             error != null -> JoinFailed(error, app::rejoin)
             link != null -> SignIn(link)
-            name == null -> Joining()
-            !app.welcomed -> ModelPage(app, back = null, onboarding = app::welcome)
+            code != null -> JoinByCode(code)
+            network.name == null -> Joining()
+            // A TV doesn't think, so it picks no model.
+            !app.welcomed && !isTv -> ModelPage(app, back = null, onboarding = app::welcome)
             !app.permissionsAsked -> PermissionsPage(allowances(app), back = null, onboarding = app::askedPermissions)
             remote != null -> WatchView(remote, ::call, Modifier.fillMaxSize())
+            isTv -> Shown(app) { Devices(app, back = null) }
             else -> Shown(app) { Joined(app, page) { page = it } }
         }
     }
@@ -233,20 +240,24 @@ class MainActivity : DeviceActivity() {
                 runModel = app::runModel,
             )
             Page.Model -> ModelPage(app, back = toChat)
-            Page.Devices -> DevicesPage(
-                app.network,
-                leave = { anyway -> leave(app, anyway) },
-                add = { code -> withContext(Dispatchers.IO) { app.call("devices.add", JSONObject().put("code", code).toString()) } },
-                back = toChat,
-                peerActions = { peer -> PeerActions(peer, ::call) },
-                remove = { peer -> call("devices.remove", JSONObject().put("device", peer.name)) {} },
-                pairings = { Pairings() },
-
-            )
+            Page.Devices -> Devices(app, back = toChat)
             Page.Permissions -> PermissionsPage(allowances(app), toChat)
             Page.Plugins -> PluginsPage(app.plugins, { app.network.labelOf(it) }, toChat, openPermissions = { open(Page.Permissions) })
             Page.General -> GeneralPage(toChat)
         }
+    }
+
+    @Composable
+    private fun Devices(app: XenonApp, back: (() -> Unit)?) {
+        DevicesPage(
+            app.network,
+            leave = { anyway -> leave(app, anyway) },
+            add = { code -> withContext(Dispatchers.IO) { app.call("devices.add", JSONObject().put("code", code).toString()) } },
+            back = back,
+            peerActions = { peer -> PeerActions(peer, ::call) },
+            remove = { peer -> call("devices.remove", JSONObject().put("device", peer.name)) {} },
+            pairings = { if (!isTv) Pairings() },
+        )
     }
 
     @Composable

@@ -31,7 +31,7 @@ import dev.xenon.shared.R
 import kotlinx.coroutines.launch
 
 // AddSections is the ways to add a model, each opening on its own: signing in
-// to ChatGPT until it's signed in, a cloud service's API key, or a model to
+// to ChatGPT until it's signed in, a cloud service's API key, the person's own server, or a model to
 // download and run on this phone.
 @Composable
 fun AddSections(app: XenonApp) {
@@ -47,6 +47,10 @@ fun AddSections(app: XenonApp) {
             sheet = AddSheet.Key
         }
         RowDivider()
+        ChoiceRow(stringResource(R.string.model_use_server), null, ChoiceMark.None, icon = R.drawable.icon_key, trailing = { Chevron() }) {
+            sheet = AddSheet.Server
+        }
+        RowDivider()
         ChoiceRow(stringResource(R.string.model_download), null, ChoiceMark.None, icon = R.drawable.icon_download, trailing = { Chevron() }) {
             sheet = AddSheet.Download
         }
@@ -55,12 +59,15 @@ fun AddSections(app: XenonApp) {
         AddSheet.Key -> Sheet(stringResource(R.string.model_use_key), close) {
             Column(Modifier.padding(horizontal = Space.l), verticalArrangement = Arrangement.spacedBy(Space.m)) { KeyForm(app, close) }
         }
+        AddSheet.Server -> Sheet(stringResource(R.string.model_use_server), close) {
+            Column(Modifier.padding(horizontal = Space.l), verticalArrangement = Arrangement.spacedBy(Space.m)) { EndpointForm(app, close) }
+        }
         AddSheet.Download -> Sheet(stringResource(R.string.model_download), close) { DownloadList(app) }
         null -> {}
     }
 }
 
-private enum class AddSheet { Key, Download }
+private enum class AddSheet { Key, Server, Download }
 
 @Composable
 private fun Chevron() = Icon(painterResource(R.drawable.icon_chevron_right), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)

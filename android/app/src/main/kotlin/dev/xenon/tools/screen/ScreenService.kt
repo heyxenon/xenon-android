@@ -26,7 +26,6 @@ import java.util.concurrent.TimeUnit
 val ScreenAccess = Setting(
     Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
     "screen control",
-    hint = "Turn on xenon in this phone's Accessibility settings. On a sideloaded build, Settings may block it until the person taps Allow restricted settings in xenon's App info.",
 ) { ScreenService.running }
 
 // ScreenService serves the screen tools and remote control, so Accessibility settings list xenon once.

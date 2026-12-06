@@ -37,6 +37,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.xenon.XenonApp
+import dev.xenon.design.focusRing
+import dev.xenon.isTv
 import dev.xenon.access.Access
 import dev.xenon.access.Permission
 import dev.xenon.access.Setting
@@ -52,6 +54,7 @@ import dev.xenon.tools.files.filesAccess
 import dev.xenon.tools.notices.NoticeListener
 import dev.xenon.tools.ring.ringNeeds
 import dev.xenon.tools.screen.ScreenAccess
+import org.json.JSONObject
 
 // Allowance is one row: on says whether it's allowed now, and turnOn asks for it.
 // A row the person may also turn off has turnOff, and shows a switch with about under its name.
@@ -68,10 +71,10 @@ class Allowance(
 private fun accesses(@DrawableRes icon: Int, @StringRes title: Int, accesses: List<Access>, ask: (List<Access>) -> Unit) =
     Allowance(icon, title, { context -> accesses.all { it.granted(context) } }) { ask(accesses) }.takeIf { accesses.isNotEmpty() }
 
-// In the order the person most needs them.
-fun allowances(context: Context, app: XenonApp, ask: (List<Access>) -> Unit, chooseAssistant: () -> Unit) = listOfNotNull(
+// In the order the person most needs them. A TV's tools only read and press on its screen.
+fun allowances(context: Context, app: XenonApp, ask: (List<Access>) -> Unit, chooseAssistant: () -> Unit) = if (context.isTv) listOfNotNull(control(context, ask)) else listOfNotNull(
     Allowance(R.drawable.icon_assistant, R.string.permissions_assistant, ::isAssistant, turnOn = chooseAssistant),
-    presserAllowance(context) ?: accesses(R.drawable.icon_control, R.string.permissions_accessibility, listOf(ScreenAccess), ask),
+    control(context, ask),
     accesses(R.drawable.icon_notifications, R.string.permissions_notifications, notifyAccess(), ask),
     accesses(R.drawable.icon_devices, R.string.permissions_local_network, localNetworkAccess(), ask),
     accesses(R.drawable.icon_permissions, R.string.permissions_calendar, CalendarAccess, ask),
@@ -88,7 +91,24 @@ fun allowances(context: Context, app: XenonApp, ask: (List<Access>) -> Unit, cho
         turnOff = { context.allowAppSignals(false) },
         about = R.string.permissions_app_signals_about,
     ) { context.allowAppSignals(true) },
+    Allowance(
+        R.drawable.icon_permissions,
+        R.string.permissions_share_usage,
+        { app.sharesUsage() },
+        turnOff = { app.shareUsage(false) },
+        about = R.string.permissions_share_usage_about,
+    ) { app.shareUsage(true) },
 )
+
+private fun control(context: Context, ask: (List<Access>) -> Unit) =
+    presserAllowance(context) ?: accesses(R.drawable.icon_control, R.string.permissions_accessibility, listOf(ScreenAccess), ask)
+
+// Go keeps the choice, so every start of xenon on this phone hears it.
+private fun XenonApp.sharesUsage() = runCatching { JSONObject(call("usage", "{}")).getBoolean("share") }.getOrDefault(false)
+
+private fun XenonApp.shareUsage(on: Boolean) {
+    runCatching { call("usage.share", JSONObject().put("on", on).toString()) }
+}
 
 // Android 11 and later ask for location all the time on its own, after location in use, so each tap asks for the next.
 private fun locationAllowance(context: Context, ask: (List<Access>) -> Unit): Allowance {
@@ -102,10 +122,10 @@ private fun locationAllowance(context: Context, ask: (List<Access>) -> Unit): Al
 
 // Place plugins need location while xenon is in the background, a permission of its own from Android 10.
 fun locationAlways() = listOfNotNull(
-    Permission(Manifest.permission.ACCESS_FINE_LOCATION, "your location", R.string.access_needs_location),
-    Permission(Manifest.permission.ACCESS_COARSE_LOCATION, "your location", R.string.access_needs_location),
+    Permission(Manifest.permission.ACCESS_FINE_LOCATION, R.string.access_your_location, R.string.access_needs_location),
+    Permission(Manifest.permission.ACCESS_COARSE_LOCATION, R.string.access_your_location, R.string.access_needs_location),
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        Permission(Manifest.permission.ACCESS_BACKGROUND_LOCATION, "your location all the time", R.string.access_needs_location)
+        Permission(Manifest.permission.ACCESS_BACKGROUND_LOCATION, R.string.access_your_location_always, R.string.access_needs_location)
     } else {
         null
     },
@@ -113,13 +133,13 @@ fun locationAlways() = listOfNotNull(
 
 // Android 12 and later name Bluetooth devices only with Nearby devices allowed.
 fun nearbyDevices() =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listOf(Permission(Manifest.permission.BLUETOOTH_CONNECT, "nearby devices")) else emptyList()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listOf(Permission(Manifest.permission.BLUETOOTH_CONNECT, R.string.access_nearby_devices)) else emptyList()
 
 // Android 12 and later ring an app's alarms on time only with Alarms & reminders allowed, which plugins' schedules need.
 fun exactAlarms(context: Context): List<Access> {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return emptyList()
     val screen = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.fromParts("package", context.packageName, null))
-    return listOf(Setting(screen, "exact alarms") { it.getSystemService(AlarmManager::class.java).canScheduleExactAlarms() })
+    return listOf(Setting(screen, R.string.access_exact_alarms) { it.getSystemService(AlarmManager::class.java).canScheduleExactAlarms() })
 }
 
 // Android only says which app is the assistant from Android 10.
@@ -128,11 +148,11 @@ fun isAssistant(context: Context) =
 
 // Android 13 shows that xenon is on only once notifications are allowed.
 private fun notifyAccess() =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) listOf(Permission(Manifest.permission.POST_NOTIFICATIONS, "notifications")) else emptyList()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) listOf(Permission(Manifest.permission.POST_NOTIFICATIONS, R.string.access_notifications)) else emptyList()
 
 // Android 17 lets an app reach devices on its own Wi-Fi only once this is allowed.
 private fun localNetworkAccess() =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) listOf(Permission(Manifest.permission.ACCESS_LOCAL_NETWORK, "your local network")) else emptyList()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) listOf(Permission(Manifest.permission.ACCESS_LOCAL_NETWORK, R.string.access_your_local_network)) else emptyList()
 
 // The system's own screens grant these, so the page checks again each time it
 // comes back into view. A row stays when it's turned on; only its state changes.
@@ -148,7 +168,7 @@ fun PermissionsPage(allowances: List<Allowance>, back: (() -> Unit)?, onboarding
     val title = stringResource(if (onboarding != null) R.string.permissions_may_use_phone else R.string.permissions_title)
     val bottomBar = @Composable {
         if (onboarding != null) {
-            Button(onClick = onboarding, Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.l, vertical = Space.m)) {
+            Button(onClick = onboarding, Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.l, vertical = Space.m).focusRing()) {
                 Text(stringResource(R.string.common_continue))
             }
         }

@@ -9,8 +9,10 @@ import androidx.compose.runtime.setValue
 import bind.Host
 import bind.Xenon
 import dev.xenon.access.Gate
+import dev.xenon.access.NeedCard
 import dev.xenon.tools.AppTools
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 import org.json.JSONObject
 
@@ -75,26 +77,33 @@ abstract class DeviceApp : Application(), Host {
     protected open fun show(topic: String, body: String) {
         when (topic) {
             "removed" -> rejoin()
+            "need" -> gate.show(needCard(JSONObject(body)))
             else -> network = network.after(topic, body)
         }
     }
 
+    // needCard is Go's card in the app's own accesses, or null for none.
+    private fun needCard(card: JSONObject): NeedCard? {
+        val accesses = tools.accessesNamed(card.optString("access"))
+        return if (accesses.isEmpty()) null else NeedCard(card.getString("id"), accesses)
+    }
+
+    // One rejoin at a time, so a second one stops the Xenon the first started instead of leaving it on the network.
+    private val rejoins = Executors.newSingleThreadExecutor()
+
     // Stopping the old Go side can take seconds, as it lets go of what it controls, so it stops off the main thread.
     open fun rejoin() {
-        val old = xenon
-        thread {
-            old.stop()
-            main.post {
-                network = Network()
-                join()
-            }
+        rejoins.execute {
+            xenon.stop()
+            main.post { network = Network() }
+            join()
         }
     }
 
     // It can take a minute, so call it off the main thread; when it throws, the device stays on the network.
+    // Go then says "removed", which rejoins.
     fun leave(anyway: Boolean) {
         call("leave", JSONObject().put("anyway", anyway).toString())
-        main.post { rejoin() }
     }
 
     private fun join() {

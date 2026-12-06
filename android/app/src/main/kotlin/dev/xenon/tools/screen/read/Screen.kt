@@ -11,8 +11,13 @@ class Screen : Tool {
 
     override fun run(args: JSONObject): JSONObject {
         val screen = ScreenService.ready()
-        val content = screen.read().json()
-        screen.picture()?.let { content.put("picture", it) }
-        return content
+        return screen.withPicture(screen.read())
     }
+}
+
+// withPicture is what the screen tool returns for content: its elements, and a picture when Android gives one.
+fun ScreenService.withPicture(content: ScreenContent): JSONObject {
+    val json = content.json()
+    picture()?.let { json.put("picture", it) }
+    return json
 }

@@ -39,9 +39,11 @@ import dev.xenon.devices.DevicesPage
 import dev.xenon.devices.Pairings
 import dev.xenon.devices.PeerActions
 import dev.xenon.devices.Shown
+import dev.xenon.firstrun.JoinByCode
 import dev.xenon.firstrun.JoinFailed
 import dev.xenon.firstrun.Joining
 import dev.xenon.firstrun.SignIn
+import dev.xenon.general.GeneralPage
 import dev.xenon.model.ModelPage
 import dev.xenon.permissions.Allowance
 import dev.xenon.permissions.PermissionsPage
@@ -51,18 +53,16 @@ import dev.xenon.shared.R
 import dev.xenon.sharing.captureIntent
 import dev.xenon.watch.WatchView
 import dev.xenon.watch.closeWatch
-import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 class MainActivity : DeviceActivity() {
-    private val allowing = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
-
     // A no ends the watches waiting for the picture.
     private val capturing = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val app = application as XenonApp
-        if (result.resultCode == Activity.RESULT_OK) app.share(result.data!!) else app.refuse()
+        val grant = result.data
+        if (result.resultCode == Activity.RESULT_OK && grant != null) app.share(grant) else app.refuse()
         answered()
     }
 
@@ -180,25 +180,29 @@ class MainActivity : DeviceActivity() {
     }
 
     private fun call(name: String, args: JSONObject, done: () -> Unit) {
-        if (name == "pair" && !bluetoothAllowed()) {
-            allowing.launch(bluetoothPermissions)
-            return
-        }
         val app = application as XenonApp
         XenonApp.said = null
-        thread {
+        callAsync {
             try {
                 app.call(name, args.toString())
-                runOnUiThread(done)
+                onUi(done)
             } catch (e: Exception) {
-                runOnUiThread { XenonApp.said = e.message; done() } // a failed forget still forgets
+                onUi { XenonApp.said = e.message; done() }
             }
         }
     }
 
+    // onUi runs work on the main thread unless the screen is already gone.
+    private fun onUi(work: () -> Unit) {
+        if (!isDestroyed) runOnUiThread(work)
+    }
+
     @Composable
     private fun Screen(app: XenonApp) {
-        val (error, link, name) = app.network
+        val network = app.network
+        val error = network.error
+        val link = network.link
+        val code = network.code
         val remote = XenonApp.controlling ?: XenonApp.watching
         // Kept here, so closing another device's screen goes back to the page it was opened from.
         var page by rememberSaveable { mutableStateOf(Page.Chat) }
@@ -206,10 +210,13 @@ class MainActivity : DeviceActivity() {
         when {
             error != null -> JoinFailed(error, app::rejoin)
             link != null -> SignIn(link)
-            name == null -> Joining()
-            !app.welcomed -> ModelPage(app, back = null, onboarding = app::welcome)
+            code != null -> JoinByCode(code)
+            network.name == null -> Joining()
+            // A TV doesn't think, so it picks no model.
+            !app.welcomed && !isTv -> ModelPage(app, back = null, onboarding = app::welcome)
             !app.permissionsAsked -> PermissionsPage(allowances(app), back = null, onboarding = app::askedPermissions)
             remote != null -> WatchView(remote, ::call, Modifier.fillMaxSize())
+            isTv -> Shown(app) { Devices(app, back = null) }
             else -> Shown(app) { Joined(app, page) { page = it } }
         }
     }
@@ -233,16 +240,24 @@ class MainActivity : DeviceActivity() {
                 runModel = app::runModel,
             )
             Page.Model -> ModelPage(app, back = toChat)
-            Page.Devices -> DevicesPage(
-                app.network,
-                leave = { anyway -> leave(app, anyway) },
-                back = toChat,
-                peerActions = { peer -> PeerActions(peer, ::call) },
-                pairings = { Pairings(::call) },
-            )
+            Page.Devices -> Devices(app, back = toChat)
             Page.Permissions -> PermissionsPage(allowances(app), toChat)
             Page.Plugins -> PluginsPage(app.plugins, app.chats, { app.network.labelOf(it) }, toChat, openPermissions = { open(Page.Permissions) })
+            Page.General -> GeneralPage(toChat)
         }
+    }
+
+    @Composable
+    private fun Devices(app: XenonApp, back: (() -> Unit)?) {
+        DevicesPage(
+            app.network,
+            leave = { anyway -> leave(app, anyway) },
+            add = { code -> withContext(Dispatchers.IO) { app.call("devices.add", JSONObject().put("code", code).toString()) } },
+            back = back,
+            peerActions = { peer -> PeerActions(peer, ::call) },
+            remove = { peer -> call("devices.remove", JSONObject().put("device", peer.name)) {} },
+            pairings = { if (!isTv) Pairings() },
+        )
     }
 
     @Composable
@@ -279,4 +294,4 @@ class MainActivity : DeviceActivity() {
     }
 }
 
-enum class Page { Chat, Model, Devices, Permissions, Plugins }
+enum class Page { Chat, Model, Devices, Permissions, Plugins, General }

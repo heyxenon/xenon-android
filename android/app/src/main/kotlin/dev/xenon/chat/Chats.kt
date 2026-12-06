@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.xenon.access.Gate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -15,7 +14,6 @@ import org.json.JSONObject
 // Calls run off the main thread, as some take seconds; shared/libxenon/chats/README.md describes them.
 class Chats(
     private val call: (name: String, args: String) -> String,
-    private val gate: Gate,
     private val name: () -> String?,
 ) {
     var list by mutableStateOf(emptyList<Chat>())
@@ -43,10 +41,6 @@ class Chats(
 
     // Why the open chat couldn't be read, or null.
     var failed by mutableStateOf<String?>(null)
-        private set
-
-    // The chat whose turn ran here while a tool lacked access; it offers Continue until that is sent.
-    var continueIn by mutableStateOf<String?>(null)
         private set
 
     // What a new chat's input starts with, unsent, as Fix in chat and Change leave it; the input takes it once.
@@ -105,10 +99,6 @@ class Chats(
         }
     }
 
-    fun continued() {
-        continueIn = null
-    }
-
     suspend fun rename(chat: String, title: String) {
         xenon("rename", JSONObject().put("chat", chat).put("title", title))
     }
@@ -151,7 +141,7 @@ class Chats(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (open == chat) failed = e.message.orEmpty()
+            if (open == chat) failed = e.message ?: e.toString()
         } finally {
             if (open == chat) opening = false
         }
@@ -183,18 +173,8 @@ class Chats(
     private fun takeTurn(turn: Turn) {
         heardAt["turn ${turn.chat}"] = heard
         keepTurn(turn)
-        if (turn.state == Turn.RUNNING) {
-            // A new turn here tries its tools again, so what an older one lacked no longer stands.
-            if (isHere(turn.device)) {
-                gate.continued()
-                continueIn = null
-            }
-            return
-        }
+        if (turn.state == Turn.RUNNING) return
         if (turn.chat == open) steps = emptyList()
-        // This device runs one turn at a time, so a tool that lacked access
-        // here belongs to the turn that just ended here.
-        if (isHere(turn.device) && gate.missing.isNotEmpty()) continueIn = turn.chat
     }
 
     private fun keepTurn(turn: Turn) {

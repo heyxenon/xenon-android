@@ -13,7 +13,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -34,7 +36,6 @@ import dev.xenon.Model
 import dev.xenon.XenonApp
 import dev.xenon.design.Look.Space
 import dev.xenon.design.PageScaffold
-import dev.xenon.design.XenonTheme
 import dev.xenon.design.said
 import dev.xenon.design.tryTo
 import dev.xenon.models
@@ -83,50 +84,55 @@ fun ModelPage(app: XenonApp, back: (() -> Unit)?, onboarding: (() -> Unit)? = nu
     }
 }
 
-// This phone's models, a tap to answer with one, and Remove on a long press.
-// Add a model opens the ways to add one in place, and they show from the
-// start while there's none.
+// This phone's models under Your models, a tap to answer with one, Start or
+// Stop on the row of the model on this phone in use, and Remove on a long
+// press; then the ways to add one.
 @Composable
 private fun ThisDevice(app: XenonApp) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    var adding by rememberSaveable { mutableStateOf(false) }
     var failed by remember { mutableStateOf<String?>(null) }
     fun tryTo(action: suspend () -> Unit) {
         failed = null
         scope.tryTo(context, { failed = it }, action)
     }
-    val sources = app.sources.list
-    for (source in sources) {
-        SourceRow(app, source, use = { tryTo { use(app, source) } }, remove = { tryTo { app.sources.remove(source) } })
-        if (source == app.local) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = Space.l), horizontalArrangement = Arrangement.End) {
-                StartStop(source, whileRunning = true) { start -> tryTo { app.runModel(start) } }
-            }
+    // One not downloaded yet shows with the models to download.
+    val sources = app.sources.list.filter { !it.notDownloaded }
+    Group(stringResource(R.string.model_your_models)) {
+        if (sources.isEmpty()) {
+            Text(
+                stringResource(R.string.model_none_yet),
+                Modifier.padding(Space.l),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Rows(sources) { source ->
+            SourceRow(
+                app,
+                source,
+                use = { tryTo { use(app, source) } },
+                remove = { tryTo { app.sources.remove(source) } },
+                run = { start -> tryTo { app.runModel(start) } },
+            )
         }
     }
-    failed?.let { Text(it, Modifier.padding(horizontal = Space.l), color = MaterialTheme.colorScheme.error) }
-    if (sources.isNotEmpty() && !adding) {
-        TextButton({ adding = true }, Modifier.padding(horizontal = Space.s)) {
-            Text(stringResource(R.string.model_add_model), color = XenonTheme.colors.link)
-        }
-    }
-    if (adding || sources.isEmpty()) {
-        AddSections(app, cancel = if (sources.isEmpty()) null else ({ adding = false })) { adding = false }
-    }
+    failed?.let { Text(it, Modifier.padding(horizontal = Space.xl, vertical = Space.s), color = MaterialTheme.colorScheme.error) }
+    AddSections(app)
 }
 
 // SourceRow is one source, with Remove in its long-press menu; Go refuses to remove the one in use.
 @Composable
-private fun SourceRow(app: XenonApp, source: Source, use: () -> Unit, remove: () -> Unit) {
+private fun SourceRow(app: XenonApp, source: Source, use: () -> Unit, remove: () -> Unit, run: (start: Boolean) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box {
         ChoiceRow(
-            source.name,
+            title(app, source),
             detail(app, source),
             mark(app, source),
+            icon = icon(source),
             failed = source.state == "failed",
             onLongClick = if (source.inUse) null else ({ menu = true }),
+            trailing = if (source == app.local) ({ StartStop(source, whileRunning = true, run) }) else null,
             onClick = use,
         )
         DropdownMenu(menu, { menu = false }) {
@@ -145,27 +151,40 @@ private fun SourceRow(app: XenonApp, source: Source, use: () -> Unit, remove: ()
 private fun mark(app: XenonApp, source: Source) =
     if (source.state == "ready" && source.inUse && app.thinkingOn == null) ChoiceMark.Chosen else ChoiceMark.None
 
+private fun icon(source: Source) = when (source.kind) {
+    "account" -> R.drawable.icon_person
+    "cloud", "endpoint" -> R.drawable.icon_key
+    else -> R.drawable.icon_chip
+}
+
 // StartStop starts the model on this phone while it is stopped or failed,
-// and stops it while it starts, and while it runs too where whileRunning.
+// and stops it while it starts, which cancels a download, and while it runs
+// too where whileRunning.
 @Composable
 fun StartStop(source: Source, whileRunning: Boolean, run: (start: Boolean) -> Unit) {
     when {
-        source.state == "stopped" || source.state == "failed" -> Button({ run(true) }) { Text(stringResource(R.string.common_start)) }
-        source.state == "starting" || whileRunning -> TextButton({ run(false) }) { Text(stringResource(R.string.common_stop)) }
+        source.state == "stopped" || source.state == "failed" -> FilledTonalButton({ run(true) }) { Text(stringResource(R.string.common_start)) }
+        source.state == "starting" && source.downloaded > 0 -> OutlinedButton({ run(false) }) { Text(stringResource(R.string.common_cancel)) }
+        source.state == "starting" || whileRunning -> OutlinedButton({ run(false) }) { Text(stringResource(R.string.common_stop)) }
     }
 }
 
-// Why it failed, how a model on this phone starts, the account's email, or
-// the model a provider answers with.
+// The model an account or a provider answers with, else its name.
+private fun title(app: XenonApp, source: Source) =
+    if (source.kind != "local" && source.model.isNotEmpty()) app.modelName(source.model) else source.name
+
+// Why it failed, that a model on this phone starts, where it runs and its
+// size, or whose account or key answers.
 @Composable
 private fun detail(app: XenonApp, source: Source) = when {
     source.state == "failed" -> said(source.why)
-    source.state == "starting" && source.downloaded > 0 -> stringResource(R.string.model_downloading, source.downloaded)
     source.state == "starting" -> stringResource(R.string.model_starting)
-    source.state == "stopped" -> stringResource(R.string.model_stopped)
-    source.email.isNotEmpty() -> source.email
-    source.kind == "cloud" && source.model.isNotEmpty() -> app.modelName(source.model)
-    else -> null
+    source.kind == "local" -> withSize(app, source.model, stringResource(R.string.model_on_this_phone))
+    source.kind == "account" && source.model.isNotEmpty() -> stringResource(R.string.model_account_of, source.name)
+    source.kind == "account" -> source.email
+    source.kind == "endpoint" -> stringResource(R.string.model_endpoint_of, source.name)
+    source.model.isNotEmpty() -> stringResource(R.string.model_key_of, source.name)
+    else -> stringResource(R.string.model_key)
 }
 
 // The one in use only brings the chats back here.
@@ -176,16 +195,11 @@ private suspend fun use(app: XenonApp, source: Source) {
     }
 }
 
-// choose has source answer: an account or a provider with the model it used
-// last, else its default, and Go's saved key.
+// choose has source answer with the model Go says it used last, else the
+// first its provider lists, and Go's saved key; with no model listed yet,
+// nothing changes.
 private suspend fun choose(app: XenonApp, source: Source) {
-    val name = source.model.ifEmpty {
-        app.pickedModel()?.takeIf { it.provider == source.provider }?.name ?: defaultModel(app, source.provider)
-    }
+    if (app.providers.isEmpty()) app.loadModels()
+    val name = source.model.ifEmpty { app.firstModelOf(source.provider) ?: return }
     app.useModel(Model(source.provider, name, "", source.name))
-}
-
-private fun defaultModel(app: XenonApp, provider: String): String {
-    val listed = app.providers.first { it.getString("id") == provider }
-    return listed.optString("default_large_model_id").ifEmpty { listed.models().first().getString("id") }
 }

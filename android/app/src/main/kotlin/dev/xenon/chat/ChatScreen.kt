@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -22,6 +23,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -40,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import dev.xenon.Page
 import dev.xenon.access.Gate
+import dev.xenon.access.NeedCard
 import dev.xenon.access.needs
 import dev.xenon.design.Look.Space
 import dev.xenon.design.tryTo
@@ -162,7 +165,6 @@ fun ChatInput(
     LaunchedEffect(chats.draft) { chats.takeDraft().takeIf { it.isNotEmpty() }?.let { text = it } }
     // A failed send keeps the message's ID, so sending again doesn't get it answered twice.
     var message by rememberSaveable(chats.open) { mutableStateOf(newMessageId()) }
-    var continueId by rememberSaveable(chats.open) { mutableStateOf(newMessageId()) }
     var sending by remember(chats.open) { mutableStateOf(false) }
     val running = chats.turn?.state == Turn.RUNNING
     fun send(words: String, id: String, sent: () -> Unit) {
@@ -177,16 +179,7 @@ fun ChatInput(
         }
     }
     Column(modifier) {
-        if (chats.open != null && chats.open == chats.continueIn && !running) {
-            val words = stringResource(R.string.chat_continue_message)
-            ContinueCard(gate, enabled = !sending) {
-                send(words, continueId) {
-                    gate.continued()
-                    chats.continued()
-                    continueId = newMessageId()
-                }
-            }
-        }
+        gate.card?.let { NeedsOkCard(it, gate::answer) }
         Composer(
             text = text,
             onText = {
@@ -213,14 +206,16 @@ fun ChatInput(
 
 private fun newMessageId() = UUID.randomUUID().toString()
 
+// NeedsOkCard asks for what a tool lacks: Allow opens the OS's own prompt or screen.
 @Composable
-private fun ContinueCard(gate: Gate, enabled: Boolean, onContinue: () -> Unit) {
+private fun NeedsOkCard(card: NeedCard, answer: (allow: Boolean) -> Unit) {
     Card(Modifier.fillMaxWidth().padding(horizontal = Space.m)) {
         Column(Modifier.fillMaxWidth().padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-            Text(stringResource(gate.missing.needs), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.chat_continue_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Button(onClick = onContinue, Modifier.align(Alignment.End), enabled = enabled) {
-                Text(stringResource(R.string.common_continue))
+            Text(stringResource(R.string.access_needs_ok), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(card.accesses.needs), style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                TextButton(onClick = { answer(false) }) { Text(stringResource(R.string.common_not_now)) }
+                Button(onClick = { answer(true) }) { Text(stringResource(R.string.common_allow)) }
             }
         }
     }

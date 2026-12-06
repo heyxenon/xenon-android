@@ -21,6 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.xenon.MainActivity
@@ -64,6 +66,22 @@ fun Line(words: String) {
 @Composable
 fun Joining() {
     Opening { Busy(stringResource(R.string.join_joining)) }
+}
+
+// A TV has no browser to sign in with, so it shows a code to enter on a device already on the network.
+@Composable
+fun JoinByCode(code: String) {
+    Opening {
+        Title(stringResource(R.string.tv_add_title))
+        Text(
+            code.chunked(3).joinToString(" "),
+            // Read digit by digit, not as two numbers.
+            Modifier.semantics { contentDescription = code.toList().joinToString(" ") },
+            style = MaterialTheme.typography.displayMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Line(stringResource(R.string.tv_code_how))
+    }
 }
 
 @Composable

@@ -47,6 +47,7 @@ internal fun PluginPage(
     plugins: Plugins,
     at: DevicePlugins,
     plugin: Plugin,
+    failed: String?,
     tryTo: (suspend () -> Unit) -> Unit,
     ask: (String) -> Unit,
     seeChats: (() -> Unit)?,
@@ -73,6 +74,7 @@ internal fun PluginPage(
                     stringResource(R.string.plugins_fix_in_chat),
                 ) { ask(context.getString(R.string.plugins_fix_ask, plugin.title)) }
             }
+            failed?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Card {
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.plugins_on)) },
@@ -134,7 +136,7 @@ private fun Facts(context: Context, plugin: Plugin) = Card {
             if (plugin.prompt.isNotEmpty()) "“${plugin.prompt}”"
             else stringResource(R.string.plugins_uses, plugin.tools.joinToString(", ") { toolName(it) }),
         )
-        Fact(plugin.ran?.let { stringResource(R.string.plugins_ran, shortTime(context, it)) } ?: stringResource(R.string.plugins_never_ran))
+        plugin.ran?.let { Fact(stringResource(R.string.plugins_ran, shortTime(context, it))) }
         plugin.next?.let { Fact(stringResource(R.string.plugins_next, shortTime(context, it))) }
     }
 }

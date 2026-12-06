@@ -66,7 +66,7 @@ fun PluginsPage(plugins: Plugins, chats: Chats, label: (device: String) -> Strin
         val (at, plugin) = shown
         val seeChats = chats.list.firstOrNull { at.here && plugin.prompt.isNotEmpty() && it.title == plugin.title }
         return PluginPage(
-            plugins, at, plugin, ::attempt,
+            plugins, at, plugin, failed, ::attempt,
             ask = { chats.startWith(it); back() },
             seeChats = seeChats?.let { chat -> { scope.launch { chats.show(chat.id) }; back() } },
             openPermissions = openPermissions,

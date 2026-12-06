@@ -83,6 +83,6 @@ fun lacking(context: Context, at: DevicePlugins, plugin: Plugin) =
 fun summary(context: Context, paused: Boolean, lacking: Int?, plugin: Plugin) = when {
     paused -> context.getString(R.string.plugins_paused)
     lacking != null -> context.getString(R.string.plugins_summary_needs, context.getString(lacking))
-    plugin.problem.isNotEmpty() -> context.getString(R.string.plugins_summary_failed, plugin.ran?.let { shortTime(context, it) }.orEmpty())
+    plugin.problem.isNotEmpty() -> plugin.ran?.let { context.getString(R.string.plugins_summary_failed, shortTime(context, it)) } ?: context.getString(R.string.plugins_summary_couldnt_run)
     else -> plugin.triggers.joinToString(" · ") { context.getString(triggerWord(it)) }
 }

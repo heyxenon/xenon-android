@@ -52,7 +52,7 @@ data class Plugin(
 }
 
 // DevicePlugins is one device's plugins, as plugins.everywhere lists them;
-// here is this phone, listed first, and an away device lists none.
+// here is this phone, listed first, and a device that is away is not listed.
 data class DevicePlugins(val device: String, val here: Boolean, val online: Boolean, val plugins: List<Plugin>, val problem: String) {
     constructor(json: JSONObject, here: Boolean) : this(
         json.getString("device"),

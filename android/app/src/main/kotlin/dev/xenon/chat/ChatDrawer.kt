@@ -84,6 +84,7 @@ fun ChatDrawer(
             PageItem(R.drawable.icon_model, stringResource(R.string.model_label)) { open(Page.Model) }
             PageItem(R.drawable.icon_permissions, stringResource(R.string.permissions_title)) { open(Page.Permissions) }
             PageItem(R.drawable.icon_plugins, stringResource(R.string.plugins_title)) { open(Page.Plugins) }
+            PageItem(R.drawable.icon_settings, stringResource(R.string.general_title)) { open(Page.General) }
             Text(
                 version,
                 Modifier.padding(start = Space.l, top = Space.xs, bottom = Space.l),

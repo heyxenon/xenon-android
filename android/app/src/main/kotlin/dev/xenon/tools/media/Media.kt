@@ -12,10 +12,7 @@ class Media(private val context: Context) : Tool {
 
     override fun run(args: JSONObject): JSONObject {
         val what = args.getString("do")
-        val key = keys[what] ?: error("do is play, pause, next or previous.")
-        val audio = context.getSystemService(AudioManager::class.java)
-        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
-        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
+        context.pressMediaKey(keys[what] ?: error("do is play, pause, next or previous."))
         return JSONObject()
     }
 
@@ -27,4 +24,11 @@ class Media(private val context: Context) : Tool {
             "previous" to KeyEvent.KEYCODE_MEDIA_PREVIOUS,
         )
     }
+}
+
+// pressMediaKey presses and lets go of a media key, such as KeyEvent.KEYCODE_MEDIA_PLAY.
+fun Context.pressMediaKey(key: Int) {
+    val audio = getSystemService(AudioManager::class.java)
+    audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
+    audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
 }

@@ -155,7 +155,7 @@ private fun mark(app: XenonApp, source: Source) =
 
 private fun icon(source: Source) = when (source.kind) {
     "account" -> R.drawable.icon_person
-    "cloud" -> R.drawable.icon_key
+    "cloud", "endpoint" -> R.drawable.icon_key
     else -> R.drawable.icon_chip
 }
 
@@ -184,6 +184,7 @@ private fun detail(app: XenonApp, source: Source) = when {
     source.kind == "local" -> withSize(app, source.model, stringResource(R.string.model_on_this_phone))
     source.kind == "account" && source.model.isNotEmpty() -> stringResource(R.string.model_account_of, source.name)
     source.kind == "account" -> source.email
+    source.kind == "endpoint" -> stringResource(R.string.model_endpoint_of, source.name)
     source.model.isNotEmpty() -> stringResource(R.string.model_key_of, source.name)
     else -> stringResource(R.string.model_key)
 }

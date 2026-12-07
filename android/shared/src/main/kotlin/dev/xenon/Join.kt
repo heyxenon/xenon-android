@@ -1,13 +1,15 @@
 package dev.xenon
 
+import android.app.UiModeManager
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import bind.Bind
 import bind.Host
 import bind.Xenon
 import java.net.NetworkInterface
 import java.time.ZoneId
-import kotlin.concurrent.thread
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -49,6 +51,9 @@ data class Network(
     }
 }
 
+// isTv is true on Android TV and Fire TV.
+val Context.isTv get() = getSystemService(UiModeManager::class.java).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+
 // joinSettings is what every app tells Xenon about this device.
 fun Context.joinSettings(kind: String, platform: String): JSONObject = JSONObject()
     .put("dir", filesDir.resolve("network").path)
@@ -57,13 +62,21 @@ fun Context.joinSettings(kind: String, platform: String): JSONObject = JSONObjec
     .put("kind", kind)
     .put("platform", platform)
     .put("zone", ZoneId.systemDefault().id)
+    .put("version", packageManager.getPackageInfo(packageName, 0).versionName ?: "")
+    .put("language", Locale.getDefault().toLanguageTag())
+    .put("source", installSource())
+
+// "store" when Google Play installed the app, else "sideload".
+private fun Context.installSource(): String = runCatching {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) packageManager.getInstallSourceInfo(packageName).installingPackageName else null
+}.getOrNull().let { if (it == "com.android.vending") "store" else "sideload" }
 
 // startXenon makes a Xenon and joins on a thread of its own, as joining can
 // wait minutes for a sign-in. failed hears why it couldn't join.
 fun startXenon(settings: JSONObject, host: Host, failed: (String?) -> Unit): Xenon {
     Bind.useInterfaces { interfaces() }
     val xenon = Bind.new_(settings.toString(), host)
-    thread {
+    callAsync {
         try {
             xenon.start()
         } catch (e: Exception) {

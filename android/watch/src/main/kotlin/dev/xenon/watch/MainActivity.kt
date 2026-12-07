@@ -50,11 +50,10 @@ class MainActivity : DeviceActivity() {
         }
     }
 
-    // The watch has no Continue button, so the gate is done once DeviceActivity
-    // has asked the person.
+    // A card that came while the watch was in the background asks once it's back.
     override fun onStart() {
         super.onStart()
-        (application as WatchApp).gate.continued()
+        (application as WatchApp).allowWhileInFront()
         // Offline until the network says otherwise, so a watch with none says so.
         main.postDelayed(goneOffline, OFFLINE_MS)
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(connectivity)

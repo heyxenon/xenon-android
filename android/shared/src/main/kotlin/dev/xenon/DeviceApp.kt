@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import bind.Host
 import bind.Xenon
 import dev.xenon.access.Gate
+import dev.xenon.access.NeedCard
 import dev.xenon.tools.AppTools
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -81,8 +82,15 @@ abstract class DeviceApp : Application(), Host {
     protected open fun show(topic: String, body: String) {
         when (topic) {
             "removed" -> rejoin()
+            "need" -> gate.show(needCard(JSONObject(body)))
             else -> network = network.after(topic, body)
         }
+    }
+
+    // needCard is Go's card in the app's own accesses, or null for none.
+    private fun needCard(card: JSONObject): NeedCard? {
+        val accesses = tools.accessesNamed(card.optString("access"))
+        return if (accesses.isEmpty()) null else NeedCard(card.getString("id"), accesses)
     }
 
     // One rejoin at a time, so a second one stops the Xenon the first started instead of leaving it on the network.

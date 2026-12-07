@@ -45,7 +45,7 @@ fun DevicesPage(
     network: Network,
     leave: suspend (anyway: Boolean) -> Unit,
     add: suspend (code: String) -> Unit,
-    back: () -> Unit,
+    back: (() -> Unit)?,
     peerActions: @Composable (Peer) -> Unit,
     remove: (Peer) -> Unit,
     pairings: @Composable () -> Unit,
@@ -56,7 +56,7 @@ fun DevicesPage(
             item {
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.devices_this, XenonApp.own.label), style = MaterialTheme.typography.titleMedium) },
-                    leadingContent = { DeviceBadge("phone", online = true) },
+                    leadingContent = { DeviceBadge(XenonApp.own.kind, online = true) },
                 )
             }
             item { Said() }

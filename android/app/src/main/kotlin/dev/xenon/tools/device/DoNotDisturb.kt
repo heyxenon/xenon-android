@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import dev.xenon.access.Setting
+import dev.xenon.shared.R
 import dev.xenon.tools.Tool
 import org.json.JSONObject
 
@@ -21,6 +22,6 @@ class DoNotDisturb(private val context: Context) : Tool {
 }
 
 // doNotDisturbAccess is the switch in Settings, Do Not Disturb access, that lets an app change it.
-val doNotDisturbAccess = Setting(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS), "Do Not Disturb access") { context ->
+val doNotDisturbAccess = Setting(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS), R.string.access_do_not_disturb) { context ->
     context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
 }

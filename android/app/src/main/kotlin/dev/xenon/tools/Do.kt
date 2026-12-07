@@ -41,11 +41,11 @@ class Do(private val tools: Tools) : Tool {
             if (failure != null) return stopped(screen, "Step ${i + 1}, $kind: ${failure.message}")
             if (kind == "open_app") front = screen.frontPackage()
         }
-        return screen.settled().json()
+        return screen.looked("Took all ${steps.length()} steps")
     }
 
     // stopped returns the screen as the run left it, with why it stopped.
-    private fun stopped(screen: ScreenService, failure: String): JSONObject = screen.settled().json().put("failure", failure)
+    private fun stopped(screen: ScreenService, failure: String): JSONObject = screen.look(JSONObject().put("failure", failure))
 
     // take takes one step. A tap step taps the element its ref named, or else
     // the one its label names now.
@@ -60,7 +60,7 @@ class Do(private val tools: Tools) : Tool {
             return
         }
         val argument = arguments[kind] ?: error("$kind is not a step on Android.")
-        tools.run(kind, JSONObject().put(argument, value))
+        screen.withoutPictures { tools.run(kind, JSONObject().put(argument, value)) }
     }
 
     private companion object {

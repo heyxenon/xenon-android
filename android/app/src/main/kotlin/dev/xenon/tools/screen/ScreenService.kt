@@ -13,6 +13,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.window.layout.WindowMetricsCalculator
 import dev.xenon.access.Setting
 import dev.xenon.accessibility.Presser
@@ -21,8 +22,10 @@ import dev.xenon.shared.R
 import dev.xenon.tools.screen.cursor.Cursor
 import dev.xenon.tools.screen.guard.failIfPermissionPrompt
 import dev.xenon.tools.screen.read.ScreenContent
+import dev.xenon.tools.screen.read.picture
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
+import org.json.JSONObject
 
 // ScreenAccess is what every screen tool needs: this service switched on.
 val ScreenAccess = Setting(
@@ -32,7 +35,12 @@ val ScreenAccess = Setting(
 
 // ScreenService serves the screen tools and remote control, so Accessibility settings list xenon once.
 class ScreenService : AccessibilityService() {
-    @Volatile private var latest: ScreenContent? = null
+    // latest is the latest screen read, whose refs the tools take.
+    @Volatile var latest: ScreenContent? = null
+        private set
+
+    // meant is the app the latest screen read, so tools act where the model looked.
+    @Volatile private var meant: String? = null
 
     override fun onServiceConnected() {
         service = this
@@ -58,12 +66,30 @@ class ScreenService : AccessibilityService() {
         val root = frontRoot() ?: return null
         val content = ScreenContent.read(root, inFront(root))
         latest = content
+        meant = root.packageName?.toString()
         return content
     }
 
-    // frontRoot falls back to the window list, as Android sometimes has no active window while windows change.
-    internal fun frontRoot(): AccessibilityNodeInfo? =
-        rootInActiveWindow ?: windows.firstOrNull { it.isActive || it.isFocused }?.root
+    // frontRoot is the app in front. It falls back to the window list, as
+    // Android sometimes has no active window while windows change, and leaves
+    // out xenon's own screen: the person asks from it about the app behind.
+    internal fun frontRoot(): AccessibilityNodeInfo? {
+        val active = rootInActiveWindow ?: windows.firstOrNull { it.isActive || it.isFocused }?.root
+        if (active == null || active.packageName?.toString() != packageName) return active
+        val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { it.root }
+        return apps.firstOrNull { it.packageName?.toString() != packageName }
+    }
+
+    // acting fails before any input when the target can't come forward, so nothing lands elsewhere.
+    fun acting() {
+        val target = meant ?: frontRoot()?.packageName?.toString() ?: throw failure("tools.no_window")
+        val front = rootInActiveWindow?.packageName?.toString() ?: return
+        if (front == target) return
+        packageManager.getLaunchIntentForPackage(target)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        if (!until(APP_START_LIMIT_MS) { rootInActiveWindow?.packageName == target }) {
+            throw failure("tools.not_target", "front" to appName(front), "target" to appName(target))
+        }
+    }
 
     // inFront names the app in front as the other platforms do: “Window title”
     // — App, or only the app's name when its window has no title of its own.
@@ -101,6 +127,46 @@ class ScreenService : AccessibilityService() {
             steady != null
         }
         return steady ?: shown ?: read()
+    }
+
+    // look is the screen as every screen tool returns it: the elements once
+    // they settle, then a picture. A part that can't be had is said in
+    // screen_error, so a look never fails the tool, whose action is done.
+    fun look(result: JSONObject = JSONObject(), read: () -> ScreenContent = ::settled): JSONObject {
+        val missing = mutableListOf<String>()
+        noted(missing, "no elements") { read().json(result) }
+        if (!stepping) noted(missing, "no picture") { picture { missing += it }?.let { result.put("picture", it) } ?: missing.add("no picture: Android gave none") }
+        if (missing.isNotEmpty()) result.put("screen_error", missing.joinToString("; "))
+        return result
+    }
+
+    // stepping is true while do takes its steps, which take no picture: do takes one at the end.
+    @Volatile private var stepping = false
+
+    fun <T> withoutPictures(step: () -> T): T {
+        stepping = true
+        try {
+            return step()
+        } finally {
+            stepping = false
+        }
+    }
+
+    // looked is an acting tool's result: what it did, what it checked, then
+    // the screen.
+    fun looked(did: String, checked: String? = null): JSONObject =
+        look(JSONObject().put("did", did).putOpt("checked", checked))
+
+    // noted runs part of a look, and notes why it failed instead of throwing.
+    // A stopped call still stops.
+    private fun noted(missing: MutableList<String>, what: String, part: () -> Unit) {
+        try {
+            part()
+        } catch (e: InterruptedException) {
+            throw e
+        } catch (e: Exception) {
+            missing += "$what: ${e.message}"
+        }
     }
 
     // until polls done for up to limitMs and says whether it came true.

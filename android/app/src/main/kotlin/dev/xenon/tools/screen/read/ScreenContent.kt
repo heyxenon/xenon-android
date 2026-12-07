@@ -50,9 +50,9 @@ data class ScreenContent(val inFront: String, val elements: Map<String, Element>
             ?: error("Nothing called “$target” is on the screen.")
     }
 
-    fun json(): JSONObject {
+    fun json(into: JSONObject = JSONObject()): JSONObject {
         val lines = elements.values.map { it.line() }
-        return JSONObject().put("in_front", inFront).put("elements", JSONArray(lines))
+        return into.put("in_front", inFront).put("elements", JSONArray(lines))
     }
 
     companion object {

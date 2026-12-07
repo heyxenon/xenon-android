@@ -11,10 +11,12 @@ class TapAt : Tool {
 
     override fun run(args: JSONObject): JSONObject {
         val screen = ScreenService.ready()
+        screen.acting()
         val at = screen.pixels(args.getInt("x"), args.getInt("y"))
         val held = (args.optDouble("seconds", 0.0) * 1000).toLong()
         screen.cursor.tap(at, held)
         screen.tap(at, held)
-        return screen.settled().json()
+        val holding = if (held > 0) " for $held ms" else ""
+        return screen.looked("Tapped ${args.getInt("x")}, ${args.getInt("y")}$holding")
     }
 }

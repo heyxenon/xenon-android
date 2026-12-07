@@ -86,6 +86,13 @@ class Chats(
         open?.let { load(it) }
     }
 
+    // Reads the list and the open chat again, as when xenon comes back on screen after what changed meanwhile;
+    // should the chat's read fail, its events bring the rest.
+    suspend fun catchUp() {
+        refresh()
+        open?.let { runCatching { read(it) } }
+    }
+
     // Sending again with the same message ID after a failure doesn't get it answered twice.
     suspend fun send(text: String, message: String) {
         val from = open

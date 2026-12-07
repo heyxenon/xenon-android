@@ -13,6 +13,7 @@ import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +23,7 @@ import androidx.core.app.NotificationManagerCompat
 import dev.xenon.access.Gate
 import dev.xenon.accessibility.Presser
 import dev.xenon.chat.Chats
+import dev.xenon.chat.Turn
 import dev.xenon.devices.Radio
 import dev.xenon.devices.listed
 import dev.xenon.general.Update
@@ -160,8 +162,23 @@ class XenonApp : DeviceApp() {
         when (topic) {
             "speak" -> voice.mouth.say(JSONObject(body).getString("text"))
             "hush" -> voice.mouth.hush()
+            "turn" -> {
+                keepAwake(JSONObject(body))
+                super.event(topic, body)
+            }
             else -> super.event(topic, body)
         }
+    }
+
+    // With the screen off Android suspends the CPU, which would hold up a turn this phone runs, often for another device, until someone wakes the phone.
+    private val answering by lazy {
+        getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "xenon:answering").apply { setReferenceCounted(false) }
+    }
+
+    // On Go's thread, so the phone stays awake from the turn's start.
+    private fun keepAwake(turn: JSONObject) {
+        if (!chats.isHere(turn.getString("device"))) return
+        if (turn.getString("state") == Turn.RUNNING) answering.acquire(TURN_LIMIT) else answering.release()
     }
 
     override fun speech(pcm: ByteArray) = voice.mouth.speech(pcm)
@@ -259,6 +276,7 @@ class XenonApp : DeviceApp() {
         getSystemService(NotificationManager::class.java).cancel(Notices.SHOWN)
         unshare()
         plugins.wentDown()
+        answering.release() // the previous Xenon's turn ends without telling
         super.rejoin()
     }
 
@@ -497,6 +515,9 @@ class XenonApp : DeviceApp() {
         private const val NETWORK_STATE = "network.state"
         private const val STOP_CONTROL = "stop_control"
         private const val STOP_SHOWING = "stop_showing"
+
+        // Bounds the wake lock should a turn's end never be told.
+        private const val TURN_LIMIT = 30 * 60 * 1000L
 
         /** app is this app, for the screens and services that control and share through it. */
         lateinit var app: XenonApp

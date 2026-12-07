@@ -38,6 +38,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import dev.xenon.XenonApp
 import dev.xenon.chat.Chats
 import dev.xenon.design.Heading
 import dev.xenon.design.Look.Space
@@ -75,8 +76,8 @@ fun PluginsPage(plugins: Plugins, chats: Chats, label: (device: String) -> Strin
     PageScaffold(stringResource(R.string.plugins_title), back) { padding ->
         LazyColumn(contentPadding = padding) {
             item { PauseAll(plugins.paused) { on -> attempt { plugins.pause(on) } } }
-            for (at in plugins.everywhere.filter { it.plugins.isNotEmpty() || !it.online || it.problem.isNotEmpty() }) {
-                val name = label(at.device)
+            for (at in plugins.everywhere.filter { it.plugins.isNotEmpty() || it.problem.isNotEmpty() }) {
+                val name = if (at.here) XenonApp.own.label else label(at.device)
                 item(key = at.device) { DeviceCard(plugins, at, name, ::attempt) { opened = key(at, it) } }
             }
             if (plugins.everywhere.all { it.plugins.isEmpty() }) {
@@ -112,7 +113,7 @@ private fun PauseAll(paused: Boolean, pause: (Boolean) -> Unit) = Card {
 private fun DeviceCard(plugins: Plugins, at: DevicePlugins, name: String, tryTo: (suspend () -> Unit) -> Unit, open: (Plugin) -> Unit) {
     val context = LocalContext.current
     Heading(name)
-    val why = if (!at.online) stringResource(R.string.plugins_away, name) else context.said(at.problem)
+    val why = context.said(at.problem)
     if (why.isNotEmpty()) Text(why, Modifier.padding(horizontal = Space.l), color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (at.plugins.isEmpty()) return
     Card {

@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -62,9 +63,10 @@ fun AskPanel(app: XenonApp, close: () -> Unit, openInChat: () -> Unit) {
     var failed by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val resources = LocalResources.current
     fun tryTo(@StringRes words: Int, call: suspend () -> Unit) {
         failed = null
-        scope.tryTo(context, { failed = context.getString(words, it) }, call)
+        scope.tryTo(context, { failed = resources.getString(words, it) }, call)
     }
     // The answer shows only for a turn that ended while the panel was open.
     var answered by remember { mutableStateOf<String?>(null) }

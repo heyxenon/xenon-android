@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import dev.xenon.chat.toolName
@@ -55,6 +56,7 @@ internal fun PluginPage(
     back: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lacking = lacking(context, at, plugin)
     var removing by remember { mutableStateOf(false) }
     PageScaffold(plugin.title, back) { padding ->
@@ -72,7 +74,7 @@ internal fun PluginPage(
                 Fix(
                     stringResource(R.string.plugins_failed, context.said(plugin.problem)),
                     stringResource(R.string.plugins_fix_in_chat),
-                ) { ask(context.getString(R.string.plugins_fix_ask, plugin.title)) }
+                ) { ask(resources.getString(R.string.plugins_fix_ask, plugin.title)) }
             }
             failed?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Card {
@@ -97,7 +99,7 @@ internal fun PluginPage(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                 Button({ tryTo { plugins.run(at, plugin) } }) { Text(stringResource(R.string.plugins_run_now)) }
-                OutlinedButton({ ask(context.getString(R.string.plugins_change_ask, plugin.title)) }) { Text(stringResource(R.string.plugins_change)) }
+                OutlinedButton({ ask(resources.getString(R.string.plugins_change_ask, plugin.title)) }) { Text(stringResource(R.string.plugins_change)) }
             }
             TextButton({ removing = true }) { Text(stringResource(R.string.common_remove), color = MaterialTheme.colorScheme.error) }
         }

@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,8 +74,9 @@ fun ChatScreen(
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val resources = LocalResources.current
     fun tryTo(@StringRes failed: Int, call: suspend () -> Unit) =
-        scope.tryTo(context, { snackbar.showSnackbar(context.getString(failed, it)) }, call)
+        scope.tryTo(context, { snackbar.showSnackbar(resources.getString(failed, it)) }, call)
     LaunchedEffect(Unit) { tryTo(R.string.chat_list_failed) { chats.refresh() } }
     // Talking and a wake start in the chat on screen, and a chat Go opened talking in opens here.
     LaunchedEffect(chats.open) { voice?.inChat(chats.open) }

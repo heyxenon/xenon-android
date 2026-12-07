@@ -23,7 +23,7 @@
 
     <!-- The screen and notice tools name whatever app is in front or posted a
          notice, which Android otherwise hides unless it's in the launcher. -->
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
 
     <!-- The same app runs on Android TV and Fire TV, which have no touchscreen. -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />

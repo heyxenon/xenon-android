@@ -11,6 +11,8 @@ android {
         applicationId = "dev.xenon"
         minSdk = 30
         targetSdk = 37
+        // Release builds pass -Pbuild, as the phone app's do; a lower code can't install over a release.
+        versionCode = providers.gradleProperty("build").orNull?.toInt() ?: 1
         versionName = "0.1"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }

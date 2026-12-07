@@ -46,7 +46,7 @@ class Speaker(context: Context, private val echo: Echo?) : Mouth {
 
     private val waiting = LinkedBlockingQueue<Said>()
     private val audio = context.getSystemService(AudioManager::class.java)
-    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(CALL).build()
+    private val focus = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(CALL).build() else null
     private val writing = Any() // held while the track is written to or flushed
     @Volatile private var cut = 0 // hushes so far; what was said before the last one is dropped
     @Volatile private var track: AudioTrack? = null
@@ -144,6 +144,8 @@ class Speaker(context: Context, private val echo: Echo?) : Mouth {
     private fun duck(on: Boolean) {
         if (on == ducked) return
         ducked = on
+        // Android 7 has no focus requests; other sound just stays as loud there.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || focus == null) return
         if (on) audio.requestAudioFocus(focus) else audio.abandonAudioFocusRequest(focus)
     }
 

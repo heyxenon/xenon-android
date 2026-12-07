@@ -1,7 +1,5 @@
 package dev.xenon.tools.ring
 
-import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -11,6 +9,9 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import androidx.core.app.NotificationChannelCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import dev.xenon.Notices
 import dev.xenon.XenonApp
 import dev.xenon.shared.R
@@ -75,20 +76,21 @@ object Ringer {
     // screen over the lock screen; its Stop button and swiping it away stop.
     private fun notify(context: Context, title: String) {
         val notices = context.getSystemService(NotificationManager::class.java)
-        val channel = NotificationChannel(CHANNEL, context.getString(R.string.ring_channel), NotificationManager.IMPORTANCE_HIGH)
-        channel.setSound(null, null)
-        notices.createNotificationChannel(channel)
+        val channel = NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_HIGH)
+            .setName(context.getString(R.string.ring_channel))
+            .setSound(null, null)
+        NotificationManagerCompat.from(context).createNotificationChannel(channel.build())
         val screen = PendingIntent.getActivity(context, 0, Intent(context, RingingActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getBroadcast(context, 0, Intent(context, Stop::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val notice = Notification.Builder(context, CHANNEL)
+        val notice = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
-            .setCategory(Notification.CATEGORY_ALARM)
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setFullScreenIntent(screen, true)
             .setContentIntent(screen)
             .setDeleteIntent(stop)
-            .addAction(Notification.Action.Builder(null, context.getString(R.string.common_stop), stop).build())
+            .addAction(NotificationCompat.Action.Builder(0, context.getString(R.string.common_stop), stop).build())
             .build()
         notices.notify(Notices.RINGING, notice)
     }

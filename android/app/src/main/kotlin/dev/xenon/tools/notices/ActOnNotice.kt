@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.RemoteInput
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import dev.xenon.tools.Tool
 import java.time.Duration
@@ -21,7 +22,7 @@ class ActOnNotice(private val context: Context) : Tool {
             "reply" -> reply(notice, args.optString("text").ifEmpty { error("A reply needs its text.") })
             "press" -> press(notice, args.optString("button").ifEmpty { error("Pressing needs the button's words.") })
             "dismiss" -> listener.cancelNotification(key)
-            "snooze" -> listener.snoozeNotification(key, Duration.ofMinutes(args.optLong("minutes", 30)).toMillis())
+            "snooze" -> if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) error("Snoozing needs Android 8.") else listener.snoozeNotification(key, Duration.ofMinutes(args.optLong("minutes", 30)).toMillis())
         }
         return JSONObject()
     }

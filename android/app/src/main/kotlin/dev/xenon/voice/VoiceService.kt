@@ -1,12 +1,12 @@
 package dev.xenon.voice
 
-import android.app.Notification
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import androidx.annotation.StringRes
+import androidx.core.app.NotificationCompat
 import dev.xenon.MainActivity
 import dev.xenon.Running
 import dev.xenon.XenonApp
@@ -38,7 +38,7 @@ class VoiceService(private val context: Context) {
         running.notice = null
     }
 
-    private fun notice(@StringRes says: Int, tap: PendingIntent) = Notification.Builder(context, Running.CHANNEL)
+    private fun notice(@StringRes says: Int, tap: PendingIntent) = NotificationCompat.Builder(context, Running.CHANNEL)
         .setSmallIcon(R.drawable.ic_notification)
         .setContentTitle(context.getString(says))
         .setContentIntent(tap)
@@ -47,9 +47,9 @@ class VoiceService(private val context: Context) {
 
     private fun open() = PendingIntent.getActivity(context, 1, context.packageManager.getLaunchIntentForPackage(context.packageName)!!, PendingIntent.FLAG_IMMUTABLE)
 
-    private fun stop(): Notification.Action {
+    private fun stop(): NotificationCompat.Action {
         val stop = PendingIntent.getBroadcast(context, 0, Intent(context, Stop::class.java), PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Action.Builder(null, context.getString(R.string.voice_stop_listening), stop).build()
+        return NotificationCompat.Action.Builder(0, context.getString(R.string.voice_stop_listening), stop).build()
     }
 
     /** Stop is the notice's Stop listening. */

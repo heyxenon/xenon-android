@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import dev.xenon.access.Asker
 import dev.xenon.devices.bluetoothPermissions
 
@@ -16,7 +17,7 @@ abstract class DeviceActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        startForegroundService(Intent(this, Running::class.java))
+        ContextCompat.startForegroundService(this, Intent(this, Running::class.java))
         allowBluetooth(intent)
     }
 

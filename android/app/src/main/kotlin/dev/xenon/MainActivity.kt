@@ -161,7 +161,7 @@ class MainActivity : DeviceActivity() {
     // Before Android 12 a watched picture goes to the corner when the person leaves.
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && XenonApp.watching != null) enterPictureInPictureMode(PictureInPictureParams.Builder().build())
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && XenonApp.watching != null) toCorner()
     }
 
     // Closing the small picture ends the watch; opening it to full size keeps it.
@@ -184,7 +184,7 @@ class MainActivity : DeviceActivity() {
         if (!XenonApp.broughtUp) return
         XenonApp.broughtUp = false
         // Leaving xenon puts a watch in the corner, so that is where it was.
-        if (XenonApp.watching != null && enterPictureInPictureMode(PictureInPictureParams.Builder().build())) return
+        if (XenonApp.watching != null && toCorner()) return
         moveTaskToBack(true)
     }
 
@@ -313,3 +313,6 @@ class MainActivity : DeviceActivity() {
 }
 
 enum class Page { Chat, Model, Devices, Permissions, Plugins, General }
+
+// toCorner puts the watch in a small picture; Android 7 TVs have no picture in picture.
+fun Activity.toCorner() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && enterPictureInPictureMode(PictureInPictureParams.Builder().build())

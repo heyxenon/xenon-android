@@ -1,6 +1,6 @@
 package dev.xenon.watch
 
-import android.app.PictureInPictureParams
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
@@ -53,6 +53,7 @@ import dev.xenon.devices.Call
 import dev.xenon.devices.control
 import dev.xenon.devices.pressable
 import dev.xenon.shared.R
+import dev.xenon.toCorner
 import kotlinx.coroutines.delay
 import org.json.JSONObject
 
@@ -121,8 +122,10 @@ private fun Bar(device: String, controlling: Boolean, toggleTyping: () -> Unit, 
                 if (controlling) {
                     IconButton(onClick = toggleTyping) { Icon(painterResource(R.drawable.icon_keyboard), stringResource(R.string.watching_keyboard)) }
                 }
-                IconButton(onClick = { activity?.enterPictureInPictureMode(PictureInPictureParams.Builder().build()) }) {
-                    Icon(painterResource(R.drawable.icon_pip), stringResource(R.string.control_small))
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    IconButton(onClick = { activity?.toCorner() }) {
+                        Icon(painterResource(R.drawable.icon_pip), stringResource(R.string.control_small))
+                    }
                 }
                 IconButton(onClick = close) { Icon(painterResource(R.drawable.icon_close), stringResource(R.string.common_stop)) }
             }

@@ -1,8 +1,6 @@
 package dev.xenon.access
 
 import android.app.Activity
-import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -10,7 +8,9 @@ import android.content.Intent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.app.NotificationManagerCompat
 import dev.xenon.Notices
+import dev.xenon.noticeIn
 import dev.xenon.shared.R
 import kotlin.concurrent.thread
 import org.json.JSONArray
@@ -69,10 +69,9 @@ class Gate(
 
     private fun notice(lacking: List<Access>) {
         val notices = context.getSystemService(NotificationManager::class.java)
-        notices.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.access_channel), NotificationManager.IMPORTANCE_DEFAULT))
         val open = Intent(context, screen)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        val notice = Notification.Builder(context, CHANNEL)
+        val notice = context.noticeIn(CHANNEL, context.getString(R.string.access_channel), NotificationManagerCompat.IMPORTANCE_DEFAULT)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(lacking.needs))
             .setContentText(context.getString(R.string.access_tap))

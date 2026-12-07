@@ -7,7 +7,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        minSdk = 26
+        minSdk = 25
     }
 }
 
@@ -35,7 +35,7 @@ val generate = tasks.register<Exec>("generate") {
     outputs.files("src/main/kotlin/dev/xenon/design/Look.kt", "src/main/kotlin/dev/xenon/design/Words.kt")
     outputs.files("src/main/res/values/colors.xml", "src/main/res/values-night/colors.xml")
     outputs.files(fileTree("src/main/res/drawable") { include("icon_*.xml", "ic_*.xml") })
-    outputs.files("src/main/res/mipmap-anydpi/ic_launcher.xml", "src/main/res/values/ic_launcher_background.xml")
+    outputs.files("src/main/res/mipmap-anydpi-v26/ic_launcher.xml", "src/main/res/mipmap-xxxhdpi/ic_launcher.png", "src/main/res/values/ic_launcher_background.xml")
     outputs.files("src/main/res/font/inter.ttf", "src/main/res/raw/inter_ofl.txt")
     outputs.files(fileTree("src/main/res") { include("values*/words.xml") }, "src/main/res/xml/locales_config.xml")
 }

@@ -1,6 +1,7 @@
 package dev.xenon.devices
 
 import android.icu.text.ListFormatter
+import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,7 +37,7 @@ fun Shown(app: XenonApp, content: @Composable () -> Unit) {
             Column(Modifier.statusBarsPadding()) {
                 if (by.isNotEmpty()) Shown(stringResource(R.string.control_controlled_by, app.network.labelOf(by)), stringResource(R.string.common_stop), app::stopControl)
                 if (watchers.isNotEmpty()) {
-                    val devices = ListFormatter.getInstance().format(watchers)
+                    val devices = watchers.listed()
                     Shown(stringResource(R.string.share_showing_phone, devices), stringResource(R.string.share_stop_showing), app::stopShowing)
                 }
             }
@@ -52,3 +53,6 @@ private fun Shown(text: String, stop: String, onStop: () -> Unit) {
         TextButton(onStop) { Text(stop) }
     }
 }
+
+// ListFormatter came in Android 8; before it the names are joined with commas.
+fun List<String>.listed(): String = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ListFormatter.getInstance().format(this) else joinToString()

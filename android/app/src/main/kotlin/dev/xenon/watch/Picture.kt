@@ -184,6 +184,7 @@ fun Picture(device: String, controlling: Boolean, call: Call, modifier: Modifier
 // corner sets how the picture goes small over other apps once the person
 // leaves this one: in its shape, and on its own from Android 12 while on.
 private fun Activity.corner(size: IntSize?, on: Boolean) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val params = PictureInPictureParams.Builder()
     // Android takes shapes from 1:2.39 to 2.39:1.
     if (size != null) params.setAspectRatio(Rational(size.width, size.height.coerceIn(size.width * 100 / 239, size.width * 239 / 100)))

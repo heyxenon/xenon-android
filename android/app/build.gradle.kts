@@ -9,7 +9,7 @@ android {
 
     defaultConfig {
         applicationId = "dev.xenon"
-        minSdk = 26
+        minSdk = 25
         targetSdk = 37
         // Release builds pass -Pbuild=<the release commit's time in minutes>.
         versionCode = providers.gradleProperty("build").orNull?.toInt() ?: 1
@@ -28,6 +28,9 @@ android {
         create("play") { dimension = "store" }
     }
 
+    // java.time came in Android 8; desugaring brings it to 7.1 (Fire TV).
+    compileOptions { isCoreLibraryDesugaringEnabled = true }
+
     // llama-server for local models runs from nativeLibraryDir, beside its libraries.
     packaging { jniLibs { useLegacyPackaging = true } }
 }
@@ -36,6 +39,7 @@ dependencies {
     // Built by shared/libxenon/build.sh android.
     // llama-server for local models: ../stage-llama.sh
     implementation(files("libs/xenon.aar"))
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation(project(":shared"))
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.compose.material3:material3")

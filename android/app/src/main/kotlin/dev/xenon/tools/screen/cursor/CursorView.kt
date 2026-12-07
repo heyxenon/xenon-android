@@ -10,6 +10,7 @@ import android.graphics.PointF
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
+import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import android.view.animation.PathInterpolator
@@ -270,7 +271,7 @@ class CursorView(context: Context, private val gone: () -> Unit) : View(context)
         }
 
         // Android's "Remove animations" is its reduce motion setting.
-        private fun reducedMotion() = !ValueAnimator.areAnimatorsEnabled()
+        private fun reducedMotion() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ValueAnimator.areAnimatorsEnabled()
 
         private fun progress(now: Long, start: Long, millis: Long): Float {
             if (now < start) return 0f

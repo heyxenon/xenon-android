@@ -11,6 +11,7 @@ class Drag : Tool {
 
     override fun run(args: JSONObject): JSONObject {
         val screen = ScreenService.ready()
+        screen.acting()
         val from = screen.pixels(args.getInt("from_x"), args.getInt("from_y"))
         val to = screen.pixels(args.getInt("to_x"), args.getInt("to_y"))
         // A drag that doesn't move is a tap.
@@ -18,6 +19,6 @@ class Drag : Tool {
         val millis = if (args.has("seconds")) (args.getDouble("seconds") * 1000).toLong() else ScreenService.SWIPE_MS
         screen.cursor.drag(from, to, millis)
         screen.swipe(from, to, millis)
-        return screen.settled().json()
+        return screen.looked("Dragged from ${args.getInt("from_x")}, ${args.getInt("from_y")} to ${args.getInt("to_x")}, ${args.getInt("to_y")}")
     }
 }

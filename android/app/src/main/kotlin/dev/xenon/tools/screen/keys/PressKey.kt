@@ -20,7 +20,7 @@ class PressKey : Tool {
         val key = args.getString("key")
         screen.cursor.key(key)
         if (key == "enter") pressEnter(screen) else pressSystemKey(screen, key)
-        return screen.settled().json()
+        return screen.looked("Pressed $key")
     }
 
     private fun pressSystemKey(screen: ScreenService, key: String) {
@@ -30,6 +30,7 @@ class PressKey : Tool {
 
     // pressEnter sends the focused field's enter action, such as send or search.
     private fun pressEnter(screen: ScreenService) {
+        screen.acting()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) throw failure("tools.enter_needs_android_11")
         if (!screen.focusedField().performAction(AccessibilityAction.ACTION_IME_ENTER.id)) throw failure("tools.no_enter_action")
     }

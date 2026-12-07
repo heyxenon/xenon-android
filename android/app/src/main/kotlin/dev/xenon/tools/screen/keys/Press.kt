@@ -17,7 +17,6 @@ import dev.xenon.tools.Tool
 import dev.xenon.tools.media.pressMediaKey
 import dev.xenon.tools.screen.ScreenAccess
 import dev.xenon.tools.screen.ScreenService
-import dev.xenon.tools.screen.read.withPicture
 import org.json.JSONObject
 
 // Press presses a TV's remote buttons, in order.
@@ -33,8 +32,9 @@ class Press(private val context: Context) : Tool {
             if (i > 0) Thread.sleep(BETWEEN_KEYS_MS)
             press(screen, keys.getString(i))
         }
-        if (args.optBoolean("quick")) return JSONObject()
-        return screen.withPicture(screen.settled())
+        val did = "Pressed ${(0 until keys.length()).joinToString(", ") { keys.getString(it) }}"
+        if (args.optBoolean("quick")) return JSONObject().put("did", did)
+        return screen.looked(did)
     }
 
     private fun press(screen: ScreenService, key: String) {

@@ -14,6 +14,7 @@ class Swipe : Tool {
     // that open the system's own gestures.
     override fun run(args: JSONObject): JSONObject {
         val screen = ScreenService.ready()
+        screen.acting()
         val direction = args.getString("direction")
         val (from, to) = when (direction) {
             "up" -> screen.pixels(500, 750) to screen.pixels(500, 250)
@@ -25,6 +26,6 @@ class Swipe : Tool {
         if (direction == "left" || direction == "right") screen.failIfTapsRow("sideways swipe", listOf(from, to))
         screen.cursor.drag(from, to, ScreenService.SWIPE_MS)
         screen.swipe(from, to)
-        return screen.settled().json()
+        return screen.looked("Swiped $direction")
     }
 }

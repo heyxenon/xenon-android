@@ -12,6 +12,7 @@ class Pinch : Tool {
 
     override fun run(args: JSONObject): JSONObject {
         val screen = ScreenService.ready()
+        screen.acting()
         val at = screen.pixels(args.getInt("x"), args.getInt("y"))
         val out = args.getString("direction") == "out"
         // points are where the gesture touches: a swipe's ends, a pinch's centre.
@@ -19,6 +20,6 @@ class Pinch : Tool {
         val millis = if (args.has("seconds")) (args.getDouble("seconds") * 1000).toLong() else ScreenService.SWIPE_MS
         screen.cursor.pinch(at, out, millis)
         screen.pinch(at, out, millis)
-        return screen.settled().json()
+        return screen.looked("Pinched ${args.getString("direction")} at ${args.getInt("x")}, ${args.getInt("y")}")
     }
 }

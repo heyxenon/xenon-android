@@ -22,7 +22,7 @@ class Running : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        foreground(extra)
+        foreground(0, true)
         return START_STICKY
     }
 
@@ -33,13 +33,23 @@ class Running : Service() {
 
     override fun onBind(intent: Intent): IBinder? = null
 
-    // foreground keeps the service in the foreground for extra too, a type the
-    // app declares for it as well, such as the phone's screen capture. A start
-    // keeps the extra, until the next call.
-    fun foreground(extra: Int) {
-        this.extra = extra
-        ServiceCompat.startForeground(this, Notices.RUNNING, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or extra)
+    // foreground keeps the service in the foreground for type too, or no
+    // longer for it: a type the app declares for it as well, such as the
+    // phone's screen capture or its microphone. A start keeps the types. It
+    // throws when Android doesn't allow the type now.
+    fun foreground(type: Int, on: Boolean) {
+        val types = if (on) extra or type else extra and type.inv()
+        ServiceCompat.startForeground(this, Notices.RUNNING, notice ?: notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or types)
+        extra = types
     }
+
+    // notice is what the ongoing notice says instead of that xenon is on, such
+    // as how xenon listens, until it is null again.
+    var notice: Notification? = null
+        set(shown) {
+            field = shown
+            getSystemService(NotificationManager::class.java).notify(Notices.RUNNING, shown ?: notification())
+        }
 
     // notification is the ongoing notice Android requires while the service runs.
     private fun notification(): Notification {
@@ -56,7 +66,7 @@ class Running : Service() {
     }
 
     companion object {
-        private const val CHANNEL = "running"
+        const val CHANNEL = "running"
 
         // current is the service while it runs, set on the main thread.
         var current: Running? = null

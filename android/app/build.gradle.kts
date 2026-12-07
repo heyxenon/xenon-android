@@ -50,6 +50,7 @@ dependencies {
     implementation("androidx.window:window:1.5.1")
     implementation("com.google.android.gms:play-services-auth-blockstore:16.4.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    testImplementation("junit:junit:4.13.2")
     // The sideloaded build checks for updates once a day.
     "sideImplementation"("androidx.work:work-runtime:2.11.2")
 }

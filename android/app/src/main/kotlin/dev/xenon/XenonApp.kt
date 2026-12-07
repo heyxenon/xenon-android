@@ -39,6 +39,7 @@ import dev.xenon.sharing.Shared
 import dev.xenon.sharing.Shots
 import dev.xenon.tools.Tools
 import dev.xenon.tools.TvTools
+import dev.xenon.voice.Voice
 import dev.xenon.watch.Player
 import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
@@ -86,6 +87,9 @@ class XenonApp : DeviceApp() {
     val endpoints = Endpoints(::call)
     val plugins = Plugins(::call) { heard.arm(it) }
     private lateinit var heard: Heard
+
+    // Its speaker and its settings need the app's services, which it has only once it starts.
+    val voice by lazy { Voice(this, ::call) { xenon.hear(it) } }
 
     // Who answers, as the person last chose: this phone's own model, the
     // device it thinks on, both, or neither.
@@ -151,6 +155,19 @@ class XenonApp : DeviceApp() {
 
     override fun radio(op: String) = bluetooth.run(op)
 
+    // What xenon says keeps Go's order: its sound comes on Go's thread, so the device voice and hushing do too.
+    override fun event(topic: String, body: String) {
+        when (topic) {
+            "speak" -> voice.mouth.say(JSONObject(body).getString("text"))
+            "hush" -> voice.mouth.hush()
+            else -> super.event(topic, body)
+        }
+    }
+
+    override fun speech(pcm: ByteArray) = voice.mouth.speech(pcm)
+
+    override fun played() = voice.mouth.played()
+
     override fun press(input: String) = Presser.current?.press(input) ?: throw Exception("Turn on xenon in this phone's Accessibility settings.")
 
     override fun frame(device: String, frame: ByteArray) {
@@ -179,6 +196,7 @@ class XenonApp : DeviceApp() {
     override fun show(topic: String, body: String) {
         if (topic in Chats.TOPICS) return chats.onEvent(topic, body)
         if (topic == "sources") return sources.onEvent(body)
+        if (topic in Voice.TOPICS) return voice.event(topic, JSONObject(body))
         if (topic == "plugins") return plugins.onEvent(body)
         if (topic == "plugins.next") return Due.set(this, body)
         if (topic == "notify") return PluginNotice.show(this, body)
@@ -193,6 +211,7 @@ class XenonApp : DeviceApp() {
             "status" -> status = body.takeIf { JSONObject(it).has("word") }
             "up" -> {
                 MainActivity.shown?.closeSignIn()
+                voice.joined()
                 plugins.wentUp()
             }
             "state" -> {
@@ -335,8 +354,8 @@ class XenonApp : DeviceApp() {
         val want = wanted ?: return
         // Android 14 gives the projection only to a service already in the foreground for it.
         val running = Running.current ?: return refuse()
-        running.foreground(ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
-        val projection = getSystemService(MediaProjectionManager::class.java).getMediaProjection(Activity.RESULT_OK, grant) ?: return refuse()
+        running.foreground(ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION, true)
+        val projection = getSystemService(MediaProjectionManager::class.java).getMediaProjection(Activity.RESULT_OK, grant) ?: return unshared()
         // Android 14 wants it before the display. It also hears Stop in Android's own controls.
         projection.registerCallback(object : MediaProjection.Callback() {
             override fun onStop() = unshared()
@@ -386,7 +405,7 @@ class XenonApp : DeviceApp() {
     private fun unshared() {
         sharing?.release()
         sharing = null
-        Running.current?.foreground(0)
+        Running.current?.foreground(ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION, false)
         if (wanted != null) refuse()
     }
 

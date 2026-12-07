@@ -92,7 +92,7 @@ fun AskPanel(app: XenonApp, close: () -> Unit, openInChat: () -> Unit) {
                         Box(Modifier.padding(horizontal = Space.l)) { Working(toolInUse(chats.history), chats.runningSince) }
                     }
                     failed?.let { Text(it, Modifier.padding(horizontal = Space.l), color = MaterialTheme.colorScheme.error) }
-                    ChatInput(chats, app.gate, app.answers, focusInput = true, status = app.status?.let { said(it) }, tryTo = ::tryTo)
+                    ChatInput(chats, app.gate, app.answers, focusInput = true, status = app.status?.let { said(it) }, voice = app.voice, tryTo = ::tryTo)
                 }
             }
         }

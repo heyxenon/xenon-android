@@ -40,6 +40,7 @@ import dev.xenon.design.said
 import dev.xenon.design.tryTo
 import dev.xenon.models
 import dev.xenon.shared.R
+import dev.xenon.voice.VoiceSection
 
 private enum class Tab { Here, Another }
 
@@ -80,6 +81,7 @@ fun ModelPage(app: XenonApp, back: (() -> Unit)?, onboarding: (() -> Unit)? = nu
                 Tab.Here -> ThisDevice(app)
                 Tab.Another -> AnotherDevice(app)
             }
+            if (onboarding == null) VoiceSection(app.voice)
         }
     }
 }

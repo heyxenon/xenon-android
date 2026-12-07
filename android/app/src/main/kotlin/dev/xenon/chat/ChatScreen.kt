@@ -49,6 +49,10 @@ import dev.xenon.design.tryTo
 import dev.xenon.model.Source
 import dev.xenon.model.StartStop
 import dev.xenon.shared.R
+import dev.xenon.voice.HeardLine
+import dev.xenon.voice.MicButton
+import dev.xenon.voice.TalkBar
+import dev.xenon.voice.Voice
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -63,6 +67,7 @@ fun ChatScreen(
     open: (Page) -> Unit,
     local: Source? = null,
     runModel: suspend (start: Boolean) -> Unit = {},
+    voice: Voice? = null,
 ) {
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -71,6 +76,13 @@ fun ChatScreen(
     fun tryTo(@StringRes failed: Int, call: suspend () -> Unit) =
         scope.tryTo(context, { snackbar.showSnackbar(context.getString(failed, it)) }, call)
     LaunchedEffect(Unit) { tryTo(R.string.chat_list_failed) { chats.refresh() } }
+    // Talking and a wake start in the chat on screen, and a chat Go opened talking in opens here.
+    LaunchedEffect(chats.open) { voice?.inChat(chats.open) }
+    LaunchedEffect(voice?.talkingIn) {
+        val chat = voice?.talkingIn ?: return@LaunchedEffect
+        voice.shown()
+        chats.show(chat)
+    }
 
     val openChat: (String?) -> Unit = { chat ->
         scope.launch { drawer.close() }
@@ -116,7 +128,7 @@ fun ChatScreen(
                     },
                 )
             },
-            bottomBar = { ChatInput(chats, gate, answers, Modifier.navigationBarsPadding().imePadding(), status = status, tryTo = ::tryTo) },
+            bottomBar = { ChatInput(chats, gate, answers, Modifier.navigationBarsPadding().imePadding(), status = status, voice = voice, tryTo = ::tryTo) },
             snackbarHost = { SnackbarHost(snackbar) },
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
@@ -159,6 +171,7 @@ fun ChatInput(
     modifier: Modifier = Modifier,
     focusInput: Boolean = false,
     status: String? = null,
+    voice: Voice? = null,
     tryTo: (Int, suspend () -> Unit) -> Unit,
 ) {
     var text by rememberSaveable { mutableStateOf("") }
@@ -166,7 +179,10 @@ fun ChatInput(
     // A failed send keeps the message's ID, so sending again doesn't get it answered twice.
     var message by rememberSaveable(chats.open) { mutableStateOf(newMessageId()) }
     var sending by remember(chats.open) { mutableStateOf(false) }
+    // While talking, the talk bar shows instead of the composer, until a tap on it types.
+    var typing by remember(voice?.talking) { mutableStateOf(false) }
     val running = chats.turn?.state == Turn.RUNNING
+    val stop = { tryTo(R.string.chat_stop_failed) { chats.stop() } }
     fun send(words: String, id: String, sent: () -> Unit) {
         sending = true
         tryTo(R.string.chat_send_failed) {
@@ -180,27 +196,34 @@ fun ChatInput(
     }
     Column(modifier) {
         gate.card?.let { NeedsOkCard(it, gate::answer) }
-        Composer(
-            text = text,
-            onText = {
-                text = it
-                message = newMessageId()
-            },
-            running = running,
-            sending = sending,
-            send = {
-                val words = text.trim()
-                // Clear only what was sent, keeping anything typed meanwhile.
-                send(words, message) {
-                    if (text.trim() == words) text = ""
+        if (voice != null && voice.talking && !typing) {
+            TalkBar(voice, running, { StopButton(stop) }) { typing = true }
+        } else {
+            voice?.let { HeardLine(it) }
+            Composer(
+                text = text,
+                onText = {
+                    text = it
                     message = newMessageId()
-                }
-            },
-            stop = { tryTo(R.string.chat_stop_failed) { chats.stop() } },
-            focusInput = focusInput,
-            answers = answers,
-            status = status,
-        )
+                },
+                running = running,
+                sending = sending,
+                send = {
+                    val words = text.trim()
+                    // Clear only what was sent, keeping anything typed meanwhile.
+                    send(words, message) {
+                        if (text.trim() == words) text = ""
+                        message = newMessageId()
+                        typing = false
+                    }
+                },
+                stop = stop,
+                focusInput = focusInput || typing,
+                answers = answers,
+                status = status,
+                talk = voice?.let { { MicButton(it) } },
+            )
+        }
     }
 }
 

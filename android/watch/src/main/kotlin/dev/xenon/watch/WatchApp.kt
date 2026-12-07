@@ -10,6 +10,7 @@ import dev.xenon.devices.Radio
 import dev.xenon.joinSettings
 import dev.xenon.shared.R
 import dev.xenon.tools.Tools
+import kotlin.concurrent.thread
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -24,6 +25,15 @@ class WatchApp : DeviceApp() {
     private val keys by lazy { Keys(this) }
     private lateinit var bluetooth: Radio
 
+    // Its speaker needs the app's services, which it has only once it starts.
+    val talk by lazy { Talk(this, ::call) { xenon.hear(it) } }
+
+    private val picked by lazy { getSharedPreferences(PICKED, MODE_PRIVATE) }
+
+    // answerer is the device that answers this watch's chats, and hears it talk, or null until the person picks one.
+    var answerer by mutableStateOf<String?>(null)
+        private set
+
     // True from the network removing this watch until it joins again.
     var removed by mutableStateOf(false)
         private set
@@ -31,6 +41,7 @@ class WatchApp : DeviceApp() {
     // Go learns that this watch can be a keyboard only as it joins, so it joins again once Radio finds out.
     override fun onCreate() {
         bluetooth = Radio(this, MainActivity::class.java, keys, ::rejoin) // before joining, as Go may ask for it once on the network
+        answerer = picked.getString(THINK_ON, null)
         super.onCreate()
     }
 
@@ -44,8 +55,29 @@ class WatchApp : DeviceApp() {
         .put("doorbell", bluetooth.rings)
         .put("listens", bluetooth.listens)
         .put("joinWithCode", true)
+        .put("model", JSONObject().put("thinkOn", answerer))
+
+    // answerWith has device answer this watch's chats from now on.
+    fun answerWith(device: String) {
+        answerer = device
+        picked.edit().putString(THINK_ON, device).apply()
+        thread { runCatching { call("model", JSONObject().put("thinkOn", device).toString()) } }
+    }
 
     override fun radio(op: String) = bluetooth.run(op)
+
+    // What the other device says keeps Go's order: its sound comes on Go's thread, so the device voice and hushing do too.
+    override fun event(topic: String, body: String) {
+        when (topic) {
+            "speak" -> talk.mouth.say(JSONObject(body).getString("text"))
+            "hush" -> talk.mouth.hush()
+            else -> super.event(topic, body)
+        }
+    }
+
+    override fun speech(pcm: ByteArray) = talk.mouth.speech(pcm)
+
+    override fun played() = talk.mouth.played()
 
     private var allowed: String? = null // the last card allowed
 
@@ -73,6 +105,7 @@ class WatchApp : DeviceApp() {
     }
 
     override fun show(topic: String, body: String) {
+        if (topic in Talk.TOPICS) return talk.event(topic, JSONObject(body))
         if (topic == "removed") removed = true
         if (topic == "up") removed = false
         super.show(topic, body)
@@ -83,5 +116,10 @@ class WatchApp : DeviceApp() {
     fun tryAgain() {
         removed = false
         rejoin()
+    }
+
+    private companion object {
+        const val PICKED = "model"
+        const val THINK_ON = "think_on"
     }
 }

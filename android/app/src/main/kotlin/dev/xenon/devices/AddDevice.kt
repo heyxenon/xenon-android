@@ -39,10 +39,15 @@ fun AddDevice(add: suspend (code: String) -> Unit) {
         headlineContent = { Text(stringResource(R.string.devices_add_title)) },
         leadingContent = {
             Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.icon_add), contentDescription = null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                Icon(
+                    painterResource(R.drawable.icon_add),
+                    contentDescription = null,
+                    Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
             }
         },
-        modifier = Modifier.clickable(role = Role.Button) { asking = true },
+        modifier = Modifier.clickable(role = Role.Button) { asking = true }
     )
     if (asking) CodeDialog(add) { asking = false }
 }
@@ -54,10 +59,14 @@ private fun CodeDialog(add: suspend (code: String) -> Unit, close: () -> Unit) {
     var refused by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+
     fun send() {
         adding = true
         refused = null
-        scope.tryTo(context, { refused = it; adding = false }) {
+        scope.tryTo(context, {
+            refused = it
+            adding = false
+        }) {
             add(code)
             close()
         }
@@ -75,7 +84,7 @@ private fun CodeDialog(add: suspend (code: String) -> Unit, close: () -> Unit) {
                     supportingText = refused?.let { { Text(it) } },
                     isError = refused != null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
+                    singleLine = true
                 )
             }
         },
@@ -84,7 +93,9 @@ private fun CodeDialog(add: suspend (code: String) -> Unit, close: () -> Unit) {
                 Text(stringResource(if (adding) R.string.devices_adding else R.string.devices_add))
             }
         },
-        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.common_cancel)) } },
+        dismissButton = {
+            TextButton(onClick = close) { Text(stringResource(R.string.common_cancel)) }
+        }
     )
 }
 

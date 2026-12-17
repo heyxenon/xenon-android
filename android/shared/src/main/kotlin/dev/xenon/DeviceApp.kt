@@ -19,7 +19,9 @@ import org.json.JSONObject
 // DeviceApp owns this device's Xenon for as long as the process lives, so the
 // device stays on the network and serves its tools. Running keeps the process
 // alive while no screen is open.
-abstract class DeviceApp : Application(), Host {
+abstract class DeviceApp :
+    Application(),
+    Host {
     protected val main = Handler(Looper.getMainLooper())
 
     // xenon is this device's Go side; a rejoin swaps in a fresh one.
@@ -53,8 +55,10 @@ abstract class DeviceApp : Application(), Host {
     override fun event(topic: String, body: String) {
         when (topic) {
             "tool" -> runTool(body)
+
             // Nothing waits for the call's result any more, as when its turn was stopped.
             "cancel_tool" -> runningTools[JSONObject(body).getString("id")]?.interrupt()
+
             else -> main.post { show(topic, body) }
         }
     }

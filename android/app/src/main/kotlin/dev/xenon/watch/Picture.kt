@@ -93,34 +93,51 @@ class Player(private val surface: Surface) {
         val sps = units.find { it.type == 7 } ?: return null
         val pps = units.find { it.type == 8 } ?: return null
         // Any size a decoder takes: it reads the real one from the SPS.
-        val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, 1920, 1080).apply {
-            setByteBuffer("csd-0", ByteBuffer.wrap(START + sps))
-            setByteBuffer("csd-1", ByteBuffer.wrap(START + pps))
-            setInteger(MediaFormat.KEY_PRIORITY, 0) // realtime
-            setInteger(MediaFormat.KEY_LOW_LATENCY, 1) // Android 11 and later; earlier ones ignore it
-        }
+        val format =
+            MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, 1920, 1080).apply {
+                setByteBuffer("csd-0", ByteBuffer.wrap(START + sps))
+                setByteBuffer("csd-1", ByteBuffer.wrap(START + pps))
+                setInteger(MediaFormat.KEY_PRIORITY, 0) // realtime
+                // Android 11 and later; earlier ones ignore it
+                setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+            }
         val codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
-        codec.setCallback(object : MediaCodec.Callback() {
-            override fun onInputBufferAvailable(codec: MediaCodec, index: Int) {
-                free.addLast(index)
-                feed(codec)
-            }
-
-            override fun onOutputBufferAvailable(codec: MediaCodec, index: Int, info: MediaCodec.BufferInfo) = codec.releaseOutputBuffer(index, true)
-
-            override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) {
-                size = if (format.containsKey(MediaFormat.KEY_CROP_RIGHT)) {
-                    IntSize(
-                        format.getInteger(MediaFormat.KEY_CROP_RIGHT) - format.getInteger(MediaFormat.KEY_CROP_LEFT) + 1,
-                        format.getInteger(MediaFormat.KEY_CROP_BOTTOM) - format.getInteger(MediaFormat.KEY_CROP_TOP) + 1,
-                    )
-                } else {
-                    IntSize(format.getInteger(MediaFormat.KEY_WIDTH), format.getInteger(MediaFormat.KEY_HEIGHT))
+        codec.setCallback(
+            object : MediaCodec.Callback() {
+                override fun onInputBufferAvailable(codec: MediaCodec, index: Int) {
+                    free.addLast(index)
+                    feed(codec)
                 }
-            }
 
-            override fun onError(codec: MediaCodec, e: MediaCodec.CodecException) = Unit // the picture stops; Back ends the watch
-        }, handler)
+                override fun onOutputBufferAvailable(
+                    codec: MediaCodec,
+                    index: Int,
+                    info: MediaCodec.BufferInfo
+                ) = codec.releaseOutputBuffer(index, true)
+
+                override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) {
+                    size = if (format.containsKey(MediaFormat.KEY_CROP_RIGHT)) {
+                        IntSize(
+                            format.getInteger(MediaFormat.KEY_CROP_RIGHT) -
+                                format.getInteger(MediaFormat.KEY_CROP_LEFT) +
+                                1,
+                            format.getInteger(MediaFormat.KEY_CROP_BOTTOM) -
+                                format.getInteger(MediaFormat.KEY_CROP_TOP) +
+                                1
+                        )
+                    } else {
+                        IntSize(
+                            format.getInteger(MediaFormat.KEY_WIDTH),
+                            format.getInteger(MediaFormat.KEY_HEIGHT)
+                        )
+                    }
+                }
+
+                override fun onError(codec: MediaCodec, e: MediaCodec.CodecException) =
+                    Unit // the picture stops; Back ends the watch
+            },
+            handler
+        )
         codec.configure(format, surface, null, 0)
         codec.start()
         return codec
@@ -132,7 +149,9 @@ private val START = byteArrayOf(0, 0, 0, 1)
 // units are frame's NAL units, each without its start code.
 private fun units(frame: ByteArray): List<ByteArray> {
     val starts = (0..frame.size - 4).filter { at -> (0..3).all { frame[at + it] == START[it] } }
-    return starts.mapIndexed { i, at -> frame.copyOfRange(at + 4, starts.getOrElse(i + 1) { frame.size }) }
+    return starts.mapIndexed { i, at ->
+        frame.copyOfRange(at + 4, starts.getOrElse(i + 1) { frame.size })
+    }
 }
 
 private val ByteArray.type get() = this[0].toInt() and 0x1F
@@ -142,7 +161,13 @@ private val ByteArray.type get() = this[0].toInt() and 0x1F
 fun Picture(device: String, controlling: Boolean, call: Call, modifier: Modifier) {
     var player by remember { mutableStateOf<Player?>(null) }
     val size = player?.size
-    val fit = if (size != null) Modifier.aspectRatio(size.width.toFloat() / size.height) else Modifier.fillMaxSize()
+    val fit = if (size !=
+        null
+    ) {
+        Modifier.aspectRatio(size.width.toFloat() / size.height)
+    } else {
+        Modifier.fillMaxSize()
+    }
     val activity = LocalActivity.current
     DisposableEffect(size) {
         activity?.corner(size, true)
@@ -153,19 +178,40 @@ fun Picture(device: String, controlling: Boolean, call: Call, modifier: Modifier
         // the box took the picture's shape, and showed it stretched.
         AndroidView({ context ->
             TextureView(context).apply {
-                keepScreenOn = true // the screen going dark would take the surface, and the picture with it
+                // the screen going dark would take the surface, and the picture with it
+                keepScreenOn = true
                 surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                     private var surface: Surface? = null
 
-                    override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
-                        surface = Surface(texture).also { player = Player(it).also { p -> XenonApp.player = p } }
+                    override fun onSurfaceTextureAvailable(
+                        texture: SurfaceTexture,
+                        width: Int,
+                        height: Int
+                    ) {
+                        surface =
+                            Surface(texture).also {
+                                player = Player(it).also { p -> XenonApp.player = p }
+                            }
                         // A new surface starts from a key frame, and a new watch asks for one;
                         // a watch Go opened for a tool already does.
-                        if (XenonApp.openedByTool == device) XenonApp.openedByTool = null
-                        else call("watch", JSONObject().put("device", device).put("size", context.realSize().let { maxOf(it.first, it.second) })) {}
+                        if (XenonApp.openedByTool == device) {
+                            XenonApp.openedByTool = null
+                        } else {
+                            call(
+                                "watch",
+                                JSONObject().put("device", device).put(
+                                    "size",
+                                    context.realSize().let { maxOf(it.first, it.second) }
+                                )
+                            ) {}
+                        }
                     }
 
-                    override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) = Unit
+                    override fun onSurfaceTextureSizeChanged(
+                        texture: SurfaceTexture,
+                        width: Int,
+                        height: Int
+                    ) = Unit
 
                     override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
                         XenonApp.player = null
@@ -187,7 +233,16 @@ private fun Activity.corner(size: IntSize?, on: Boolean) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val params = PictureInPictureParams.Builder()
     // Android takes shapes from 1:2.39 to 2.39:1.
-    if (size != null) params.setAspectRatio(Rational(size.width, size.height.coerceIn(size.width * 100 / 239, size.width * 239 / 100)))
+    if (size !=
+        null
+    ) {
+        params.setAspectRatio(
+            Rational(
+                size.width,
+                size.height.coerceIn(size.width * 100 / 239, size.width * 239 / 100)
+            )
+        )
+    }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) params.setAutoEnterEnabled(on)
     setPictureInPictureParams(params.build())
 }
@@ -206,11 +261,23 @@ fun Modifier.touches() = pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) {
             val finger = awaitPointerEvent().changes.first()
-            if (finger.pressed == finger.previousPressed && finger.uptimeMillis - movedAt < MOVE_EVERY_MS) continue
+            if (finger.pressed == finger.previousPressed &&
+                finger.uptimeMillis - movedAt < MOVE_EVERY_MS
+            ) {
+                continue
+            }
             movedAt = finger.uptimeMillis
             val x = (finger.position.x / size.width).coerceIn(0f, 1f)
             val y = (finger.position.y / size.height).coerceIn(0f, 1f)
-            XenonApp.app.send(JSONObject().put("touch", JSONObject().put("finger", 0).put("x", x).put("y", y).put("down", finger.pressed)))
+            XenonApp.app.send(
+                JSONObject().put(
+                    "touch",
+                    JSONObject().put("finger", 0).put("x", x).put("y", y).put(
+                        "down",
+                        finger.pressed
+                    )
+                )
+            )
         }
     }
 }

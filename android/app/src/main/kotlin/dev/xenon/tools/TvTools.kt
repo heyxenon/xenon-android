@@ -17,6 +17,6 @@ class TvTools(context: Context, gate: Gate) : AppTools(gate) {
         Press(context),
         Screen(),
         SetVolume(context),
-        Type(),
+        Type()
     )
 }

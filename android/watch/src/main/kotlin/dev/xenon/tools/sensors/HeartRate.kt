@@ -16,8 +16,11 @@ class HeartRate(private val context: Context) : Tool {
 
     // Wear OS 6 split heart rate out of the body sensors permission.
     private val permission =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) HealthPermissions.READ_HEART_RATE
-        else Manifest.permission.BODY_SENSORS
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            HealthPermissions.READ_HEART_RATE
+        } else {
+            Manifest.permission.BODY_SENSORS
+        }
     override val needs = listOf(Permission(permission, R.string.access_your_heart_rate))
 
     override fun run(args: JSONObject): JSONObject {

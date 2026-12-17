@@ -25,7 +25,12 @@ import kotlin.math.sqrt
  * is sent, not silence, and resumed runs once the sound comes back. loud
  * says how loud each piece is, for the screen.
  */
-class Mic(private val echo: Echo?, private val hear: (ByteArray) -> Unit, private val loud: (Float) -> Unit, private val resumed: () -> Unit) {
+class Mic(
+    private val echo: Echo?,
+    private val hear: (ByteArray) -> Unit,
+    private val loud: (Float) -> Unit,
+    private val resumed: () -> Unit
+) {
     @Volatile private var reading: Thread? = null
     private var cancelling = false
 
@@ -38,15 +43,42 @@ class Mic(private val echo: Echo?, private val hear: (ByteArray) -> Unit, privat
         if (reading != null && cancelsEcho == cancelling) return false
         stop()
         cancelling = cancelsEcho
-        val source = if (cancelsEcho) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.VOICE_RECOGNITION
-        val size = maxOf(AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT), READ * Float.SIZE_BYTES * 4)
-        val record = AudioRecord(source, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, size)
+        val source =
+            if (cancelsEcho) {
+                MediaRecorder.AudioSource.VOICE_COMMUNICATION
+            } else {
+                MediaRecorder.AudioSource.VOICE_RECOGNITION
+            }
+        val size =
+            maxOf(
+                AudioRecord.getMinBufferSize(
+                    RATE,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_FLOAT
+                ),
+                READ * Float.SIZE_BYTES * 4
+            )
+        val record =
+            AudioRecord(
+                source,
+                RATE,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_FLOAT,
+                size
+            )
         if (record.state != AudioRecord.STATE_INITIALIZED) {
             record.release()
             error("Another app is using the microphone.")
         }
         // Null where the phone has none.
-        val effects = if (cancelsEcho) listOfNotNull(AcousticEchoCanceler.create(record.audioSessionId), NoiseSuppressor.create(record.audioSessionId)) else emptyList()
+        val effects = if (cancelsEcho) {
+            listOfNotNull(
+                AcousticEchoCanceler.create(record.audioSessionId),
+                NoiseSuppressor.create(record.audioSessionId)
+            )
+        } else {
+            emptyList()
+        }
         effects.forEach { it.enabled = true }
         record.startRecording()
         val reader = thread(start = false, name = "xenon-mic") {
@@ -58,11 +90,21 @@ class Mic(private val echo: Echo?, private val hear: (ByteArray) -> Unit, privat
                 val read = record.read(sound, 0, READ, AudioRecord.READ_BLOCKING)
                 if (read <= 0) break
                 // Asked once a second.
-                if (reads++ % (RATE / READ) == 0) silenced = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && record.activeRecordingConfiguration?.isClientSilenced == true
+                if (reads++ % (RATE / READ) ==
+                    0
+                ) {
+                    silenced =
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                        record.activeRecordingConfiguration?.isClientSilenced == true
+                }
                 if (!silence.passes(silenced)) continue
                 if (cancelsEcho) echo?.heard(sound, read)
                 val pcm = ByteArray(read * Float.SIZE_BYTES)
-                ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().put(sound, 0, read)
+                ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().put(
+                    sound,
+                    0,
+                    read
+                )
                 hear(pcm)
                 loud(rms(sound, read))
             }
@@ -90,7 +132,8 @@ class Mic(private val echo: Echo?, private val hear: (ByteArray) -> Unit, privat
 }
 
 /** rms is how loud the first n samples are: their root mean square. */
-private fun rms(sound: FloatArray, n: Int) = sqrt((0 until n).sumOf { sound[it].toDouble() * sound[it] } / n).toFloat()
+private fun rms(sound: FloatArray, n: Int) =
+    sqrt((0 until n).sumOf { sound[it].toDouble() * sound[it] } / n).toFloat()
 
 /** Silence lets sound through unless it is silenced, and runs resumed once each time the silencing ends. */
 class Silence(private val resumed: () -> Unit) {
@@ -104,4 +147,5 @@ class Silence(private val resumed: () -> Unit) {
 }
 
 /** allowed says whether the person let xenon use the mic. */
-fun allowed(context: Context) = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+fun allowed(context: Context) = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+    PackageManager.PERMISSION_GRANTED

@@ -15,10 +15,11 @@ import androidx.compose.ui.platform.LocalContext
 fun rememberMic(voice: Voice): (Boolean, (Boolean) -> Unit) -> Unit {
     val context = LocalContext.current
     var then by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
-    val asking = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) then?.invoke(true) else voice.refused()
-        then = null
-    }
+    val asking =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) then?.invoke(true) else voice.refused()
+            then = null
+        }
     return { on, turn ->
         if (!on || allowed(context)) {
             turn(on)

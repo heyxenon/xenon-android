@@ -15,7 +15,11 @@ import dev.xenon.shared.R
 @Composable
 fun XenonTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
-    MaterialTheme(colorScheme = schemeOf(if (dark) Look.dark else Look.light, dark), typography = InterTypography, content = content)
+    MaterialTheme(
+        colorScheme = schemeOf(if (dark) Look.dark else Look.light, dark),
+        typography = InterTypography,
+        content = content
+    )
 }
 
 object XenonTheme {
@@ -57,7 +61,7 @@ private fun schemeOf(look: Look.Colors, dark: Boolean) = with(look) {
         surfaceContainerLow = card,
         surfaceContainer = card,
         surfaceContainerHigh = container,
-        surfaceContainerHighest = raised,
+        surfaceContainerHighest = raised
     )
 }
 
@@ -66,7 +70,7 @@ private val Inter = FontFamily(
     Font(R.font.inter, FontWeight.Normal),
     Font(R.font.inter, FontWeight.Medium),
     Font(R.font.inter, FontWeight.SemiBold),
-    Font(R.font.inter, FontWeight.Bold),
+    Font(R.font.inter, FontWeight.Bold)
 )
 
 private val InterTypography = Typography().run {
@@ -85,7 +89,7 @@ private val InterTypography = Typography().run {
         bodySmall = bodySmall.inInter(),
         labelLarge = labelLarge.inInter(),
         labelMedium = labelMedium.inInter(),
-        labelSmall = labelSmall.inInter(),
+        labelSmall = labelSmall.inInter()
     )
 }
 

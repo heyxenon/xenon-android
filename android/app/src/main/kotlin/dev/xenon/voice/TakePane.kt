@@ -64,19 +64,36 @@ fun TakePane(voice: Voice, lesson: Lesson, modifier: Modifier) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(Space.m, Alignment.CenterVertically),
-            horizontalAlignment = if (shown.read == null) Alignment.CenterHorizontally else Alignment.Start,
+            horizontalAlignment = if (shown.read ==
+                null
+            ) {
+                Alignment.CenterHorizontally
+            } else {
+                Alignment.Start
+            }
         ) {
             Words(shown.read)
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(DISC_SIZE), contentAlignment = Alignment.Center) {
-                    if (kept) Tick() else Orb(glowOf(voice, working = false), voice.level, DISC_SIZE, MARK_SIZE)
+                    if (kept) {
+                        Tick()
+                    } else {
+                        Orb(
+                            glowOf(voice, working = false),
+                            voice.level,
+                            DISC_SIZE,
+                            MARK_SIZE
+                        )
+                    }
                 }
                 Text(
                     status(voice, lesson, kept),
-                    Modifier.widthIn(max = LINE_WIDTH).semantics { liveRegion = LiveRegionMode.Polite },
+                    Modifier.widthIn(max = LINE_WIDTH).semantics {
+                        liveRegion = LiveRegionMode.Polite
+                    },
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
+                    textAlign = TextAlign.Center
                 )
             }
         }
@@ -87,19 +104,26 @@ fun TakePane(voice: Voice, lesson: Lesson, modifier: Modifier) {
 @Composable
 private fun Words(read: String?) {
     Text(
-        stringResource(if (read == null) R.string.voice_teach_say_this else R.string.voice_teach_read),
+        stringResource(
+            if (read == null) R.string.voice_teach_say_this else R.string.voice_teach_read
+        ),
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     if (read == null) {
         Text(
             stringResource(R.string.voice_phrase),
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Center
         )
     } else {
-        Text(read, Modifier.fillMaxWidth().semantics { heading() }, fontSize = Look.TextSize.display, lineHeight = Look.TextSize.display * LINE_HEIGHT)
+        Text(
+            read,
+            Modifier.fillMaxWidth().semantics { heading() },
+            fontSize = Look.TextSize.display,
+            lineHeight = Look.TextSize.display * LINE_HEIGHT
+        )
     }
 }
 
@@ -115,7 +139,8 @@ private fun status(voice: Voice, lesson: Lesson, kept: Boolean): String {
     }
 }
 
-private fun slide() = (slideInHorizontally { it } + fadeIn()) togetherWith (slideOutHorizontally { -it } + fadeOut())
+private fun slide() =
+    (slideInHorizontally { it } + fadeIn()) togetherWith (slideOutHorizontally { -it } + fadeOut())
 
 private const val KEPT_MS = 1_200L
 private const val LINE_HEIGHT = 1.3f

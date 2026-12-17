@@ -1,12 +1,12 @@
 package dev.xenon.plugins
 
 import android.content.Context
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -53,7 +53,7 @@ internal fun PluginPage(
     ask: (String) -> Unit,
     seeChats: (() -> Unit)?,
     openPermissions: () -> Unit,
-    back: () -> Unit,
+    back: () -> Unit
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -62,28 +62,45 @@ internal fun PluginPage(
     PageScaffold(plugin.title, back) { padding ->
         Column(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(Space.l),
-            verticalArrangement = Arrangement.spacedBy(Space.l),
+            verticalArrangement = Arrangement.spacedBy(Space.l)
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.m), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Space.m),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Badge(glyph(plugin), lacking != null || plugin.problem.isNotEmpty(), size = 56)
                 Text(plugin.about, style = MaterialTheme.typography.titleMedium)
             }
             if (lacking != null) {
-                Fix(stringResource(R.string.plugins_needs, stringResource(lacking)), stringResource(R.string.permissions_title), openPermissions)
+                Fix(
+                    stringResource(R.string.plugins_needs, stringResource(lacking)),
+                    stringResource(R.string.permissions_title),
+                    openPermissions
+                )
             } else if (plugin.problem.isNotEmpty()) {
                 Fix(
                     stringResource(R.string.plugins_failed, context.said(plugin.problem)),
-                    stringResource(R.string.plugins_fix_in_chat),
+                    stringResource(R.string.plugins_fix_in_chat)
                 ) { ask(resources.getString(R.string.plugins_fix_ask, plugin.title)) }
             }
             failed?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Card {
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.plugins_on)) },
-                    Modifier.toggleable(plugin.on, role = Role.Switch) { on -> tryTo { plugins.setOn(at, plugin, on) } },
-                    supportingContent = if (plugins.paused) ({ Text(stringResource(R.string.plugins_paused_all)) }) else null,
+                    Modifier.toggleable(plugin.on, role = Role.Switch) { on ->
+                        tryTo { plugins.setOn(at, plugin, on) }
+                    },
+                    supportingContent = if (plugins.paused) {
+                        (
+                            {
+                                Text(stringResource(R.string.plugins_paused_all))
+                            }
+                            )
+                    } else {
+                        null
+                    },
                     trailingContent = { Switch(plugin.on, onCheckedChange = null) },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                 )
             }
             Facts(context, plugin)
@@ -93,15 +110,26 @@ internal fun PluginPage(
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.plugins_see_chats)) },
                         Modifier.clickable(role = Role.Button, onClick = see),
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                     )
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                Button({ tryTo { plugins.run(at, plugin) } }) { Text(stringResource(R.string.plugins_run_now)) }
-                OutlinedButton({ ask(resources.getString(R.string.plugins_change_ask, plugin.title)) }) { Text(stringResource(R.string.plugins_change)) }
+                Button({ tryTo { plugins.run(at, plugin) } }) {
+                    Text(stringResource(R.string.plugins_run_now))
+                }
+                OutlinedButton(
+                    { ask(resources.getString(R.string.plugins_change_ask, plugin.title)) }
+                ) { Text(stringResource(R.string.plugins_change)) }
             }
-            TextButton({ removing = true }) { Text(stringResource(R.string.common_remove), color = MaterialTheme.colorScheme.error) }
+            TextButton({
+                removing = true
+            }) {
+                Text(
+                    stringResource(R.string.common_remove),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
         }
     }
     if (removing) {
@@ -114,9 +142,16 @@ internal fun PluginPage(
                     removing = false
                     tryTo { plugins.remove(at, plugin) }
                     back()
-                }) { Text(stringResource(R.string.common_remove), color = MaterialTheme.colorScheme.error) }
+                }) {
+                    Text(
+                        stringResource(R.string.common_remove),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             },
-            dismissButton = { TextButton({ removing = false }) { Text(stringResource(R.string.common_cancel)) } },
+            dismissButton = {
+                TextButton({ removing = false }) { Text(stringResource(R.string.common_cancel)) }
+            }
         )
     }
 }
@@ -124,7 +159,11 @@ internal fun PluginPage(
 @Composable
 private fun Fix(message: String, action: String, fix: () -> Unit) = Card {
     Column(Modifier.padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.m)) {
-        Text(message, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+        Text(
+            message,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.error
+        )
         Button(fix, Modifier.align(Alignment.End)) { Text(action) }
     }
 }
@@ -135,8 +174,14 @@ private fun Facts(context: Context, plugin: Plugin) = Card {
     Column(Modifier.padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         Fact(plugin.triggers.joinToString(" · ") { context.getString(triggerWord(it)) })
         Fact(
-            if (plugin.prompt.isNotEmpty()) "“${plugin.prompt}”"
-            else stringResource(R.string.plugins_uses, plugin.tools.joinToString(", ") { toolName(it) }),
+            if (plugin.prompt.isNotEmpty()) {
+                "“${plugin.prompt}”"
+            } else {
+                stringResource(
+                    R.string.plugins_uses,
+                    plugin.tools.joinToString(", ") { toolName(it) }
+                )
+            }
         )
         plugin.ran?.let { Fact(stringResource(R.string.plugins_ran, shortTime(context, it))) }
         plugin.next?.let { Fact(stringResource(R.string.plugins_next, shortTime(context, it))) }
@@ -144,11 +189,20 @@ private fun Facts(context: Context, plugin: Plugin) = Card {
 }
 
 @Composable
-private fun Fact(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Fact(text: String) = Text(
+    text,
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant
+)
 
 // Runs loads the plugin's last runs as it opens and when plugins change: ten, newest first, and Older runs shows ten more.
 @Composable
-private fun Runs(plugins: Plugins, at: DevicePlugins, plugin: Plugin, tryTo: (suspend () -> Unit) -> Unit) {
+private fun Runs(
+    plugins: Plugins,
+    at: DevicePlugins,
+    plugin: Plugin,
+    tryTo: (suspend () -> Unit) -> Unit
+) {
     val context = LocalContext.current
     var runs by remember { mutableStateOf<List<Ran>?>(null) }
     var shown by rememberSaveable { mutableIntStateOf(RUNS_PAGE) }
@@ -162,10 +216,23 @@ private fun Runs(plugins: Plugins, at: DevicePlugins, plugin: Plugin, tryTo: (su
                 Column {
                     Text(stringResource(outcomeWord(ran.outcome), shortTime(context, ran.at)))
                     if (ran.why.isNotEmpty()) Fact(context.said(ran.why))
-                    if (ran.tools.isNotEmpty()) Fact(stringResource(R.string.plugins_uses, ran.tools.joinToString(", ") { toolName(it) }))
+                    if (ran.tools.isNotEmpty()) {
+                        Fact(
+                            stringResource(
+                                R.string.plugins_uses,
+                                ran.tools.joinToString(", ") { toolName(it) }
+                            )
+                        )
+                    }
                 }
             }
-            if (all.size > shown) TextButton({ shown += RUNS_PAGE }) { Text(stringResource(R.string.plugins_older_runs)) }
+            if (all.size >
+                shown
+            ) {
+                TextButton({ shown += RUNS_PAGE }) {
+                    Text(stringResource(R.string.plugins_older_runs))
+                }
+            }
         }
     }
 }

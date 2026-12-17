@@ -39,7 +39,12 @@ class Running : Service() {
     // throws when Android doesn't allow the type now.
     fun foreground(type: Int, on: Boolean) {
         val types = if (on) extra or type else extra and type.inv()
-        ServiceCompat.startForeground(this, Notices.RUNNING, notice ?: notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or types)
+        ServiceCompat.startForeground(
+            this,
+            Notices.RUNNING,
+            notice ?: notification(),
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or types
+        )
         extra = types
     }
 
@@ -48,14 +53,22 @@ class Running : Service() {
     var notice: Notification? = null
         set(shown) {
             field = shown
-            getSystemService(NotificationManager::class.java).notify(Notices.RUNNING, shown ?: notification())
+            getSystemService(NotificationManager::class.java).notify(
+                Notices.RUNNING,
+                shown ?: notification()
+            )
         }
 
     // notification is the ongoing notice Android requires while the service runs.
     private fun notification(): Notification {
-        val app = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)
+        val app =
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)
         val open = PendingIntent.getActivity(this, 0, app, PendingIntent.FLAG_IMMUTABLE)
-        return noticeIn(CHANNEL, getString(R.string.running_channel), NotificationManagerCompat.IMPORTANCE_LOW)
+        return noticeIn(
+            CHANNEL,
+            getString(R.string.running_channel),
+            NotificationManagerCompat.IMPORTANCE_LOW
+        )
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.running_title))
             .setContentText(getString(R.string.running_why))

@@ -51,45 +51,78 @@ import kotlinx.coroutines.launch
 // Every device's plugins, this phone's first, as a card each, under Pause all. A plugin's row has its switch; a tap opens it.
 // label names a device as the Devices page does.
 @Composable
-fun PluginsPage(plugins: Plugins, chats: Chats, label: (device: String) -> String, back: () -> Unit, openPermissions: () -> Unit) {
+fun PluginsPage(
+    plugins: Plugins,
+    chats: Chats,
+    label: (device: String) -> String,
+    back: () -> Unit,
+    openPermissions: () -> Unit
+) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var failed by remember { mutableStateOf<String?>(null) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
+
     fun attempt(action: suspend () -> Unit) {
         failed = null
         scope.tryTo(context, { failed = it }, action)
     }
     // Each of Go's "plugins" events loads every device's again, as it opens too.
     LaunchedEffect(plugins.told) { attempt { plugins.loadEverywhere() } }
-    val shown = plugins.everywhere.firstNotNullOfOrNull { at -> at.plugins.firstOrNull { key(at, it) == opened }?.let { at to it } }
+    val shown =
+        plugins.everywhere.firstNotNullOfOrNull { at ->
+            at.plugins.firstOrNull { key(at, it) == opened }?.let { at to it }
+        }
     if (shown != null) {
         val (at, plugin) = shown
-        val seeChats = chats.list.firstOrNull { at.here && plugin.prompt.isNotEmpty() && it.title == plugin.title }
+        val seeChats =
+            chats.list.firstOrNull {
+                at.here && plugin.prompt.isNotEmpty() && it.title == plugin.title
+            }
         return PluginPage(
-            plugins, at, plugin, failed, ::attempt,
-            ask = { chats.startWith(it); back() },
-            seeChats = seeChats?.let { chat -> { scope.launch { chats.show(chat.id) }; back() } },
-            openPermissions = openPermissions,
+            plugins,
+            at,
+            plugin,
+            failed,
+            ::attempt,
+            ask = {
+                chats.startWith(it)
+                back()
+            },
+            seeChats = seeChats?.let { chat ->
+                {
+                    scope.launch { chats.show(chat.id) }
+                    back()
+                }
+            },
+            openPermissions = openPermissions
         ) { opened = null }
     }
     PageScaffold(stringResource(R.string.plugins_title), back) { padding ->
         LazyColumn(contentPadding = padding) {
             item { PauseAll(plugins.paused) { on -> attempt { plugins.pause(on) } } }
-            for (at in plugins.everywhere.filter { it.plugins.isNotEmpty() || it.problem.isNotEmpty() }) {
+            for (at in plugins.everywhere.filter {
+                it.plugins.isNotEmpty() || it.problem.isNotEmpty()
+            }) {
                 val name = if (at.here) XenonApp.own.label else label(at.device)
-                item(key = at.device) { DeviceCard(plugins, at, name, ::attempt) { opened = key(at, it) } }
+                item(key = at.device) {
+                    DeviceCard(plugins, at, name, ::attempt) { opened = key(at, it) }
+                }
             }
             if (plugins.everywhere.all { it.plugins.isEmpty() }) {
                 item {
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.plugins_none)) },
                         supportingContent = { Text(stringResource(R.string.plugins_none_how)) },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                     )
                 }
             }
-            failed?.let { item { Text(it, Modifier.padding(Space.l), color = MaterialTheme.colorScheme.error) } }
+            failed?.let {
+                item {
+                    Text(it, Modifier.padding(Space.l), color = MaterialTheme.colorScheme.error)
+                }
+            }
         }
     }
 }
@@ -102,19 +135,32 @@ private fun PauseAll(paused: Boolean, pause: (Boolean) -> Unit) = Card {
     ListItem(
         headlineContent = { Text(stringResource(R.string.plugins_pause_all)) },
         Modifier.toggleable(paused, role = Role.Switch, onValueChange = pause),
-        supportingContent = if (paused) ({ Text(stringResource(R.string.plugins_paused_all)) }) else null,
+        supportingContent =
+            if (paused) ({ Text(stringResource(R.string.plugins_paused_all)) }) else null,
         trailingContent = { Switch(paused, onCheckedChange = null) },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
     )
 }
 
 // The device's name over its plugins, or over why they can't be listed.
 @Composable
-private fun DeviceCard(plugins: Plugins, at: DevicePlugins, name: String, tryTo: (suspend () -> Unit) -> Unit, open: (Plugin) -> Unit) {
+private fun DeviceCard(
+    plugins: Plugins,
+    at: DevicePlugins,
+    name: String,
+    tryTo: (suspend () -> Unit) -> Unit,
+    open: (Plugin) -> Unit
+) {
     val context = LocalContext.current
     Heading(name)
     val why = context.said(at.problem)
-    if (why.isNotEmpty()) Text(why, Modifier.padding(horizontal = Space.l), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (why.isNotEmpty()) {
+        Text(
+            why,
+            Modifier.padding(horizontal = Space.l),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
     if (at.plugins.isEmpty()) return
     Card {
         for (plugin in at.plugins) PluginRow(plugins, at, plugin, tryTo) { open(plugin) }
@@ -123,33 +169,55 @@ private fun DeviceCard(plugins: Plugins, at: DevicePlugins, name: String, tryTo:
 
 // What a plugin is called, whether it thinks, and one line of how it stands; the switch turns it on or off.
 @Composable
-private fun PluginRow(plugins: Plugins, at: DevicePlugins, plugin: Plugin, tryTo: (suspend () -> Unit) -> Unit, open: () -> Unit) {
+private fun PluginRow(
+    plugins: Plugins,
+    at: DevicePlugins,
+    plugin: Plugin,
+    tryTo: (suspend () -> Unit) -> Unit,
+    open: () -> Unit
+) {
     val context = LocalContext.current
     val lacking = lacking(context, at, plugin)
     val needsFix = lacking != null || plugin.problem.isNotEmpty()
     ListItem(
         headlineContent = {
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Space.s),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(plugin.title, Modifier.weight(1f, fill = false))
                 if (plugin.prompt.isNotEmpty()) Thinks()
             }
         },
         Modifier.clickable(onClick = open),
         supportingContent = {
-            Text(summary(context, plugins.paused, lacking, plugin), color = if (needsFix && !plugins.paused) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                summary(context, plugins.paused, lacking, plugin),
+                color = if (needsFix &&
+                    !plugins.paused
+                ) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
         },
         leadingContent = { Badge(glyph(plugin), needsFix) },
-        trailingContent = { Switch(plugin.on, onCheckedChange = { on -> tryTo { plugins.setOn(at, plugin, on) } }) },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        trailingContent = {
+            Switch(plugin.on, onCheckedChange = { on -> tryTo { plugins.setOn(at, plugin, on) } })
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
     )
 }
 
 @Composable
 private fun Thinks() = Text(
     stringResource(R.string.plugins_thinks),
-    Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(horizontal = Space.s),
+    Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(
+        horizontal = Space.s
+    ),
     style = MaterialTheme.typography.labelSmall,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    color = MaterialTheme.colorScheme.onSurfaceVariant
 )
 
 // The trigger's icon, ringed in red while something needs fixing.
@@ -157,8 +225,11 @@ private fun Thinks() = Text(
 internal fun Badge(icon: Int, needsFix: Boolean, size: Int = 40) {
     val ring = if (needsFix) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
     Box(
-        Modifier.size(size.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).border(2.dp, ring, CircleShape),
-        contentAlignment = Alignment.Center,
+        Modifier.size(size.dp).background(
+            MaterialTheme.colorScheme.surfaceContainerHigh,
+            CircleShape
+        ).border(2.dp, ring, CircleShape),
+        contentAlignment = Alignment.Center
     ) {
         Icon(painterResource(icon), null, Modifier.size((size / 2).dp))
     }
@@ -167,6 +238,9 @@ internal fun Badge(icon: Int, needsFix: Boolean, size: Int = 40) {
 // Card groups rows like the Model page's lists, on a surface of their own.
 @Composable
 internal fun Card(content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.padding(horizontal = Space.l).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
-    content = content,
+    Modifier.padding(horizontal = Space.l).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+        .background(
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        ),
+    content = content
 )

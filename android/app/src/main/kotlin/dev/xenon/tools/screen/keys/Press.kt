@@ -56,11 +56,21 @@ class Press(private val context: Context) : Tool {
 
     // Android 13 presses the arrows itself; before it, as on Fire TV, focus moves the way the arrow points.
     private fun arrow(screen: ScreenService, key: String) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return global(screen, arrows.getValue(key), key)
-        val focused = screen.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: throw failure("tools.nothing_focused")
+        if (Build.VERSION.SDK_INT >=
+            Build.VERSION_CODES.TIRAMISU
+        ) {
+            return global(screen, arrows.getValue(key), key)
+        }
+        val focused =
+            screen.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+                ?: throw failure("tools.nothing_focused")
         try {
             if (key == "center" || key == "select") {
-                if (!focused.performAction(AccessibilityNodeInfo.ACTION_CLICK)) throw failure("tools.cant_select")
+                if (!focused.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                    throw failure(
+                        "tools.cant_select"
+                    )
+                }
             } else {
                 moveFocus(focused, key)
             }
@@ -73,7 +83,12 @@ class Press(private val context: Context) : Tool {
         val next = focused.focusSearch(directions.getValue(key))
         try {
             if (next == null || !next.isFocusable) throw failure("tools.focus_stuck", "key" to key)
-            if (!next.performAction(AccessibilityNodeInfo.ACTION_FOCUS)) throw failure("tools.focus_refused", "key" to key)
+            if (!next.performAction(AccessibilityNodeInfo.ACTION_FOCUS)) {
+                throw failure(
+                    "tools.focus_refused",
+                    "key" to key
+                )
+            }
         } finally {
             next?.let(::recycle)
         }
@@ -99,9 +114,15 @@ class Press(private val context: Context) : Tool {
             "left" to GLOBAL_ACTION_DPAD_LEFT,
             "right" to GLOBAL_ACTION_DPAD_RIGHT,
             "center" to GLOBAL_ACTION_DPAD_CENTER,
-            "select" to GLOBAL_ACTION_DPAD_CENTER,
+            "select" to GLOBAL_ACTION_DPAD_CENTER
         )
         const val BETWEEN_KEYS_MS = 150L
-        val directions = mapOf("up" to View.FOCUS_UP, "down" to View.FOCUS_DOWN, "left" to View.FOCUS_LEFT, "right" to View.FOCUS_RIGHT)
+        val directions =
+            mapOf(
+                "up" to View.FOCUS_UP,
+                "down" to View.FOCUS_DOWN,
+                "left" to View.FOCUS_LEFT,
+                "right" to View.FOCUS_RIGHT
+            )
     }
 }

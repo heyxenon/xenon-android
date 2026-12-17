@@ -21,7 +21,7 @@ class Media(private val context: Context) : Tool {
             "play" to KeyEvent.KEYCODE_MEDIA_PLAY,
             "pause" to KeyEvent.KEYCODE_MEDIA_PAUSE,
             "next" to KeyEvent.KEYCODE_MEDIA_NEXT,
-            "previous" to KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+            "previous" to KeyEvent.KEYCODE_MEDIA_PREVIOUS
         )
     }
 }

@@ -30,7 +30,13 @@ class BlockStore(context: Context) {
     operator fun set(name: String, secret: String) {
         val key = keyOf(name)
         val old = runCatching { read(listOf(key))[key]?.toInt() }.getOrNull() ?: 0
-        runCatching { await(client.deleteBytes(DeleteBytesRequest.Builder().setKeys(listOf(key) + partKeys(key, old)).build())) }
+        runCatching {
+            await(
+                client.deleteBytes(
+                    DeleteBytesRequest.Builder().setKeys(listOf(key) + partKeys(key, old)).build()
+                )
+            )
+        }
         if (secret.isEmpty()) return
         runCatching {
             val parts = secret.chunked(PART_CHARS)
@@ -45,7 +51,11 @@ class BlockStore(context: Context) {
     }
 
     private fun store(key: String, value: String) {
-        await(client.storeBytes(StoreBytesData.Builder().setKey(key).setBytes(value.toByteArray()).build()))
+        await(
+            client.storeBytes(
+                StoreBytesData.Builder().setKey(key).setBytes(value.toByteArray()).build()
+            )
+        )
     }
 
     private fun partKeys(key: String, count: Int) = List(count) { "${key}_$it" }

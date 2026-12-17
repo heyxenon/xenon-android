@@ -13,8 +13,9 @@ import dev.xenon.design.Look.Space
 fun Heading(words: String) {
     Text(
         words,
-        Modifier.padding(start = Space.l, end = Space.l, top = Space.xl, bottom = Space.xs).semantics { heading() },
+        Modifier.padding(start = Space.l, end = Space.l, top = Space.xl, bottom = Space.xs)
+            .semantics { heading() },
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }

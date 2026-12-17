@@ -20,7 +20,12 @@ import dev.xenon.shared.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PageScaffold(title: String, back: (() -> Unit)?, bottomBar: @Composable () -> Unit = {}, content: @Composable (PaddingValues) -> Unit) {
+fun PageScaffold(
+    title: String,
+    back: (() -> Unit)?,
+    bottomBar: @Composable () -> Unit = {},
+    content: @Composable (PaddingValues) -> Unit
+) {
     if (back != null) BackHandler(onBack = back)
     // A TV has no touch, so its first element has the focus until the remote moves it.
     val focus = LocalFocusManager.current
@@ -32,13 +37,16 @@ fun PageScaffold(title: String, back: (() -> Unit)?, bottomBar: @Composable () -
                 navigationIcon = {
                     if (back != null) {
                         IconButton(onClick = back) {
-                            Icon(painterResource(R.drawable.icon_back), stringResource(R.string.common_back))
+                            Icon(
+                                painterResource(R.drawable.icon_back),
+                                stringResource(R.string.common_back)
+                            )
                         }
                     }
-                },
+                }
             )
         },
         bottomBar = bottomBar,
-        content = content,
+        content = content
     )
 }

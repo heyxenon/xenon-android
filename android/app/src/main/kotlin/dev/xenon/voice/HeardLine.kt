@@ -16,10 +16,14 @@ import dev.xenon.shared.R
 @Composable
 fun HeardLine(voice: Voice) {
     val percent = voice.percent
-    val said = voice.line ?: percent?.let { stringResource(R.string.voice_getting_ready, it) } ?: voice.words.ifEmpty { return }
+    val said =
+        voice.line ?: percent?.let { stringResource(R.string.voice_getting_ready, it) }
+            ?: voice.words.ifEmpty { return }
     Text(
         said,
-        Modifier.padding(horizontal = Space.l, vertical = Space.xs).semantics { liveRegion = LiveRegionMode.Polite },
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Modifier.padding(horizontal = Space.l, vertical = Space.xs).semantics {
+            liveRegion = LiveRegionMode.Polite
+        },
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }

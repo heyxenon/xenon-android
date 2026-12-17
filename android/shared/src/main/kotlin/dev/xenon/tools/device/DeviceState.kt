@@ -15,7 +15,8 @@ class DeviceState(private val context: Context) : Tool {
         val power = context.getSystemService(PowerManager::class.java)
         val keyguard = context.getSystemService(KeyguardManager::class.java)
         val battery = context.getSystemService(BatteryManager::class.java)
-        val portrait = context.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+        val portrait =
+            context.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
         return JSONObject()
             .put("screen_on", power.isInteractive)
             .put("locked", keyguard.isKeyguardLocked)

@@ -20,7 +20,13 @@ object Due {
     fun set(context: Context, body: String) {
         val next = JSONObject(body)
         val alarms = context.getSystemService(AlarmManager::class.java)
-        val ring = PendingIntent.getBroadcast(context, 0, Intent(context, Rang::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val ring =
+            PendingIntent.getBroadcast(
+                context,
+                0,
+                Intent(context, Rang::class.java),
+                PendingIntent.FLAG_IMMUTABLE
+            )
         if (next.isNull("at")) return alarms.cancel(ring)
         val millis = OffsetDateTime.parse(next.getString("at")).toInstant().toEpochMilli()
         // Without the person's leave for exact alarms, Android rings within some minutes, and Go keeps the run as late.
@@ -36,7 +42,11 @@ object Due {
     // until Go answers, for 2 minutes at most.
     class Rang : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            val awake = context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "xenon:plugins-due")
+            val awake =
+                context.getSystemService(PowerManager::class.java).newWakeLock(
+                    PowerManager.PARTIAL_WAKE_LOCK,
+                    "xenon:plugins-due"
+                )
             awake.acquire(AWAKE_MS)
             XenonApp.app.plugins.due {
                 if (awake.isHeld) awake.release()

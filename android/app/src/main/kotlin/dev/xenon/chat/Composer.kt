@@ -46,7 +46,7 @@ fun Composer(
     focusInput: Boolean,
     answers: Boolean,
     status: String? = null,
-    talk: (@Composable () -> Unit)? = null,
+    talk: (@Composable () -> Unit)? = null
 ) {
     val sendable = text.isNotBlank() && !sending && answers
     val box = remember { FocusRequester() }
@@ -61,8 +61,15 @@ fun Composer(
     TextField(
         text,
         onText,
-        Modifier.fillMaxWidth().padding(horizontal = Space.m, vertical = Space.s).focusRequester(box),
-        placeholder = { Text(status ?: stringResource(if (answers) R.string.chat_ask else R.string.model_choose_who)) },
+        Modifier.fillMaxWidth().padding(horizontal = Space.m, vertical = Space.s).focusRequester(
+            box
+        ),
+        placeholder = {
+            Text(
+                status
+                    ?: stringResource(if (answers) R.string.chat_ask else R.string.model_choose_who)
+            )
+        },
         trailingIcon = {
             Row {
                 if (running) StopButton(stop)
@@ -82,21 +89,28 @@ fun Composer(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-        ),
+            unfocusedIndicatorColor = Color.Transparent
+        )
     )
 }
 
 @Composable
 private fun Sending() {
     val label = stringResource(R.string.chat_sending)
-    CircularProgressIndicator(Modifier.size(24.dp).semantics { contentDescription = label }, strokeWidth = 2.dp)
+    CircularProgressIndicator(
+        Modifier.size(24.dp).semantics { contentDescription = label },
+        strokeWidth = 2.dp
+    )
 }
 
 @Composable
 private fun SendButton(send: () -> Unit, enabled: Boolean) {
     FilledIconButton(onClick = send, enabled = enabled) {
-        Icon(painterResource(R.drawable.icon_send), stringResource(R.string.chat_send), Modifier.size(20.dp))
+        Icon(
+            painterResource(R.drawable.icon_send),
+            stringResource(R.string.chat_send),
+            Modifier.size(20.dp)
+        )
     }
 }
 
@@ -105,6 +119,10 @@ private fun SendButton(send: () -> Unit, enabled: Boolean) {
 fun StopButton(stop: () -> Unit) {
     val label = stringResource(R.string.common_stop)
     FilledIconButton(onClick = stop, Modifier.semantics { contentDescription = label }) {
-        Box(Modifier.size(12.dp).clip(RoundedCornerShape(2.dp)).background(LocalContentColor.current))
+        Box(
+            Modifier.size(12.dp).clip(RoundedCornerShape(2.dp)).background(
+                LocalContentColor.current
+            )
+        )
     }
 }

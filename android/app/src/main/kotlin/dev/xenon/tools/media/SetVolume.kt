@@ -18,6 +18,9 @@ class SetVolume(private val context: Context) : Tool {
         val most = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
         val volume = (audio.getStreamVolume(AudioManager.STREAM_MUSIC) + steps).coerceIn(0, most)
         audio.setStreamVolume(AudioManager.STREAM_MUSIC, volume, AudioManager.FLAG_SHOW_UI)
-        return JSONObject().put("volume", audio.getStreamVolume(AudioManager.STREAM_MUSIC)).put("most", most)
+        return JSONObject().put("volume", audio.getStreamVolume(AudioManager.STREAM_MUSIC)).put(
+            "most",
+            most
+        )
     }
 }

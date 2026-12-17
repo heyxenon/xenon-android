@@ -31,33 +31,48 @@ fun ScreenService.picture(note: (String) -> Unit): JSONObject? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
     val shot = cursor.outOfSight { screenshot() } ?: return null
     val scale = minOf(1f, LONGEST_SIDE.toFloat() / maxOf(shot.width, shot.height))
-    val small = Bitmap.createScaledBitmap(shot, (shot.width * scale).roundToInt(), (shot.height * scale).roundToInt(), true)
+    val small =
+        Bitmap.createScaledBitmap(
+            shot,
+            (shot.width * scale).roundToInt(),
+            (shot.height * scale).roundToInt(),
+            true
+        )
     if (small.blankInside()) {
         check(!frontIsSecure()) { "the app in front hides its screen from pictures" }
-        note("the picture is black where the app is, which may be the app's own colour or a screen it hides")
+        note(
+            "the picture is black where the app is, which may be the app's own colour or a screen it hides"
+        )
     }
     val jpeg = ByteArrayOutputStream()
     small.compress(Bitmap.CompressFormat.JPEG, QUALITY, jpeg)
-    return JSONObject().put("type", "image/jpeg").put("data", Base64.encodeToString(jpeg.toByteArray(), Base64.NO_WRAP))
+    return JSONObject().put("type", "image/jpeg").put(
+        "data",
+        Base64.encodeToString(jpeg.toByteArray(), Base64.NO_WRAP)
+    )
 }
 
 // screenshot is the display as a bitmap, or null when Android gives none.
 @RequiresApi(Build.VERSION_CODES.R)
 private fun ScreenService.screenshot(): Bitmap? {
     val shot = CompletableFuture<Bitmap?>()
-    takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
-        override fun onSuccess(result: ScreenshotResult) {
-            // The screenshot is a hardware bitmap, which can't be scaled, so
-            // it's copied into memory first.
-            val hardware = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
-            shot.complete(hardware?.copy(Bitmap.Config.ARGB_8888, false))
-            result.hardwareBuffer.close()
-        }
+    takeScreenshot(
+        Display.DEFAULT_DISPLAY,
+        mainExecutor,
+        object : TakeScreenshotCallback {
+            override fun onSuccess(result: ScreenshotResult) {
+                // The screenshot is a hardware bitmap, which can't be scaled, so
+                // it's copied into memory first.
+                val hardware = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
+                shot.complete(hardware?.copy(Bitmap.Config.ARGB_8888, false))
+                result.hardwareBuffer.close()
+            }
 
-        override fun onFailure(errorCode: Int) {
-            shot.complete(null)
+            override fun onFailure(errorCode: Int) {
+                shot.complete(null)
+            }
         }
-    })
+    )
     return try {
         shot.get(SCREENSHOT_WAIT_S, TimeUnit.SECONDS)
     } catch (_: TimeoutException) {
@@ -72,16 +87,20 @@ private fun ScreenService.frontIsSecure(): Boolean {
     // Android refuses a picture within a third of a second of the last.
     Thread.sleep(SHOT_GAP_MS)
     val secure = CompletableFuture<Boolean>()
-    takeScreenshotOfWindow(window, mainExecutor, object : TakeScreenshotCallback {
-        override fun onSuccess(result: ScreenshotResult) {
-            result.hardwareBuffer.close()
-            secure.complete(false)
-        }
+    takeScreenshotOfWindow(
+        window,
+        mainExecutor,
+        object : TakeScreenshotCallback {
+            override fun onSuccess(result: ScreenshotResult) {
+                result.hardwareBuffer.close()
+                secure.complete(false)
+            }
 
-        override fun onFailure(errorCode: Int) {
-            secure.complete(errorCode == ERROR_TAKE_SCREENSHOT_SECURE_WINDOW)
+            override fun onFailure(errorCode: Int) {
+                secure.complete(errorCode == ERROR_TAKE_SCREENSHOT_SECURE_WINDOW)
+            }
         }
-    })
+    )
     return try {
         secure.get(SCREENSHOT_WAIT_S, TimeUnit.SECONDS)
     } catch (_: TimeoutException) {

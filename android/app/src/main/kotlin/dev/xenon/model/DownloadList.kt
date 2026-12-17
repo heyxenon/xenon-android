@@ -43,6 +43,7 @@ fun DownloadList(app: XenonApp) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var failed by remember { mutableStateOf<String?>(null) }
+
     fun tryTo(action: suspend () -> Unit) {
         failed = null
         scope.tryTo(context, { failed = it }, action)
@@ -56,28 +57,46 @@ fun DownloadList(app: XenonApp) {
             model,
             pending?.takeIf { it.model == id },
             download = { tryTo { app.useModel(Model("local", id, "", model.getString("name"))) } },
-            cancel = { tryTo { app.runModel(false) } },
+            cancel = { tryTo { app.runModel(false) } }
         )
     }
-    failed?.let { Text(it, Modifier.padding(horizontal = Space.l, vertical = Space.s), color = MaterialTheme.colorScheme.error) }
+    failed?.let {
+        Text(
+            it,
+            Modifier.padding(horizontal = Space.l, vertical = Space.s),
+            color = MaterialTheme.colorScheme.error
+        )
+    }
     Text(
         stringResource(R.string.model_local_about),
         Modifier.padding(horizontal = Space.l, vertical = Space.s),
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
 
 // DownloadRow is a model to download, what it's good for and its size; while
 // source downloads it, how far along it is, or why it failed.
 @Composable
-private fun DownloadRow(app: XenonApp, model: JSONObject, source: Source?, download: () -> Unit, cancel: () -> Unit) {
+private fun DownloadRow(
+    app: XenonApp,
+    model: JSONObject,
+    source: Source?,
+    download: () -> Unit,
+    cancel: () -> Unit
+) {
     val name = model.getString("name")
     val downloading = source?.state == "starting"
     ListItem(
         headlineContent = { Text(name) },
         Modifier.clickable(enabled = !downloading, onClick = download),
-        leadingContent = { Icon(painterResource(R.drawable.icon_chip), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+        leadingContent = {
+            Icon(
+                painterResource(R.drawable.icon_chip),
+                null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
         supportingContent = {
             when {
                 downloading -> Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
@@ -86,29 +105,50 @@ private fun DownloadRow(app: XenonApp, model: JSONObject, source: Source?, downl
                         Modifier.fillMaxWidth().padding(top = Space.xs),
                         color = XenonTheme.colors.link,
                         gapSize = 0.dp,
-                        drawStopIndicator = {},
+                        drawStopIndicator = {}
                     )
                     Text(stringResource(R.string.model_downloading_short, source.downloaded))
                 }
-                source?.state == "failed" -> Text(said(source.why), color = MaterialTheme.colorScheme.error)
-                else -> Text(withSize(app, model.getString("id"), said(model.optJSONObject("about")?.toString().orEmpty())))
+
+                source?.state == "failed" -> Text(
+                    said(source.why),
+                    color = MaterialTheme.colorScheme.error
+                )
+
+                else -> Text(
+                    withSize(
+                        app,
+                        model.getString("id"),
+                        said(model.optJSONObject("about")?.toString().orEmpty())
+                    )
+                )
             }
         },
         trailingContent = {
             if (downloading) {
-                IconButton(cancel) { Icon(painterResource(R.drawable.icon_close), stringResource(R.string.common_cancel)) }
+                IconButton(cancel) {
+                    Icon(
+                        painterResource(R.drawable.icon_close),
+                        stringResource(R.string.common_cancel)
+                    )
+                }
             } else {
                 IconButton(download) {
-                    Icon(painterResource(R.drawable.icon_download), stringResource(R.string.model_download_named, name), tint = XenonTheme.colors.link)
+                    Icon(
+                        painterResource(R.drawable.icon_download),
+                        stringResource(R.string.model_download_named, name),
+                        tint = XenonTheme.colors.link
+                    )
                 }
             }
         },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
     )
 }
 
 // The models xenon offers to run on this phone, with their size and the word for what they're good for.
-private fun offered(app: XenonApp) = app.providers.find { it.getString("id") == "local" }?.models().orEmpty()
+private fun offered(app: XenonApp) =
+    app.providers.find { it.getString("id") == "local" }?.models().orEmpty()
 
 // withSize follows text with the size of the model id offered here, if it has one.
 @Composable
@@ -116,5 +156,9 @@ fun withSize(app: XenonApp, id: String, text: String): String {
     val size = offered(app).find { it.getString("id") == id }?.optLong("size") ?: 0
     if (size == 0L) return text
     // A no-break space keeps "6.2 GB" on one line.
-    return stringResource(R.string.model_with_size, text, Formatter.formatShortFileSize(LocalContext.current, size).replace(' ', '\u00A0'))
+    return stringResource(
+        R.string.model_with_size,
+        text,
+        Formatter.formatShortFileSize(LocalContext.current, size).replace(' ', '\u00A0')
+    )
 }

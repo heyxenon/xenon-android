@@ -14,7 +14,12 @@ class ListApps(private val context: Context) : Tool {
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(context.launcherCategory)
         val apps = packages.queryIntentActivities(launcher, 0)
             .distinctBy { it.activityInfo.packageName }
-            .map { JSONObject().put("name", it.loadLabel(packages)).put("package", it.activityInfo.packageName) }
+            .map {
+                JSONObject().put("name", it.loadLabel(packages)).put(
+                    "package",
+                    it.activityInfo.packageName
+                )
+            }
             .sortedBy { it.getString("name").lowercase() }
         return JSONObject().put("apps", JSONArray(apps))
     }

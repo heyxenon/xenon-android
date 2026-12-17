@@ -21,14 +21,19 @@ data class Typed(val how: String, val holds: String?)
 // (Android 13 on), setting its text, then pasting. With check, it tries the
 // next way only when the field stayed as it was, so the text never lands twice.
 // It fails when no way worked.
-fun AccessibilityService.typeInto(field: AccessibilityNodeInfo, text: String, clear: Boolean, check: Boolean = true): Typed {
+fun AccessibilityService.typeInto(
+    field: AccessibilityNodeInfo,
+    text: String,
+    clear: Boolean,
+    check: Boolean = true
+): Typed {
     val before = field.held()
     val (start, end) = if (clear) 0 to before.length else field.selection(before)
     val whole = before.replaceRange(start, end, text)
     val ways = listOf<Pair<String, () -> Boolean>>(
         "typed through the keyboard" to { keyboardTypes(text, clear, start, end) },
         "set the field's text" to { field.trySetText(whole, start + text.length) },
-        "pasted" to { pastes(field, text, start, end, before) },
+        "pasted" to { pastes(field, text, start, end, before) }
     )
     for ((how, way) in ways) {
         if (!way()) continue
@@ -56,10 +61,23 @@ private const val CHECK_STEP_MS = 60L
 // keyboardTypes types through the keyboard's own connection to the field,
 // which reaches fields that refuse ACTION_SET_TEXT, as Compose's do. Android 13
 // gives it to accessibility services.
-private fun AccessibilityService.keyboardTypes(text: String, clear: Boolean, start: Int, end: Int): Boolean {
+private fun AccessibilityService.keyboardTypes(
+    text: String,
+    clear: Boolean,
+    start: Int,
+    end: Int
+): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
-    val connection = inputMethod?.takeIf { it.currentInputStarted }?.currentInputConnection ?: return false
-    if (clear) connection.performContextMenuAction(android.R.id.selectAll) else connection.setSelection(start, end)
+    val connection =
+        inputMethod?.takeIf { it.currentInputStarted }?.currentInputConnection ?: return false
+    if (clear) {
+        connection.performContextMenuAction(android.R.id.selectAll)
+    } else {
+        connection.setSelection(
+            start,
+            end
+        )
+    }
     connection.commitText(text, 1, null)
     return true
 }
@@ -67,7 +85,13 @@ private fun AccessibilityService.keyboardTypes(text: String, clear: Boolean, sta
 // pastes pastes through the clipboard, never into a password field. The paste
 // lands later, so the clipboard is put back, or emptied when Android hides it
 // from xenon, only once the field changed.
-private fun AccessibilityService.pastes(field: AccessibilityNodeInfo, text: String, start: Int, end: Int, before: String): Boolean {
+private fun AccessibilityService.pastes(
+    field: AccessibilityNodeInfo,
+    text: String,
+    start: Int,
+    end: Int,
+    before: String
+): Boolean {
     if (field.isPassword) return false
     val clipboard = getSystemService(ClipboardManager::class.java)
     val kept = clipboard.primaryClip
@@ -104,7 +128,11 @@ fun AccessibilityNodeInfo.setText(text: String) {
 }
 
 private fun AccessibilityNodeInfo.trySetText(text: String, cursor: Int): Boolean {
-    val set = performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) })
+    val set =
+        performAction(
+            AccessibilityNodeInfo.ACTION_SET_TEXT,
+            Bundle().apply { putCharSequence(ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) }
+        )
     if (set) performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selection(cursor, cursor))
     return set
 }

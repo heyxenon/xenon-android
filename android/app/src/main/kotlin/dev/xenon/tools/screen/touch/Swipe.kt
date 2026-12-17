@@ -23,7 +23,11 @@ class Swipe : Tool {
             "right" -> screen.pixels(250, 500) to screen.pixels(750, 500)
             else -> error("direction is up, down, left or right.")
         }
-        if (direction == "left" || direction == "right") screen.failIfTapsRow("sideways swipe", listOf(from, to))
+        if (direction == "left" ||
+            direction == "right"
+        ) {
+            screen.failIfTapsRow("sideways swipe", listOf(from, to))
+        }
         screen.cursor.drag(from, to, ScreenService.SWIPE_MS)
         screen.swipe(from, to)
         return screen.looked("Swiped $direction")

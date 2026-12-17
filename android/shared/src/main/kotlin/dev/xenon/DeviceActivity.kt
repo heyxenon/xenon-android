@@ -13,7 +13,8 @@ import dev.xenon.devices.bluetoothPermissions
 abstract class DeviceActivity : ComponentActivity() {
     private val gate get() = (application as DeviceApp).gate
     private val asker = Asker(this)
-    private val allowing = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
+    private val allowing =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

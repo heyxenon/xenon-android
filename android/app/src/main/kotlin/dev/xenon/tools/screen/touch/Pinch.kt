@@ -17,9 +17,16 @@ class Pinch : Tool {
         val out = args.getString("direction") == "out"
         // points are where the gesture touches: a swipe's ends, a pinch's centre.
         screen.failIfTapsRow("pinch", listOf(at))
-        val millis = if (args.has("seconds")) (args.getDouble("seconds") * 1000).toLong() else ScreenService.SWIPE_MS
+        val millis =
+            if (args.has("seconds")) {
+                (args.getDouble("seconds") * 1000).toLong()
+            } else {
+                ScreenService.SWIPE_MS
+            }
         screen.cursor.pinch(at, out, millis)
         screen.pinch(at, out, millis)
-        return screen.looked("Pinched ${args.getString("direction")} at ${args.getInt("x")}, ${args.getInt("y")}")
+        return screen.looked(
+            "Pinched ${args.getString("direction")} at ${args.getInt("x")}, ${args.getInt("y")}"
+        )
     }
 }

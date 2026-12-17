@@ -11,7 +11,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-// Calls run off the main thread, as some take seconds; shared/libxenon/chats/README.md describes them.
+// Calls run off the main thread, as some take seconds; core/libxenon/chats/README.md describes them.
 class Chats(
     private val call: (name: String, args: String) -> String,
     private val name: () -> String?,

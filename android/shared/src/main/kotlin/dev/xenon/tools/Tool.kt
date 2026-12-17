@@ -4,7 +4,7 @@ import dev.xenon.access.Access
 import org.json.JSONObject
 
 // Tool is one tool an app runs. Go describes it to the model, in
-// shared/libxenon/tools/catalogue/<size>/<name>.jsonc.
+// core/libxenon/tools/catalogue/<size>/<name>.jsonc.
 interface Tool {
     val name: String
 

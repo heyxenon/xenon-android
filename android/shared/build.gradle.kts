@@ -12,7 +12,7 @@ android {
 }
 
 dependencies {
-    // Each app bundles shared/libxenon itself; see app/build.gradle.kts.
+    // Each app bundles core/libxenon itself; see app/build.gradle.kts.
     compileOnly(files("../app/libs/xenon.aar"))
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.compose.runtime:runtime")
@@ -26,12 +26,12 @@ dependencies {
     implementation("com.google.crypto.tink:tink-android:1.24.0")
 }
 
-// common/generate writes the look, icons, words, logo and font from common/ before each build; they
+// core/common/generate writes the look, icons, words, logo and font from core/common/ before each build; they
 // aren't checked in. Gradle skips it when nothing it reads has changed.
 val generate = tasks.register<Exec>("generate") {
-    workingDir = file("../../common/generate")
+    workingDir = file("../../core/common/generate")
     commandLine("go", "run", ".")
-    inputs.dir("../../common")
+    inputs.dir("../../core/common")
     outputs.files("src/main/kotlin/dev/xenon/design/Look.kt", "src/main/kotlin/dev/xenon/design/Words.kt")
     outputs.files("src/main/res/values/colors.xml", "src/main/res/values-night/colors.xml")
     outputs.files(fileTree("src/main/res/drawable") { include("icon_*.xml", "ic_*.xml") })

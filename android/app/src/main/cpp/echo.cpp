@@ -14,7 +14,7 @@ namespace {
 // Until AEC3 has learned how loud xenon's voice comes back, it takes this
 // much of it to come back, not all: behind the phone's own canceller, or
 // with a headset, little does, and the default all wipes out the person
-// cutting in (shared/libxenon/voice/README.md#cutting-in).
+// cutting in (core/libxenon/voice/README.md#cutting-in).
 constexpr float kUnlearnedEcho = 0.03f;
 
 struct Aec3 : webrtc::EchoControlFactory {

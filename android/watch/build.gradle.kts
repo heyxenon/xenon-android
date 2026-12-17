@@ -21,7 +21,7 @@ android {
 }
 
 dependencies {
-    // The phone app's build of shared/libxenon; see app/build.gradle.kts.
+    // The phone app's build of core/libxenon; see app/build.gradle.kts.
     implementation(files("../app/libs/xenon.aar"))
     implementation(project(":shared"))
     implementation("androidx.wear.compose:compose-material3:1.7.2")

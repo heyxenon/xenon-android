@@ -1,0 +1,19 @@
+scope
+state/
+
+# Written by core/common/generate during the build.
+/android/shared/src/main/kotlin/dev/xenon/design/Look.kt
+/android/shared/src/main/res/values/colors.xml
+/android/shared/src/main/res/values-night/colors.xml
+/android/shared/src/main/res/drawable/icon_*.xml
+/android/shared/src/main/kotlin/dev/xenon/design/Words.kt
+/android/shared/src/main/res/values*/words.xml
+/android/shared/src/main/res/xml/locales_config.xml
+/android/shared/src/main/res/drawable/ic_launcher_foreground.xml
+/android/shared/src/main/res/drawable/ic_launcher_monochrome.xml
+/android/shared/src/main/res/drawable/ic_notification.xml
+/android/shared/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+/android/shared/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+/android/shared/src/main/res/values/ic_launcher_background.xml
+/android/shared/src/main/res/font/
+/android/shared/src/main/res/raw/inter_ofl.txt

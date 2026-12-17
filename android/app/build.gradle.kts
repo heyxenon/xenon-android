@@ -36,7 +36,7 @@ android {
 }
 
 dependencies {
-    // Built by shared/libxenon/build.sh android.
+    // Built by core/libxenon/build.sh android.
     // llama-server for local models: ../stage-llama.sh
     implementation(files("libs/xenon.aar"))
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")

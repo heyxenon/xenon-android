@@ -24,6 +24,7 @@ fun AnotherDevice(app: XenonApp) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var failed by remember { mutableStateOf<String?>(null) }
+
     fun use(peer: Peer) {
         failed = null
         scope.tryTo(context, { failed = it }) { app.thinkOn(peer.name) }
@@ -39,17 +40,30 @@ fun AnotherDevice(app: XenonApp) {
                     else -> stringResource(R.string.model_none)
                 }
                 val mark = if (peer.name == app.thinkingOn) ChoiceMark.Chosen else ChoiceMark.None
-                ChoiceRow(peer.label, detail, mark, device = peer.kind, online = peer.online, enabled = peer.online && answers) { use(peer) }
+                ChoiceRow(
+                    peer.label,
+                    detail,
+                    mark,
+                    device = peer.kind,
+                    online = peer.online,
+                    enabled = peer.online && answers
+                ) { use(peer) }
             }
         }
     }
     val quiet = Modifier.padding(horizontal = Space.l, vertical = Space.s)
-    if (devices.isEmpty()) Text(stringResource(R.string.devices_alone), quiet, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (devices.isEmpty()) {
+        Text(
+            stringResource(R.string.devices_alone),
+            quiet,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
     failed?.let { Text(it, quiet, color = MaterialTheme.colorScheme.error) }
 }
 
 // Every device running xenon online, those that answer first, and the one
 // thought on even while it's offline.
 private fun devices(app: XenonApp) = app.network.peers
-    .filter { it.online && it.platform.isNotEmpty() || it.name == app.thinkingOn }
+    .filter { (it.online && it.platform.isNotEmpty()) || it.name == app.thinkingOn }
     .sortedBy { it.model.isEmpty() }

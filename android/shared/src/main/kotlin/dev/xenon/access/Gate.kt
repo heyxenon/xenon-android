@@ -26,7 +26,7 @@ class NeedCard(val id: String, val accesses: List<Access>)
 class Gate(
     private val context: Context,
     private val screen: Class<out Activity>,
-    private val call: (name: String, args: String) -> String,
+    private val call: (name: String, args: String) -> String
 ) {
     // asker asks from xenon's screen while it's in front; set on the main thread.
     var asker: Asker? = null
@@ -44,7 +44,9 @@ class Gate(
     fun require(needs: List<Access>) {
         val lacking = needs.filterNot { it.granted(context) }
         if (lacking.isEmpty()) return
-        lacking.filterIsInstance<InFront>().firstOrNull()?.let { error(context.getString(it.askToOpen)) }
+        lacking.filterIsInstance<InFront>().firstOrNull()?.let {
+            error(context.getString(it.askToOpen))
+        }
         error(JSONObject().put("needs", JSONArray(lacking.map(::name).distinct())).toString())
     }
 
@@ -70,14 +72,24 @@ class Gate(
     private fun notice(lacking: List<Access>) {
         val notices = context.getSystemService(NotificationManager::class.java)
         val open = Intent(context, screen)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        val notice = context.noticeIn(CHANNEL, context.getString(R.string.access_channel), NotificationManagerCompat.IMPORTANCE_DEFAULT)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(context.getString(lacking.needs))
-            .setContentText(context.getString(R.string.access_tap))
-            .setContentIntent(PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
-            .setAutoCancel(true)
-            .build()
+            .addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            )
+        val notice =
+            context.noticeIn(
+                CHANNEL,
+                context.getString(R.string.access_channel),
+                NotificationManagerCompat.IMPORTANCE_DEFAULT
+            )
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.getString(lacking.needs))
+                .setContentText(context.getString(R.string.access_tap))
+                .setContentIntent(
+                    PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE)
+                )
+                .setAutoCancel(true)
+                .build()
         notices.notify(Notices.ACCESS, notice)
     }
 

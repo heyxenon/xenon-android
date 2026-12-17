@@ -22,7 +22,9 @@ fun Said(modifier: Modifier = Modifier) {
     val words = said(XenonApp.said ?: return)
     Text(
         words,
-        modifier.padding(horizontal = Space.l, vertical = Space.s).semantics { liveRegion = LiveRegionMode.Polite },
-        color = MaterialTheme.colorScheme.error,
+        modifier.padding(horizontal = Space.l, vertical = Space.s).semantics {
+            liveRegion = LiveRegionMode.Polite
+        },
+        color = MaterialTheme.colorScheme.error
     )
 }

@@ -36,30 +36,61 @@ object PluginNotice {
         val plugin = notice.optString("plugin")
         val notices = context.getSystemService(NotificationManager::class.java)
         val text = context.said(notice.optString("text"))
-        val shown = context.noticeIn(CHANNEL, context.getString(R.string.plugins_title), NotificationManagerCompat.IMPORTANCE_DEFAULT)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(context.said(notice.getString("title")))
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setContentIntent(context.openXenon())
-            .setAutoCancel(true)
+        val shown =
+            context.noticeIn(
+                CHANNEL,
+                context.getString(R.string.plugins_title),
+                NotificationManagerCompat.IMPORTANCE_DEFAULT
+            )
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(context.said(notice.getString("title")))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(context.openXenon())
+                .setAutoCancel(true)
         val buttons = notice.optJSONArray("buttons") ?: JSONArray()
         for (i in 0 until buttons.length()) {
             val button = buttons.getString(i)
             val press = answered(context, plugin, id, i).putExtra(BUTTON, button)
-            shown.addAction(NotificationCompat.Action.Builder(0, context.said(button), broadcast(context, press, PendingIntent.FLAG_IMMUTABLE)).build())
+            shown.addAction(
+                NotificationCompat.Action.Builder(
+                    0,
+                    context.said(button),
+                    broadcast(context, press, PendingIntent.FLAG_IMMUTABLE)
+                ).build()
+            )
         }
         notice.optString("reply").ifEmpty { null }?.let { hint ->
-            shown.addAction(replyAction(context, answered(context, plugin, id, buttons.length()), context.said(hint)))
+            shown.addAction(
+                replyAction(
+                    context,
+                    answered(context, plugin, id, buttons.length()),
+                    context.said(hint)
+                )
+            )
         }
         notices.notify(id, Notices.PLUGIN, shown.build())
     }
 
     // Mutable, as Android adds the typed text to it.
-    private fun replyAction(context: Context, reply: Intent, hint: String): NotificationCompat.Action {
-        val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+    private fun replyAction(
+        context: Context,
+        reply: Intent,
+        hint: String
+    ): NotificationCompat.Action {
+        val mutable = if (Build.VERSION.SDK_INT >=
+            Build.VERSION_CODES.S
+        ) {
+            PendingIntent.FLAG_MUTABLE
+        } else {
+            0
+        }
         val box = RemoteInput.Builder(TEXT).setLabel(hint).build()
-        return NotificationCompat.Action.Builder(0, context.getString(R.string.plugins_reply), broadcast(context, reply, mutable))
+        return NotificationCompat.Action.Builder(
+            0,
+            context.getString(R.string.plugins_reply),
+            broadcast(context, reply, mutable)
+        )
             .addRemoteInput(box)
             .build()
     }
@@ -83,7 +114,9 @@ object PluginNotice {
             context.getSystemService(NotificationManager::class.java).cancel(id, Notices.PLUGIN)
             val answer = JSONObject().put("plugin", plugin).put("notice", id)
             intent.getStringExtra(BUTTON)?.let { answer.put("button", it) }
-            RemoteInput.getResultsFromIntent(intent)?.getCharSequence(TEXT)?.let { answer.put("text", it.toString()) }
+            RemoteInput.getResultsFromIntent(intent)?.getCharSequence(TEXT)?.let {
+                answer.put("text", it.toString())
+            }
             XenonApp.app.plugins.answer(answer)
         }
     }

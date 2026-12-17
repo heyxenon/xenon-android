@@ -34,7 +34,15 @@ abstract class AppTools(private val gate: Gate) {
         runCatching {
             when (name) {
                 "granted" -> granted(args.getJSONArray("accesses"))
-                "ask" -> JSONObject().put("yes", ask(args.getJSONObject("question").toString(), args.getJSONObject("yes").toString()))
+
+                "ask" -> JSONObject().put(
+                    "yes",
+                    ask(
+                        args.getJSONObject("question").toString(),
+                        args.getJSONObject("yes").toString()
+                    )
+                )
+
                 else -> run(name, args)
             }
         }
@@ -45,8 +53,11 @@ abstract class AppTools(private val gate: Gate) {
 
     // accessesNamed are the app's accesses Go names what, such as both
     // calendar permissions for "your calendar", or its files for "files".
-    fun accessesNamed(what: String): List<Access> =
-        (listOfNotNull(accesses[what]) + all.flatMap { it.needs }.filter { gate.name(it) == what }).distinctBy { (it as? Permission)?.name ?: it }
+    fun accessesNamed(what: String): List<Access> = (
+        listOfNotNull(accesses[what]) + all.flatMap {
+            it.needs
+        }.filter { gate.name(it) == what }
+        ).distinctBy { (it as? Permission)?.name ?: it }
 
     // granted answers whether each access Go names is allowed, leaving out those this app doesn't have.
     private fun granted(names: JSONArray): JSONObject {
@@ -61,5 +72,6 @@ abstract class AppTools(private val gate: Gate) {
 
     // ask waits for the person to answer question, Go's words, with Cancel or
     // yes; only an app with a screen to ask on can.
-    protected open fun ask(question: String, yes: String): Boolean = error("xenon can't ask the person on this device.")
+    protected open fun ask(question: String, yes: String): Boolean =
+        error("xenon can't ask the person on this device.")
 }

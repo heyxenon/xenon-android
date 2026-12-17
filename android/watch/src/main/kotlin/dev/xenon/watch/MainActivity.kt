@@ -56,7 +56,9 @@ class MainActivity : DeviceActivity() {
         (application as WatchApp).allowWhileInFront()
         // Offline until the network says otherwise, so a watch with none says so.
         main.postDelayed(goneOffline, OFFLINE_MS)
-        getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(connectivity)
+        getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(
+            connectivity
+        )
     }
 
     override fun onStop() {

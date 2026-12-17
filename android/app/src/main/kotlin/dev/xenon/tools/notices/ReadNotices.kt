@@ -53,7 +53,9 @@ class ReadNotices(private val context: Context) : Tool {
         @Suppress("DEPRECATION") // still where a notice keeps its own layout
         val layout = notice.contentView ?: return emptyList()
         // Another app's layout can fail to draw in xenon; then it has no words.
-        val drawn = runCatching { layout.apply(context, FrameLayout(context)) }.getOrNull() ?: return emptyList()
+        val drawn =
+            runCatching { layout.apply(context, FrameLayout(context)) }.getOrNull()
+                ?: return emptyList()
         return wordsIn(drawn).distinct()
     }
 
@@ -79,7 +81,7 @@ private val kinds = mapOf(
     Notification.CATEGORY_EMAIL to "email",
     Notification.CATEGORY_EVENT to "event",
     Notification.CATEGORY_ALARM to "alarm",
-    Notification.CATEGORY_REMINDER to "reminder",
+    Notification.CATEGORY_REMINDER to "reminder"
 )
 
 // kind is what the notice is about, from its category; a chat or a reply box makes it a message.
@@ -91,8 +93,12 @@ val Notification.sender: String?
     get() = chatStyle?.messages?.lastOrNull()?.person?.name?.toString()
         ?: extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
 
-private val Notification.chatStyle get() = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(this)
+private val Notification.chatStyle get() =
+    NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(
+        this
+    )
 
 // summarizes is true for a group's summary, which repeats the notices under it.
 fun StatusBarNotification.summarizes(all: Array<out StatusBarNotification>) =
-    NotificationCompat.isGroupSummary(notification) && all.any { it !== this && it.groupKey == groupKey }
+    NotificationCompat.isGroupSummary(notification) &&
+        all.any { it !== this && it.groupKey == groupKey }

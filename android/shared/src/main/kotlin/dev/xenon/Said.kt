@@ -10,5 +10,9 @@ fun Context.said(text: String): String {
     val word = runCatching { JSONObject(text) }.getOrNull() ?: return text
     val key = word.optString("word").ifEmpty { return text }
     val args = word.optJSONObject("args") ?: JSONObject()
-    return Words.format(this, key, args.keys().asSequence().associateWith { args.get(it).toString() })
+    return Words.format(
+        this,
+        key,
+        args.keys().asSequence().associateWith { args.get(it).toString() }
+    )
 }

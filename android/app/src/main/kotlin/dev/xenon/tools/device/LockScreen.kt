@@ -14,9 +14,17 @@ class LockScreen : Tool {
     override val needs = listOf(ScreenAccess)
 
     override fun run(args: JSONObject): JSONObject {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) throw failure("tools.lock_needs_android_9")
+        if (Build.VERSION.SDK_INT <
+            Build.VERSION_CODES.P
+        ) {
+            throw failure("tools.lock_needs_android_9")
+        }
         val screen = ScreenService.current ?: throw failure("tools.turn_on_accessibility")
-        if (!screen.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)) throw failure("tools.lock_refused")
+        if (!screen.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)) {
+            throw failure(
+                "tools.lock_refused"
+            )
+        }
         return JSONObject()
     }
 }

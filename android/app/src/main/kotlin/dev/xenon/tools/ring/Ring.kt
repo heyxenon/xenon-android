@@ -30,7 +30,15 @@ fun ringNeeds(context: Context) = buildList {
         add(Permission(Manifest.permission.POST_NOTIFICATIONS, R.string.access_notifications))
     }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-        val screen = Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${context.packageName}"))
-        add(Setting(screen, R.string.access_full_screen_alerts) { it.getSystemService(NotificationManager::class.java).canUseFullScreenIntent() })
+        val screen =
+            Intent(
+                Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                Uri.parse("package:${context.packageName}")
+            )
+        add(
+            Setting(screen, R.string.access_full_screen_alerts) {
+                it.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+            }
+        )
     }
 }

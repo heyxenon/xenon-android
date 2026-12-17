@@ -35,10 +35,20 @@ fun Shown(app: XenonApp, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
             Column(Modifier.statusBarsPadding()) {
-                if (by.isNotEmpty()) Shown(stringResource(R.string.control_controlled_by, app.network.labelOf(by)), stringResource(R.string.common_stop), app::stopControl)
+                if (by.isNotEmpty()) {
+                    Shown(
+                        stringResource(R.string.control_controlled_by, app.network.labelOf(by)),
+                        stringResource(R.string.common_stop),
+                        app::stopControl
+                    )
+                }
                 if (watchers.isNotEmpty()) {
                     val devices = watchers.listed()
-                    Shown(stringResource(R.string.share_showing_phone, devices), stringResource(R.string.share_stop_showing), app::stopShowing)
+                    Shown(
+                        stringResource(R.string.share_showing_phone, devices),
+                        stringResource(R.string.share_stop_showing),
+                        app::stopShowing
+                    )
                 }
             }
         }
@@ -48,11 +58,20 @@ fun Shown(app: XenonApp, content: @Composable () -> Unit) {
 
 @Composable
 private fun Shown(text: String, stop: String, onStop: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = Space.l, end = Space.s), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = Space.l, end = Space.s),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         TextButton(onStop) { Text(stop) }
     }
 }
 
 // ListFormatter came in Android 8; before it the names are joined with commas.
-fun List<String>.listed(): String = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ListFormatter.getInstance().format(this) else joinToString()
+fun List<String>.listed(): String = if (Build.VERSION.SDK_INT >=
+    Build.VERSION_CODES.O
+) {
+    ListFormatter.getInstance().format(this)
+} else {
+    joinToString()
+}

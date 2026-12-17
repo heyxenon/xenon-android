@@ -26,8 +26,23 @@ class VoiceService(private val context: Context) {
     /** hold holds the microphone, with the notice saying says; false when Android doesn't allow it now. */
     fun hold(@StringRes says: Int): Boolean {
         val running = Running.current ?: return false
-        if (!held) held = runCatching { running.foreground(ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE, true) }.isSuccess
-        running.notice = (if (held) notice(says, talk()).addAction(stop()) else notice(R.string.voice_tap_to_listen, open())).build()
+        if (!held) {
+            held =
+                runCatching {
+                    running.foreground(ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE, true)
+                }.isSuccess
+        }
+        running.notice =
+            (
+                if (held) {
+                    notice(says, talk()).addAction(stop())
+                } else {
+                    notice(
+                        R.string.voice_tap_to_listen,
+                        open()
+                    )
+                }
+                ).build()
         return held
     }
 
@@ -38,23 +53,45 @@ class VoiceService(private val context: Context) {
         running.notice = null
     }
 
-    private fun notice(@StringRes says: Int, tap: PendingIntent) = NotificationCompat.Builder(context, Running.CHANNEL)
-        .setSmallIcon(R.drawable.ic_notification)
-        .setContentTitle(context.getString(says))
-        .setContentIntent(tap)
+    private fun notice(@StringRes says: Int, tap: PendingIntent) =
+        NotificationCompat.Builder(context, Running.CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(says))
+            .setContentIntent(tap)
 
-    private fun talk() = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).setAction(TALK), PendingIntent.FLAG_IMMUTABLE)
+    private fun talk() = PendingIntent.getActivity(
+        context,
+        0,
+        Intent(context, MainActivity::class.java).setAction(TALK),
+        PendingIntent.FLAG_IMMUTABLE
+    )
 
-    private fun open() = PendingIntent.getActivity(context, 1, context.packageManager.getLaunchIntentForPackage(context.packageName)!!, PendingIntent.FLAG_IMMUTABLE)
+    private fun open() = PendingIntent.getActivity(
+        context,
+        1,
+        context.packageManager.getLaunchIntentForPackage(context.packageName)!!,
+        PendingIntent.FLAG_IMMUTABLE
+    )
 
     private fun stop(): NotificationCompat.Action {
-        val stop = PendingIntent.getBroadcast(context, 0, Intent(context, Stop::class.java), PendingIntent.FLAG_IMMUTABLE)
-        return NotificationCompat.Action.Builder(0, context.getString(R.string.voice_stop_listening), stop).build()
+        val stop =
+            PendingIntent.getBroadcast(
+                context,
+                0,
+                Intent(context, Stop::class.java),
+                PendingIntent.FLAG_IMMUTABLE
+            )
+        return NotificationCompat.Action.Builder(
+            0,
+            context.getString(R.string.voice_stop_listening),
+            stop
+        ).build()
     }
 
     /** Stop is the notice's Stop listening. */
     class Stop : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = XenonApp.app.voice.stopListening()
+        override fun onReceive(context: Context, intent: Intent) =
+            XenonApp.app.voice.stopListening()
     }
 
     companion object {

@@ -46,8 +46,11 @@ import org.json.JSONObject
 object Update {
     private sealed interface Status {
         data object Idle : Status
+
         data object Checking : Status
+
         data object UpToDate : Status
+
         data class Failed(val why: String) : Status
     }
 
@@ -62,8 +65,13 @@ object Update {
     fun keepUpdated(context: Context) {
         if (BuildConfig.DEBUG) return
         val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-        val daily = PeriodicWorkRequestBuilder<Daily>(1, TimeUnit.DAYS).setConstraints(online).build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork("update", ExistingPeriodicWorkPolicy.KEEP, daily)
+        val daily =
+            PeriodicWorkRequestBuilder<Daily>(1, TimeUnit.DAYS).setConstraints(online).build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            "update",
+            ExistingPeriodicWorkPolicy.KEEP,
+            daily
+        )
     }
 
     @Composable
@@ -78,7 +86,7 @@ object Update {
             statusLine(),
             ChoiceMark.None,
             failed = status is Status.Failed,
-            enabled = status != Status.Checking && !installing,
+            enabled = status != Status.Checking && !installing
         ) { scope.launch(Dispatchers.IO) { check(context, now = true) } }
         val ready = ready ?: return
         val restart: () -> Unit = { scope.launch(Dispatchers.IO) { install(context) } }
@@ -89,8 +97,12 @@ object Update {
             ChoiceMark.None,
             failed = installFailed,
             enabled = !installing,
-            trailing = { TextButton(restart, enabled = !installing) { Text(stringResource(R.string.general_restart)) } },
-            onClick = restart,
+            trailing = {
+                TextButton(restart, enabled = !installing) {
+                    Text(stringResource(R.string.general_restart))
+                }
+            },
+            onClick = restart
         )
     }
 
@@ -116,11 +128,20 @@ object Update {
         val asked = JSONObject()
             .put("platform", "android")
             .put("build", BuildConfig.VERSION_CODE)
-            .put("metered", context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered)
+            .put(
+                "metered",
+                context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
+            )
             .put("now", now)
         try {
-            val answer = JSONObject((context.applicationContext as XenonApp).call("update", asked.toString()))
-            ready = answer.optString("file").ifEmpty { null }?.let { Ready(answer.getString("version"), File(it)) }
+            val answer =
+                JSONObject(
+                    (context.applicationContext as XenonApp).call("update", asked.toString())
+                )
+            ready =
+                answer.optString("file").ifEmpty { null }?.let {
+                    Ready(answer.getString("version"), File(it))
+                }
             if (now) status = if (ready == null) Status.UpToDate else Status.Idle
         } catch (e: Exception) {
             if (now) status = Status.Failed(context.said(e.message.orEmpty()))
@@ -148,7 +169,11 @@ object Update {
         val installer = context.packageManager.packageInstaller
         val params = SessionParams(SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(context.packageName)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) params.setRequireUserAction(SessionParams.USER_ACTION_NOT_REQUIRED)
+        if (Build.VERSION.SDK_INT >=
+            Build.VERSION_CODES.S
+        ) {
+            params.setRequireUserAction(SessionParams.USER_ACTION_NOT_REQUIRED)
+        }
         val id = installer.createSession(params)
         installer.openSession(id).use { session ->
             session.openWrite(file.name, 0, file.length()).use { out ->
@@ -156,29 +181,44 @@ object Update {
                 session.fsync(out)
             }
             // Mutable, as the installer adds the outcome to it.
-            val done = PendingIntent.getBroadcast(context, id, Intent(context, Installed::class.java), PendingIntent.FLAG_MUTABLE)
+            val done =
+                PendingIntent.getBroadcast(
+                    context,
+                    id,
+                    Intent(context, Installed::class.java),
+                    PendingIntent.FLAG_MUTABLE
+                )
             session.commit(done.intentSender)
         }
     }
 
     // Android updates an app without asking only when the app installed itself, from Android 12.
-    private fun installsItself(context: Context) =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName == context.packageName
+    private fun installsItself(context: Context) = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+        context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName ==
+        context.packageName
 
     class Installed : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+            val status = intent.getIntExtra(
+                PackageInstaller.EXTRA_STATUS,
+                PackageInstaller.STATUS_FAILURE
+            )
+            when (status) {
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> confirm(context, intent)
+
                 PackageInstaller.STATUS_SUCCESS -> Unit
+
                 // The person said no to Android's question.
                 PackageInstaller.STATUS_FAILURE_ABORTED -> installing = false
+
                 else -> failed()
             }
         }
 
         private fun confirm(context: Context, intent: Intent) {
-            val question = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java) ?: return failed()
+            val question =
+                IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
+                    ?: return failed()
             context.startActivity(question.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
@@ -187,7 +227,11 @@ object Update {
     class Daily(context: Context, params: WorkerParameters) : Worker(context, params) {
         override fun doWork(): Result {
             check(applicationContext, now = false)
-            if (ready != null && installsItself(applicationContext) && MainActivity.resumed == null) install(applicationContext)
+            if (ready != null && installsItself(applicationContext) &&
+                MainActivity.resumed == null
+            ) {
+                install(applicationContext)
+            }
             return Result.success()
         }
     }

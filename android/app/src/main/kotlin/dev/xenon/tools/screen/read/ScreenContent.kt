@@ -26,7 +26,7 @@ data class ScreenContent(val inFront: String, val elements: Map<String, Element>
         val kind: String,
         val label: String,
         val actions: List<String>,
-        val centre: PointF,
+        val centre: PointF
     ) {
         // line describes the element to the model, as e3 Button “Send” invoke.
         fun line(): String {
@@ -69,7 +69,11 @@ data class ScreenContent(val inFront: String, val elements: Map<String, Element>
 
         // collect lists the shown nodes a person can act on or read. Text inside
         // a tappable node labels that node rather than standing on its own.
-        private fun collect(node: AccessibilityNodeInfo, insideTappable: Boolean, into: MutableList<Element>) {
+        private fun collect(
+            node: AccessibilityNodeInfo,
+            insideTappable: Boolean,
+            into: MutableList<Element>
+        ) {
             val tappable = node.isClickable || node.isLongClickable
             val actions = buildList {
                 if (tappable) add("invoke")
@@ -84,7 +88,15 @@ data class ScreenContent(val inFront: String, val elements: Map<String, Element>
                 val bounds = Rect()
                 node.getBoundsInScreen(bounds)
                 val ref = "e${into.size + 1}"
-                into += Element(ref, node, kind, text.take(LONGEST_LABEL), actions, PointF(bounds.exactCenterX(), bounds.exactCenterY()))
+                into +=
+                    Element(
+                        ref,
+                        node,
+                        kind,
+                        text.take(LONGEST_LABEL),
+                        actions,
+                        PointF(bounds.exactCenterX(), bounds.exactCenterY())
+                    )
             }
             for (i in 0 until node.childCount) {
                 val child = node.getChild(i) ?: continue

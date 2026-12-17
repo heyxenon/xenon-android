@@ -27,7 +27,7 @@ data class Peer(
     val platform: String = "",
     val presses: Boolean = false,
     val buddyFor: List<String> = emptyList(),
-    val controlledBy: String = "",
+    val controlledBy: String = ""
 )
 
 // Network is where this device stands on the network, for a screen to show.
@@ -36,7 +36,7 @@ data class Network(
     val link: String? = null,
     val name: String? = null,
     val peers: List<Peer> = emptyList(),
-    val code: String? = null,
+    val code: String? = null
 ) {
     // labelOf is what people call device, as its row shows it: its label, else its name.
     fun labelOf(device: String) = peers.find { it.name == device }?.label ?: device
@@ -52,7 +52,8 @@ data class Network(
 }
 
 // isTv is true on Android TV and Fire TV.
-val Context.isTv get() = getSystemService(UiModeManager::class.java).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+val Context.isTv get() = getSystemService(UiModeManager::class.java).currentModeType ==
+    Configuration.UI_MODE_TYPE_TELEVISION
 
 // joinSettings is what every app tells Xenon about this device.
 fun Context.joinSettings(kind: String, platform: String): JSONObject = JSONObject()
@@ -68,7 +69,13 @@ fun Context.joinSettings(kind: String, platform: String): JSONObject = JSONObjec
 
 // "store" when Google Play installed the app, else "sideload".
 private fun Context.installSource(): String = runCatching {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) packageManager.getInstallSourceInfo(packageName).installingPackageName else null
+    if (Build.VERSION.SDK_INT >=
+        Build.VERSION_CODES.R
+    ) {
+        packageManager.getInstallSourceInfo(packageName).installingPackageName
+    } else {
+        null
+    }
 }.getOrNull().let { if (it == "com.android.vending") "store" else "sideload" }
 
 // startXenon makes a Xenon and joins on a thread of its own, as joining can
@@ -97,13 +104,22 @@ fun peerOf(name: String, online: Boolean, os: String, state: JSONObject) = Peer(
     state.optString("model"),
     state.optString("platform"),
     state.optBoolean("presses"),
-    state.optJSONArray("buddyFor")?.let { list -> List(list.length()) { list.getString(it) } }.orEmpty(), // null when none
-    state.optString("controlledBy"),
+    state.optJSONArray("buddyFor")?.let { list ->
+        List(list.length()) {
+            list.getString(it)
+        }
+    }.orEmpty(), // null when none
+    state.optString("controlledBy")
 )
 
 private fun peersOf(list: JSONArray) = List(list.length()) {
     val peer = list.getJSONObject(it)
-    peerOf(peer.getString("Name"), peer.getBoolean("Online"), peer.optString("OS"), peer.optJSONObject("State") ?: JSONObject())
+    peerOf(
+        peer.getString("Name"),
+        peer.getBoolean("Online"),
+        peer.optString("OS"),
+        peer.optJSONObject("State") ?: JSONObject()
+    )
 }
 
 private fun kindOf(os: String) = when (os) {
@@ -124,6 +140,13 @@ private fun interfaces(): String = JSONArray(
             .put("loopback", nic.isLoopback)
             .put("pointToPoint", nic.isPointToPoint)
             .put("multicast", nic.supportsMulticast())
-            .put("addrs", JSONArray(nic.interfaceAddresses.map { "${it.address.hostAddress.orEmpty().substringBefore('%')}/${it.networkPrefixLength}" }))
-    },
+            .put(
+                "addrs",
+                JSONArray(
+                    nic.interfaceAddresses.map {
+                        "${it.address.hostAddress.orEmpty().substringBefore('%')}/${it.networkPrefixLength}"
+                    }
+                )
+            )
+    }
 ).toString()

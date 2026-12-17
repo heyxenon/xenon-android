@@ -69,13 +69,14 @@ fun ChatScreen(
     open: (Page) -> Unit,
     local: Source? = null,
     runModel: suspend (start: Boolean) -> Unit = {},
-    voice: Voice? = null,
+    voice: Voice? = null
 ) {
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val resources = LocalResources.current
+
     fun tryTo(@StringRes failed: Int, call: suspend () -> Unit) =
         scope.tryTo(context, { snackbar.showSnackbar(resources.getString(failed, it)) }, call)
     LifecycleResumeEffect(Unit) {
@@ -97,14 +98,20 @@ fun ChatScreen(
     var renaming by remember { mutableStateOf<Chat?>(null) }
     var deleting by remember { mutableStateOf<Chat?>(null) }
     renaming?.let { chat ->
-        RenameDialog(chat.title, { renaming = null }) { title -> tryTo(R.string.chat_rename_failed) { chats.rename(chat.id, title) } }
+        RenameDialog(chat.title, {
+            renaming = null
+        }) { title -> tryTo(R.string.chat_rename_failed) { chats.rename(chat.id, title) } }
     }
     deleting?.let { chat ->
-        DeleteDialog({ deleting = null }) { tryTo(R.string.chat_delete_failed) { chats.delete(chat.id) } }
+        DeleteDialog({ deleting = null }) {
+            tryTo(R.string.chat_delete_failed) { chats.delete(chat.id) }
+        }
     }
     ModalNavigationDrawer(
         drawerState = drawer,
-        drawerContent = { ChatDrawer(chats, openChat, version, open, { renaming = it }, { deleting = it }) },
+        drawerContent = {
+            ChatDrawer(chats, openChat, version, open, { renaming = it }, { deleting = it })
+        }
     ) {
         Scaffold(
             topBar = {
@@ -112,13 +119,19 @@ fun ChatScreen(
                     title = { Text(title(chats), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = {
                         IconButton(onClick = { scope.launch { drawer.open() } }) {
-                            Icon(painterResource(R.drawable.icon_menu), stringResource(R.string.chat_list))
+                            Icon(
+                                painterResource(R.drawable.icon_menu),
+                                stringResource(R.string.chat_list)
+                            )
                         }
                     },
                     actions = {
                         if (chats.open != null) {
                             IconButton(onClick = { openChat(null) }) {
-                                Icon(painterResource(R.drawable.icon_add), stringResource(R.string.chat_new))
+                                Icon(
+                                    painterResource(R.drawable.icon_add),
+                                    stringResource(R.string.chat_new)
+                                )
                             }
                         }
                         // A chat just started has nothing to rename until it's listed.
@@ -126,29 +139,69 @@ fun ChatScreen(
                             var menu by remember { mutableStateOf(false) }
                             Box {
                                 IconButton(onClick = { menu = true }) {
-                                    Icon(painterResource(R.drawable.icon_more), stringResource(R.string.chat_actions))
+                                    Icon(
+                                        painterResource(R.drawable.icon_more),
+                                        stringResource(R.string.chat_actions)
+                                    )
                                 }
-                                ChatMenu(menu, { menu = false }, { renaming = chat }, { deleting = chat })
+                                ChatMenu(
+                                    menu,
+                                    { menu = false },
+                                    { renaming = chat },
+                                    { deleting = chat }
+                                )
                             }
                         }
-                    },
+                    }
                 )
             },
-            bottomBar = { ChatInput(chats, gate, answers, Modifier.navigationBarsPadding().imePadding(), status = status, voice = voice, tryTo = ::tryTo) },
-            snackbarHost = { SnackbarHost(snackbar) },
+            bottomBar = {
+                ChatInput(
+                    chats,
+                    gate,
+                    answers,
+                    Modifier.navigationBarsPadding().imePadding(),
+                    status = status,
+                    voice = voice,
+                    tryTo = ::tryTo
+                )
+            },
+            snackbarHost = { SnackbarHost(snackbar) }
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
                 if (chats.opening) LinearProgressIndicator(Modifier.fillMaxWidth())
                 val content = Modifier.fillMaxWidth().weight(1f)
                 // Start or Stop for the model on this phone, while it isn't running.
                 val startStop: @Composable () -> Unit = {
-                    if (local != null) StartStop(local, whileRunning = false) { start -> scope.launch { runCatching { runModel(start) } } }
+                    if (local !=
+                        null
+                    ) {
+                        StartStop(local, whileRunning = false) { start ->
+                            scope.launch { runCatching { runModel(start) } }
+                        }
+                    }
                 }
                 when {
-                    chats.open == null -> EmptyChat(content, chooseModel = { open(Page.Model) }.takeUnless { answers }, status, startStop)
-                    chats.failed != null -> OpenFailed(chats.failed.orEmpty(), { scope.launch { chats.reload() } }, content)
+                    chats.open == null -> EmptyChat(
+                        content,
+                        chooseModel = { open(Page.Model) }.takeUnless { answers },
+                        status,
+                        startStop
+                    )
+
+                    chats.failed != null -> OpenFailed(
+                        chats.failed.orEmpty(),
+                        { scope.launch { chats.reload() } },
+                        content
+                    )
+
                     holdsNothing(chats) -> NothingYet(content)
-                    else -> Feed(chats, { tryTo(R.string.chat_unqueue_failed) { chats.unqueue(it) } }, content)
+
+                    else -> Feed(
+                        chats,
+                        { tryTo(R.string.chat_unqueue_failed) { chats.unqueue(it) } },
+                        content
+                    )
                 }
                 if (chats.open != null) {
                     Box(Modifier.align(Alignment.End).padding(horizontal = Space.m)) { startStop() }
@@ -167,7 +220,8 @@ private fun title(chats: Chats): String {
 
 // Such as a chat this phone doesn't hold a copy of yet.
 private fun holdsNothing(chats: Chats) =
-    !chats.opening && chats.history.isEmpty() && chats.queue.isEmpty() && chats.steps.isEmpty() && chats.turn == null
+    !chats.opening && chats.history.isEmpty() && chats.queue.isEmpty() && chats.steps.isEmpty() &&
+        chats.turn == null
 
 @Composable
 fun ChatInput(
@@ -178,7 +232,7 @@ fun ChatInput(
     focusInput: Boolean = false,
     status: String? = null,
     voice: Voice? = null,
-    tryTo: (Int, suspend () -> Unit) -> Unit,
+    tryTo: (Int, suspend () -> Unit) -> Unit
 ) {
     var text by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(chats.draft) { chats.takeDraft().takeIf { it.isNotEmpty() }?.let { text = it } }
@@ -190,6 +244,7 @@ fun ChatInput(
     var typing by remember(voice?.talking) { mutableStateOf(false) }
     val running = chats.turn?.state == Turn.RUNNING
     val stop = { tryTo(R.string.chat_stop_failed) { chats.stop() } }
+
     fun send(words: String, id: String, sent: () -> Unit) {
         sending = true
         tryTo(R.string.chat_send_failed) {
@@ -228,7 +283,7 @@ fun ChatInput(
                 focusInput = focusInput || typing,
                 answers = answers,
                 status = status,
-                talk = voice?.let { { MicButton(it) } },
+                talk = voice?.let { { MicButton(it) } }
             )
         }
     }
@@ -240,11 +295,23 @@ private fun newMessageId() = UUID.randomUUID().toString()
 @Composable
 private fun NeedsOkCard(card: NeedCard, answer: (allow: Boolean) -> Unit) {
     Card(Modifier.fillMaxWidth().padding(horizontal = Space.m)) {
-        Column(Modifier.fillMaxWidth().padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-            Text(stringResource(R.string.access_needs_ok), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(
+            Modifier.fillMaxWidth().padding(Space.l),
+            verticalArrangement = Arrangement.spacedBy(Space.s)
+        ) {
+            Text(
+                stringResource(R.string.access_needs_ok),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Text(stringResource(card.accesses.needs), style = MaterialTheme.typography.titleMedium)
-            Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                TextButton(onClick = { answer(false) }) { Text(stringResource(R.string.common_not_now)) }
+            Row(
+                Modifier.align(Alignment.End),
+                horizontalArrangement = Arrangement.spacedBy(Space.s)
+            ) {
+                TextButton(onClick = { answer(false) }) {
+                    Text(stringResource(R.string.common_not_now))
+                }
                 Button(onClick = { answer(true) }) { Text(stringResource(R.string.common_allow)) }
             }
         }

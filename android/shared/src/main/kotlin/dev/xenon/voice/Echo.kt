@@ -30,6 +30,8 @@ class Echo private constructor() {
         fun open(): Echo? = runCatching {
             System.loadLibrary("xenon_echo")
             Echo()
-        }.onFailure { Log.i("xenon", "no echo canceller of xenon's own: ${it.message}") }.getOrNull()
+        }.onFailure {
+            Log.i("xenon", "no echo canceller of xenon's own: ${it.message}")
+        }.getOrNull()
     }
 }

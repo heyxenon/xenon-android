@@ -17,12 +17,33 @@ class ActOnNotice(private val context: Context) : Tool {
     override fun run(args: JSONObject): JSONObject {
         val listener = checkNotNull(NoticeListener.connected)
         val key = args.getString("key")
-        val notice = listener.activeNotifications.firstOrNull { it.key == key }?.notification ?: error("That notice is gone.")
+        val notice =
+            listener.activeNotifications.firstOrNull { it.key == key }?.notification
+                ?: error("That notice is gone.")
         when (args.getString("do")) {
-            "reply" -> reply(notice, args.optString("text").ifEmpty { error("A reply needs its text.") })
-            "press" -> press(notice, args.optString("button").ifEmpty { error("Pressing needs the button's words.") })
+            "reply" -> reply(
+                notice,
+                args.optString("text").ifEmpty { error("A reply needs its text.") }
+            )
+
+            "press" -> press(
+                notice,
+                args.optString("button").ifEmpty { error("Pressing needs the button's words.") }
+            )
+
             "dismiss" -> listener.cancelNotification(key)
-            "snooze" -> if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) error("Snoozing needs Android 8.") else listener.snoozeNotification(key, Duration.ofMinutes(args.optLong("minutes", 30)).toMillis())
+
+            "snooze" ->
+                if (Build.VERSION.SDK_INT <
+                    Build.VERSION_CODES.O
+                ) {
+                    error("Snoozing needs Android 8.")
+                } else {
+                    listener.snoozeNotification(
+                        key,
+                        Duration.ofMinutes(args.optLong("minutes", 30)).toMillis()
+                    )
+                }
         }
         return JSONObject()
     }
@@ -41,8 +62,11 @@ class ActOnNotice(private val context: Context) : Tool {
 
     // press presses the notice's button with those words.
     private fun press(notice: Notification, button: String) {
-        val action = notice.actions.orEmpty().firstOrNull { it.title.toString().equals(button, ignoreCase = true) }
-            ?: error("That notice has no button “$button”.")
+        val action =
+            notice.actions.orEmpty().firstOrNull {
+                it.title.toString().equals(button, ignoreCase = true)
+            }
+                ?: error("That notice has no button “$button”.")
         action.actionIntent.send()
     }
 }

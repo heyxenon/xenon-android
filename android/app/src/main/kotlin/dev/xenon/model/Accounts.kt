@@ -10,7 +10,14 @@ import org.json.JSONObject
 
 // Account is a sign-in to a model provider, such as ChatGPT: email is "" while signed out.
 data class Account(val provider: String, val name: String, val email: String, val problem: String) {
-    constructor(json: JSONObject) : this(json.getString("provider"), json.getString("name"), json.optString("email"), json.optString("problem"))
+    constructor(
+        json: JSONObject
+    ) : this(
+        json.getString("provider"),
+        json.getString("name"),
+        json.optString("email"),
+        json.optString("problem")
+    )
 }
 
 // Accounts follows this phone's sign-ins to model providers; Go keeps the sign-ins.
@@ -29,14 +36,24 @@ class Accounts(private val call: (name: String, args: String) -> String) {
 
     fun onEvent(body: String) {
         val news = Account(JSONObject(body))
-        list = if (list.any { it.provider == news.provider }) list.map { if (it.provider == news.provider) news else it } else list + news
+        list =
+            if (list.any {
+                    it.provider == news.provider
+                }
+            ) {
+                list.map { if (it.provider == news.provider) news else it }
+            } else {
+                list + news
+            }
     }
 
     // It waits for the person in the browser, which can take minutes.
     suspend fun signIn(provider: String): Account {
         signingIn = provider
         try {
-            return Account(JSONObject(xenon("account.signIn", JSONObject().put("provider", provider))))
+            return Account(
+                JSONObject(xenon("account.signIn", JSONObject().put("provider", provider)))
+            )
         } finally {
             signingIn = null
         }

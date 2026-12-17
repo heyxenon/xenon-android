@@ -40,7 +40,8 @@ class WatchApp : DeviceApp() {
 
     // Go learns that this watch can be a keyboard only as it joins, so it joins again once Radio finds out.
     override fun onCreate() {
-        bluetooth = Radio(this, MainActivity::class.java, keys, ::rejoin) // before joining, as Go may ask for it once on the network
+        // before joining, as Go may ask for it once on the network
+        bluetooth = Radio(this, MainActivity::class.java, keys, ::rejoin)
         answerer = picked.getString(THINK_ON, null)
         super.onCreate()
     }
@@ -95,7 +96,8 @@ class WatchApp : DeviceApp() {
     override fun frame(device: String, frame: ByteArray) = Unit
 
     // The watch has no model of its own, so it signs in to no accounts.
-    override fun openURL(url: String): Unit = throw Exception(getString(R.string.account_sign_in_on_phone))
+    override fun openURL(url: String): Unit =
+        throw Exception(getString(R.string.account_sign_in_on_phone))
 
     // Secrets such as the watch's network identity stay on the watch.
     override fun secret(name: String) = keys[name].orEmpty()

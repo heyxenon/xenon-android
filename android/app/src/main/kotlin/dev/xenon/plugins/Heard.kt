@@ -49,10 +49,21 @@ class Heard(private val context: Context, private val plugins: Plugins) {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 Intent.ACTION_BATTERY_CHANGED -> power(intent)
-                // The keyguard locks some seconds after the screen goes off, or shows it locked as the screen comes on.
-                Intent.ACTION_SCREEN_OFF, Intent.ACTION_SCREEN_ON -> if (keyguard.isKeyguardLocked) screen(locked = true)
+
+                // The keyguard locks some seconds after the screen goes off,
+                // or shows it locked as the screen comes on.
+                Intent.ACTION_SCREEN_OFF,
+                Intent.ACTION_SCREEN_ON ->
+                    if (keyguard.isKeyguardLocked) {
+                        screen(
+                            locked = true
+                        )
+                    }
+
                 Intent.ACTION_USER_PRESENT -> screen(locked = false)
+
                 BluetoothDevice.ACTION_ACL_CONNECTED -> bluetooth(intent, "connected")
+
                 BluetoothDevice.ACTION_ACL_DISCONNECTED -> bluetooth(intent, "gone")
             }
         }
@@ -74,19 +85,30 @@ class Heard(private val context: Context, private val plugins: Plugins) {
 
     private fun power(intent: Intent) {
         val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
-        val percent = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
-        plugins.event(JSONObject().put("kind", "power").put("plugged", plugged).put("percent", percent))
+        val percent =
+            intent.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 /
+                intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+        plugins.event(
+            JSONObject().put("kind", "power").put("plugged", plugged).put("percent", percent)
+        )
     }
 
     // screen tells of each lock and unlock once, however often the screen goes off and on between.
     private fun screen(locked: Boolean) {
         if (locked == this.locked) return
         this.locked = locked
-        plugins.event(JSONObject().put("kind", "screen").put("state", if (locked) "locked" else "unlocked"))
+        plugins.event(
+            JSONObject().put("kind", "screen").put("state", if (locked) "locked" else "unlocked")
+        )
     }
 
     private fun bluetooth(intent: Intent, state: String) {
-        val device = IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+        val device =
+            IntentCompat.getParcelableExtra(
+                intent,
+                BluetoothDevice.EXTRA_DEVICE,
+                BluetoothDevice::class.java
+            )
         // Android 12 and later name the device only once Nearby devices is allowed.
         val name = try {
             device?.name.orEmpty()
@@ -108,13 +130,23 @@ class Heard(private val context: Context, private val plugins: Plugins) {
         val sensor = motion ?: return
         if (wanted == watchingMotion) return
         watchingMotion = wanted
-        if (wanted) sensors.requestTriggerSensor(moved, sensor) else sensors.cancelTriggerSensor(moved, sensor)
+        if (wanted) {
+            sensors.requestTriggerSensor(moved, sensor)
+        } else {
+            sensors.cancelTriggerSensor(
+                moved,
+                sensor
+            )
+        }
     }
 
     // armPlaces watches the circle of each place plugin that is on. Arming tells nothing by itself, as on
     // Apple's devices, so the circles are armed again whenever xenon starts, also after a restart.
     private fun armPlaces(on: List<Plugin>) {
-        val places = on.mapNotNull { plugin -> plugin.triggers.find { it.on == "place" }?.let { plugin.name to it } }.toMap()
+        val places =
+            on.mapNotNull { plugin ->
+                plugin.triggers.find { it.on == "place" }?.let { plugin.name to it }
+            }.toMap()
         val gone = armed.keys - places.keys
         if (gone.isNotEmpty()) geofences.removeGeofences(gone.toList())
         armed -= gone
@@ -135,15 +167,28 @@ class Heard(private val context: Context, private val plugins: Plugins) {
             .setRequestId(name)
             .setCircularRegion(place.lat, place.lon, place.metres.toFloat())
             .setExpirationDuration(Geofence.NEVER_EXPIRE)
-            .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT)
+            .setTransitionTypes(
+                Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT
+            )
             .build()
         return GeofencingRequest.Builder().setInitialTrigger(0).addGeofence(circle).build()
     }
 
     // Mutable, as Android adds which circles the phone crossed and how.
     private fun crossing(): PendingIntent {
-        val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
-        return PendingIntent.getBroadcast(context, 0, Intent(context, Crossed::class.java), PendingIntent.FLAG_UPDATE_CURRENT or mutable)
+        val mutable = if (Build.VERSION.SDK_INT >=
+            Build.VERSION_CODES.S
+        ) {
+            PendingIntent.FLAG_MUTABLE
+        } else {
+            0
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            0,
+            Intent(context, Crossed::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or mutable
+        )
     }
 
     // Crossed hears the phone go in or out of place plugins' circles.
@@ -151,9 +196,20 @@ class Heard(private val context: Context, private val plugins: Plugins) {
         override fun onReceive(context: Context, intent: Intent) {
             val crossed = GeofencingEvent.fromIntent(intent) ?: return
             if (crossed.hasError()) return
-            val state = if (crossed.geofenceTransition == Geofence.GEOFENCE_TRANSITION_ENTER) "enter" else "exit"
+            val state = if (crossed.geofenceTransition ==
+                Geofence.GEOFENCE_TRANSITION_ENTER
+            ) {
+                "enter"
+            } else {
+                "exit"
+            }
             for (circle in crossed.triggeringGeofences.orEmpty()) {
-                XenonApp.app.plugins.event(JSONObject().put("kind", "place").put("plugin", circle.requestId).put("state", state))
+                XenonApp.app.plugins.event(
+                    JSONObject().put("kind", "place").put("plugin", circle.requestId).put(
+                        "state",
+                        state
+                    )
+                )
             }
         }
     }
@@ -164,7 +220,13 @@ class Heard(private val context: Context, private val plugins: Plugins) {
         override fun onReceive(context: Context, intent: Intent) {
             val name = intent.getStringExtra("name").orEmpty().ifEmpty { return }
             // Android 14 names the sender only when the sender opts in, which few do.
-            val sender = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) sentFromPackage else null
+            val sender = if (Build.VERSION.SDK_INT >=
+                Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+            ) {
+                sentFromPackage
+            } else {
+                null
+            }
             val signal = JSONObject()
                 .put("name", name)
                 .put("text", intent.getStringExtra("text"))
@@ -175,19 +237,31 @@ class Heard(private val context: Context, private val plugins: Plugins) {
 }
 
 // motionSensor tells the device started to move; not every device has one.
-fun Context.motionSensor(): Sensor? = getSystemService(SensorManager::class.java).getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)
+fun Context.motionSensor(): Sensor? =
+    getSystemService(SensorManager::class.java).getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)
 
 // hears is what Heard and NoticeListener tell plugins of on this device, which Go is told as it joins.
 fun Context.hears(): List<String> {
-    val always = listOf("notice", "notice_removed", "power", "screen", "place", "bluetooth", "focus")
+    val always =
+        listOf("notice", "notice_removed", "power", "screen", "place", "bluetooth", "focus")
     return if (motionSensor() != null) always + "motion" else always
 }
 
 // Other apps may set off plugins until the person turns it off on the Permissions page, which disables Signaled.
 fun Context.appSignalsOn() =
-    packageManager.getComponentEnabledSetting(ComponentName(this, Heard.Signaled::class.java)) != PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+    packageManager.getComponentEnabledSetting(ComponentName(this, Heard.Signaled::class.java)) !=
+        PackageManager.COMPONENT_ENABLED_STATE_DISABLED
 
 fun Context.allowAppSignals(on: Boolean) {
-    val state = if (on) PackageManager.COMPONENT_ENABLED_STATE_DEFAULT else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-    packageManager.setComponentEnabledSetting(ComponentName(this, Heard.Signaled::class.java), state, PackageManager.DONT_KILL_APP)
+    val state =
+        if (on) {
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+        } else {
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        }
+    packageManager.setComponentEnabledSetting(
+        ComponentName(this, Heard.Signaled::class.java),
+        state,
+        PackageManager.DONT_KILL_APP
+    )
 }

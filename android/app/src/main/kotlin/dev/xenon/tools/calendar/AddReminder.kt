@@ -24,7 +24,11 @@ class AddReminder(private val context: Context) : Tool {
         }
         if (context.contentResolver.insert(Reminders.CONTENT_URI, alert) == null) {
             // An event that never alerts isn't a reminder, so it goes too.
-            context.contentResolver.delete(ContentUris.withAppendedId(Events.CONTENT_URI, event), null, null)
+            context.contentResolver.delete(
+                ContentUris.withAppendedId(Events.CONTENT_URI, event),
+                null,
+                null
+            )
             error("The calendar didn't take the reminder.")
         }
         return JSONObject().put("title", title).put("start", localTimeFormat.format(start))

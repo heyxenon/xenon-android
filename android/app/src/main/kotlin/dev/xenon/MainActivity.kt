@@ -47,8 +47,8 @@ import dev.xenon.general.GeneralPage
 import dev.xenon.model.ModelPage
 import dev.xenon.permissions.Allowance
 import dev.xenon.permissions.PermissionsPage
-import dev.xenon.plugins.PluginsPage
 import dev.xenon.permissions.allowances
+import dev.xenon.plugins.PluginsPage
 import dev.xenon.shared.R
 import dev.xenon.sharing.captureIntent
 import dev.xenon.voice.TeachPage
@@ -61,12 +61,19 @@ import org.json.JSONObject
 
 class MainActivity : DeviceActivity() {
     // A no ends the watches waiting for the picture.
-    private val capturing = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val app = application as XenonApp
-        val grant = result.data
-        if (result.resultCode == Activity.RESULT_OK && grant != null) app.share(grant) else app.refuse()
-        answered()
-    }
+    private val capturing =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val app = application as XenonApp
+            val grant = result.data
+            if (result.resultCode == Activity.RESULT_OK &&
+                grant != null
+            ) {
+                app.share(grant)
+            } else {
+                app.refuse()
+            }
+            answered()
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -74,7 +81,11 @@ class MainActivity : DeviceActivity() {
         // xenon:// from the sign-in page opens over its browser tab: go back to
         // the xenon under it instead, which closes the tab.
         if (intent.data?.scheme == "xenon" && !isTaskRoot) {
-            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            startActivity(
+                Intent(this, MainActivity::class.java).addFlags(
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
+            )
             finish()
             return
         }
@@ -101,14 +112,18 @@ class MainActivity : DeviceActivity() {
         val icon = runCatching { splash.iconView }.getOrNull()
         val target = landingSpot
         if (icon == null || target == null || icon.width == 0) {
-            splash.view.animate().alpha(0f).setDuration(Look.Motion.swap.toLong()).withEndAction(splash::remove)
+            splash.view.animate().alpha(0f).setDuration(Look.Motion.swap.toLong()).withEndAction(
+                splash::remove
+            )
             return
         }
         val move = Look.Motion.move.toLong()
         val at = IntArray(2).also(icon::getLocationInWindow)
         // The mark's box fills two thirds of the splash icon.
         val scale = target.width / (icon.width * 2f / 3f)
-        splash.view.background?.let { ObjectAnimator.ofInt(it, "alpha", 255, 0).setDuration(move).start() }
+        splash.view.background?.let {
+            ObjectAnimator.ofInt(it, "alpha", 255, 0).setDuration(move).start()
+        }
         icon.animate()
             .setDuration(move)
             .setInterpolator { Look.Curve.markDraw.transform(it) }
@@ -150,9 +165,13 @@ class MainActivity : DeviceActivity() {
     }
 
     /** openSignIn opens a sign-in page in a browser tab over this screen, which closeSignIn closes once it's done. */
-    @Suppress("DEPRECATION") // finishActivity needs the request code, which the result API keeps to itself
+    // finishActivity needs the request code, which the result API keeps to itself
+    @Suppress("DEPRECATION")
     fun openSignIn(url: String) {
-        startActivityForResult(CustomTabsIntent.Builder().build().intent.setData(Uri.parse(url)), SIGN_IN)
+        startActivityForResult(
+            CustomTabsIntent.Builder().build().intent.setData(Uri.parse(url)),
+            SIGN_IN
+        )
     }
 
     // Closing the tab needs no start from the background, which Android refuses while the tab is in front.
@@ -169,7 +188,11 @@ class MainActivity : DeviceActivity() {
         super.onPictureInPictureModeChanged(corner, config)
         inCorner = corner
         val remote = XenonApp.controlling ?: XenonApp.watching
-        if (!corner && remote != null && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) closeWatch(remote, ::call)
+        if (!corner && remote != null &&
+            !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        ) {
+            closeWatch(remote, ::call)
+        }
     }
 
     /** capture asks the person whether Android may let this phone's screen be watched; Presser answers it when on. */
@@ -202,7 +225,10 @@ class MainActivity : DeviceActivity() {
                 app.call(name, args.toString())
                 onUi(done)
             } catch (e: Exception) {
-                onUi { XenonApp.said = e.message; done() }
+                onUi {
+                    XenonApp.said = e.message
+                    done()
+                }
             }
         }
     }
@@ -225,15 +251,28 @@ class MainActivity : DeviceActivity() {
         // Teaching xenon the person's voice shows over the rest.
         when {
             error != null -> JoinFailed(error, app::rejoin)
+
             link != null -> SignIn(link)
+
             code != null -> JoinByCode(code)
+
             network.name == null -> Joining()
+
             // A TV doesn't think, so it picks no model.
             !app.welcomed && !isTv -> ModelPage(app, back = null, onboarding = app::welcome)
-            !app.permissionsAsked -> PermissionsPage(allowances(app), back = null, onboarding = app::askedPermissions)
+
+            !app.permissionsAsked -> PermissionsPage(
+                allowances(app),
+                back = null,
+                onboarding = app::askedPermissions
+            )
+
             app.voice.lesson != null -> TeachPage(app.voice)
+
             remote != null -> WatchView(remote, ::call, Modifier.fillMaxSize())
+
             isTv -> Shown(app) { Devices(app, back = null) }
+
             else -> Shown(app) { Joined(app, page) { page = it } }
         }
     }
@@ -255,12 +294,23 @@ class MainActivity : DeviceActivity() {
                 open = open,
                 local = app.local,
                 runModel = app::runModel,
-                voice = app.voice,
+                voice = app.voice
             )
+
             Page.Model -> ModelPage(app, back = toChat)
+
             Page.Devices -> Devices(app, back = toChat)
+
             Page.Permissions -> PermissionsPage(allowances(app), toChat)
-            Page.Plugins -> PluginsPage(app.plugins, app.chats, { app.network.labelOf(it) }, toChat, openPermissions = { open(Page.Permissions) })
+
+            Page.Plugins -> PluginsPage(
+                app.plugins,
+                app.chats,
+                { app.network.labelOf(it) },
+                toChat,
+                openPermissions = { open(Page.Permissions) }
+            )
+
             Page.General -> GeneralPage(toChat)
         }
     }
@@ -270,17 +320,22 @@ class MainActivity : DeviceActivity() {
         DevicesPage(
             app.network,
             leave = { anyway -> leave(app, anyway) },
-            add = { code -> withContext(Dispatchers.IO) { app.call("devices.add", JSONObject().put("code", code).toString()) } },
+            add = { code ->
+                withContext(Dispatchers.IO) {
+                    app.call("devices.add", JSONObject().put("code", code).toString())
+                }
+            },
             back = back,
             peerActions = { peer -> PeerActions(peer, ::call) },
             remove = { peer -> call("devices.remove", JSONObject().put("device", peer.name)) {} },
-            pairings = { if (!isTv) Pairings() },
+            pairings = { if (!isTv) Pairings() }
         )
     }
 
     @Composable
     private fun version(): String {
-        val version = remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() }
+        val version =
+            remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() }
         return stringResource(R.string.app_version, version)
     }
 
@@ -315,4 +370,5 @@ class MainActivity : DeviceActivity() {
 enum class Page { Chat, Model, Devices, Permissions, Plugins, General }
 
 // toCorner puts the watch in a small picture; Android 7 TVs have no picture in picture.
-fun Activity.toCorner() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && enterPictureInPictureMode(PictureInPictureParams.Builder().build())
+fun Activity.toCorner() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+    enterPictureInPictureMode(PictureInPictureParams.Builder().build())

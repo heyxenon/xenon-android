@@ -31,19 +31,34 @@ import org.json.JSONObject
 
 // Radio makes this device another device's Bluetooth keyboard, with a doorbell beside it for an iPhone's xenon.
 @SuppressLint("MissingPermission", "NewApi")
-class Radio(private val context: Context, private val screen: Class<out Activity>, keys: Keys, private val found: () -> Unit = {}) {
+class Radio(
+    private val context: Context,
+    private val screen: Class<out Activity>,
+    keys: Keys,
+    private val found: () -> Unit = {}
+) {
     private val adapter = context.getSystemService(BluetoothManager::class.java).adapter
     private val callbacks = Executors.newSingleThreadExecutor()
-    private val names = context.getSharedPreferences("bluetooth-names", Context.MODE_PRIVATE) // bonded devices' addresses, by their network name
+
+    // bonded devices' addresses, by their network name
+    private val names = context.getSharedPreferences("bluetooth-names", Context.MODE_PRIVATE)
     private val remembered = context.getSharedPreferences("bluetooth", Context.MODE_PRIVATE)
     private val sent = ConcurrentHashMap<Int, ByteArray>()
     private val doorbell = Doorbell(context) { host }
     private val bells = Bells(context, keys)
+
     @Volatile private var hid: BluetoothHidDevice? = null
+
     @Volatile private var descriptor: ByteArray? = null
+
     @Volatile private var registered = false
-    @Volatile private var starting: CompletableDeferred<Boolean>? = null // up waits on it for Android's answer
-    @Volatile private var linking: CompletableDeferred<Unit>? = null // linked waits on it for the host to connect
+
+    // up waits on it for Android's answer
+    @Volatile private var starting: CompletableDeferred<Boolean>? = null
+
+    // linked waits on it for the host to connect
+    @Volatile private var linking: CompletableDeferred<Unit>? = null
+
     @Volatile private var host: BluetoothDevice? = null
 
     /** keyboard is true once this device's Bluetooth has offered the HID device profile, which Android tells only when asked. */
@@ -59,6 +74,7 @@ class Radio(private val context: Context, private val screen: Class<out Activity
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, 0)) {
                 BluetoothAdapter.STATE_ON -> runCatching { serveDoorbell() }
+
                 BluetoothAdapter.STATE_TURNING_OFF -> { // its service and links end with Bluetooth
                     doorbell.close()
                     bells.close()
@@ -81,6 +97,7 @@ class Radio(private val context: Context, private val screen: Class<out Activity
                         host = device
                         linking?.complete(Unit)
                     }
+
                     BluetoothProfile.STATE_DISCONNECTED -> if (host == device) host = null
                 }
             }
@@ -89,7 +106,12 @@ class Radio(private val context: Context, private val screen: Class<out Activity
                 hid?.replyReport(device, type, id, sent[id.toInt()] ?: ByteArray(size))
             }
 
-            override fun onSetReport(device: BluetoothDevice, type: Byte, id: Byte, data: ByteArray) {
+            override fun onSetReport(
+                device: BluetoothDevice,
+                type: Byte,
+                id: Byte,
+                data: ByteArray
+            ) {
                 hid?.reportError(device, BluetoothHidDevice.ERROR_RSP_SUCCESS)
             }
         }
@@ -105,7 +127,9 @@ class Radio(private val context: Context, private val screen: Class<out Activity
                 remembered.edit().putBoolean(KEYBOARD, true).apply()
                 found()
             }
-            descriptor?.let { runCatching { register(connected, it) } } // Bluetooth turning off dropped the keyboard
+            descriptor?.let {
+                runCatching { register(connected, it) }
+            } // Bluetooth turning off dropped the keyboard
         }
 
         override fun onServiceDisconnected(profile: Int) {
@@ -116,10 +140,22 @@ class Radio(private val context: Context, private val screen: Class<out Activity
     }
 
     init {
-        ContextCompat.registerReceiver(context, heard, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(
+            context,
+            heard,
+            IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         callAsync {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) runCatching { adapter.getProfileProxy(context, profile, BluetoothProfile.HID_DEVICE) }
-            runCatching { serveDoorbell() } // a doorbell that can't open now opens once Bluetooth turns on
+            if (Build.VERSION.SDK_INT >=
+                Build.VERSION_CODES.P
+            ) {
+                runCatching {
+                    adapter.getProfileProxy(context, profile, BluetoothProfile.HID_DEVICE)
+                }
+            }
+            // a doorbell that can't open now opens once Bluetooth turns on
+            runCatching { serveDoorbell() }
         }
     }
 
@@ -131,21 +167,27 @@ class Radio(private val context: Context, private val screen: Class<out Activity
         val device = o.optString("device")
         when (o.getString("do")) {
             "show" -> show(o.getString("descriptor"))
+
             "link" -> {
                 typing()
                 up(o.getString("descriptor"))
                 linked(device)
             }
+
             "send" -> {
                 typing()
                 send(device, o.getJSONArray("reports"))
             }
+
             "unlink" -> {
                 typing()
                 unlink(device)
             }
+
             "ring" -> ring(o, device)
+
             "know" -> know(device, ring(o, device))
+
             else -> throw failure("bluetooth.cant_be_keyboard")
         }
     }
@@ -154,7 +196,9 @@ class Radio(private val context: Context, private val screen: Class<out Activity
     // Bluetooth settings, with its doorbell open. It runs unseen, so it fails
     // rather than ask the person anything.
     private fun show(descriptor: String) {
-        val served = runCatching { serveDoorbell() } // the keyboard is shown even when the doorbell can't open
+        val served = runCatching {
+            serveDoorbell()
+        } // the keyboard is shown even when the doorbell can't open
         if (keyboard) up(descriptor)
         served.getOrThrow()
     }
@@ -169,7 +213,11 @@ class Radio(private val context: Context, private val screen: Class<out Activity
     }
 
     private fun typing() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || !keyboard) throw failure("bluetooth.cant_be_keyboard")
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P ||
+            !keyboard
+        ) {
+            throw failure("bluetooth.cant_be_keyboard")
+        }
         ready()
     }
 
@@ -182,8 +230,10 @@ class Radio(private val context: Context, private val screen: Class<out Activity
     // the person opened xenon here, and waits up to 2 minutes for a yes.
     private fun allowed() {
         if (context.bluetoothAllowed()) return
-        context.startActivity(Intent(context, screen).setAction(DeviceActivity.ALLOW_BLUETOOTH)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        context.startActivity(
+            Intent(context, screen).setAction(DeviceActivity.ALLOW_BLUETOOTH)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        )
         val end = SystemClock.elapsedRealtime() + ASK_MS
         while (!context.bluetoothAllowed()) {
             if (SystemClock.elapsedRealtime() >= end) throw failure("bluetooth.allow_nearby")
@@ -201,7 +251,11 @@ class Radio(private val context: Context, private val screen: Class<out Activity
     // know takes the device that answered iphone's ring as iphone, which it
     // can be only once paired with this one.
     private fun know(iphone: String, answered: BluetoothDevice) {
-        if (answered.bondState != BluetoothDevice.BOND_BONDED) throw failure("bluetooth.not_paired", "device" to iphone)
+        if (answered.bondState !=
+            BluetoothDevice.BOND_BONDED
+        ) {
+            throw failure("bluetooth.not_paired", "device" to iphone)
+        }
         names.edit().putString(iphone, answered.address).apply()
     }
 
@@ -213,11 +267,22 @@ class Radio(private val context: Context, private val screen: Class<out Activity
         if (registered) return
         val started = CompletableDeferred<Boolean>().also { starting = it }
         hid?.let { register(it, decoded) }
-        if (runBlocking { withTimeoutOrNull(STARTING_MS) { started.await() } } != true) throw failure("bluetooth.cant_be_keyboard")
+        if (runBlocking { withTimeoutOrNull(STARTING_MS) { started.await() } } !=
+            true
+        ) {
+            throw failure("bluetooth.cant_be_keyboard")
+        }
     }
 
     private fun register(hid: BluetoothHidDevice, descriptor: ByteArray) {
-        val sdp = BluetoothHidDeviceAppSdpSettings("xenon hands", "Keyboard, mouse and touchscreen", context.applicationInfo.loadLabel(context.packageManager).toString(), BluetoothHidDevice.SUBCLASS1_COMBO, descriptor)
+        val sdp =
+            BluetoothHidDeviceAppSdpSettings(
+                "xenon hands",
+                "Keyboard, mouse and touchscreen",
+                context.applicationInfo.loadLabel(context.packageManager).toString(),
+                BluetoothHidDevice.SUBCLASS1_COMBO,
+                descriptor
+            )
         if (!hid.registerApp(sdp, null, null, callbacks, callback)) starting?.complete(false)
     }
 
@@ -227,13 +292,26 @@ class Radio(private val context: Context, private val screen: Class<out Activity
         host?.let { hid?.disconnect(it) }
         val end = SystemClock.elapsedRealtime() + LINK_MS
         while (host != device && SystemClock.elapsedRealtime() < end) {
-            if (hid?.getConnectionState(device) == BluetoothProfile.STATE_DISCONNECTED) hid?.connect(device)
+            if (hid?.getConnectionState(device) ==
+                BluetoothProfile.STATE_DISCONNECTED
+            ) {
+                hid?.connect(device)
+            }
             val connected = CompletableDeferred<Unit>().also { linking = it }
             runBlocking { withTimeoutOrNull(POLL_MS) { connected.await() } }
         }
         if (host == device) return device
         hid?.disconnect(device)
-        throw failure(if (device.bondState == BluetoothDevice.BOND_BONDED) "bluetooth.out_of_reach" else "bluetooth.forgotten", "device" to name)
+        throw failure(
+            if (device.bondState ==
+                BluetoothDevice.BOND_BONDED
+            ) {
+                "bluetooth.out_of_reach"
+            } else {
+                "bluetooth.forgotten"
+            },
+            "device" to name
+        )
     }
 
     private fun send(name: String, reports: JSONArray) {
@@ -242,7 +320,11 @@ class Radio(private val context: Context, private val screen: Class<out Activity
             val report = reports.getJSONObject(at)
             val id = report.getInt("id")
             val data = Base64.getDecoder().decode(report.getString("data"))
-            if (hid?.sendReport(to, id, data) != true) throw failure("bluetooth.out_of_reach", "device" to name)
+            if (hid?.sendReport(to, id, data) !=
+                true
+            ) {
+                throw failure("bluetooth.out_of_reach", "device" to name)
+            }
             sent[id] = data
         }
     }
@@ -275,10 +357,15 @@ fun failure(word: String, vararg args: Pair<String, String>) =
 
 /** bluetoothPermissions are what Android asks the person before this device uses Bluetooth for xenon: Nearby devices, from Android 12. */
 val bluetoothPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-    arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE, Manifest.permission.BLUETOOTH_SCAN)
+    arrayOf(
+        Manifest.permission.BLUETOOTH_CONNECT,
+        Manifest.permission.BLUETOOTH_ADVERTISE,
+        Manifest.permission.BLUETOOTH_SCAN
+    )
 } else {
     emptyArray()
 }
 
 /** bluetoothAllowed is true once the person allows bluetoothPermissions. */
-fun Context.bluetoothAllowed() = bluetoothPermissions.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+fun Context.bluetoothAllowed() =
+    bluetoothPermissions.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }

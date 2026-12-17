@@ -21,13 +21,25 @@ import kotlin.math.hypot
 // cursor has faded.
 class CursorView(context: Context, private val gone: () -> Unit) : View(context) {
     // A drag's stroke isn't eased, since the finger moves at an even pace.
-    private class Move(val from: PointF, val to: PointF, val start: Long, val millis: Long, val eased: Boolean)
+    private class Move(
+        val from: PointF,
+        val to: PointF,
+        val start: Long,
+        val millis: Long,
+        val eased: Boolean
+    )
 
     private sealed class Effect(val start: Long, val millis: Long) {
         class Ripple(val at: PointF, start: Long) : Effect(start, CursorLook.RIPPLE_MS)
-        class Trail(val from: PointF, start: Long, val strokeMillis: Long) : Effect(start, strokeMillis + CursorLook.TRAIL_FADE_MS)
-        class Pinch(val at: PointF, val out: Boolean, start: Long, val strokeMillis: Long) : Effect(start, strokeMillis + CursorLook.TRAIL_FADE_MS)
-        class Chip(val at: PointF, val key: String?, start: Long) : Effect(start, CursorLook.CHIP_FADE_MS * 2 + CursorLook.CHIP_STAY_MS)
+
+        class Trail(val from: PointF, start: Long, val strokeMillis: Long) :
+            Effect(start, strokeMillis + CursorLook.TRAIL_FADE_MS)
+
+        class Pinch(val at: PointF, val out: Boolean, start: Long, val strokeMillis: Long) :
+            Effect(start, strokeMillis + CursorLook.TRAIL_FADE_MS)
+
+        class Chip(val at: PointF, val key: String?, start: Long) :
+            Effect(start, CursorLook.CHIP_FADE_MS * 2 + CursorLook.CHIP_STAY_MS)
     }
 
     private val dp = resources.displayMetrics.density
@@ -49,7 +61,15 @@ class CursorView(context: Context, private val gone: () -> Unit) : View(context)
         strokeJoin = Paint.Join.ROUND
     }
     private val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        shader = RadialGradient(0f, 0f, CursorLook.HALO_RADIUS * dp, withAlpha(ACCENT, CursorLook.HALO_ALPHA), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+        shader =
+            RadialGradient(
+                0f,
+                0f,
+                CursorLook.HALO_RADIUS * dp,
+                withAlpha(ACCENT, CursorLook.HALO_ALPHA),
+                Color.TRANSPARENT,
+                Shader.TileMode.CLAMP
+            )
     }
     private val chipText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = CursorLook.CHIP_TEXT
@@ -136,7 +156,9 @@ class CursorView(context: Context, private val gone: () -> Unit) : View(context)
         getLocationOnScreen(place)
         canvas.translate(-place[0].toFloat(), -place[1].toFloat())
         effect?.let { drawEffect(canvas, it, now, shown) }
-        shownDotAt(now)?.let { drawDot(canvas, it, shown * progress(now, dotShownAt, CursorLook.APPEAR_MS)) }
+        shownDotAt(now)?.let {
+            drawDot(canvas, it, shown * progress(now, dotShownAt, CursorLook.APPEAR_MS))
+        }
         postInvalidateOnAnimation()
     }
 
@@ -153,7 +175,10 @@ class CursorView(context: Context, private val gone: () -> Unit) : View(context)
         val move = dot ?: return null
         var part = progress(now, move.start, move.millis)
         if (move.eased) part = ease.getInterpolation(part)
-        return PointF(move.from.x + (move.to.x - move.from.x) * part, move.from.y + (move.to.y - move.from.y) * part)
+        return PointF(
+            move.from.x + (move.to.x - move.from.x) * part,
+            move.from.y + (move.to.y - move.from.y) * part
+        )
     }
 
     private fun drawDot(canvas: Canvas, at: PointF, alpha: Float) {
@@ -197,7 +222,8 @@ class CursorView(context: Context, private val gone: () -> Unit) : View(context)
 
     private fun drawRipple(canvas: Canvas, ripple: Effect.Ripple, part: Float, alpha: Float) {
         val grown = if (reducedMotion()) 1f else ease.getInterpolation(part)
-        val radius = CursorLook.DOT_RADIUS + (CursorLook.RIPPLE_END_RADIUS - CursorLook.DOT_RADIUS) * grown
+        val radius =
+            CursorLook.DOT_RADIUS + (CursorLook.RIPPLE_END_RADIUS - CursorLook.DOT_RADIUS) * grown
         line.strokeWidth = CursorLook.RIPPLE_WIDTH * dp
         line.color = withAlpha(ACCENT, (1f - part) * alpha)
         canvas.drawCircle(ripple.at.x, ripple.at.y, radius * dp, line)
@@ -214,19 +240,40 @@ class CursorView(context: Context, private val gone: () -> Unit) : View(context)
     private fun drawPinch(canvas: Canvas, pinch: Effect.Pinch, now: Long, alpha: Float) {
         val moved = ease.getInterpolation(progress(now, pinch.start, pinch.strokeMillis))
         val fading = progress(now, pinch.start + pinch.strokeMillis, CursorLook.TRAIL_FADE_MS)
-        val (from, to) = if (pinch.out) CursorLook.PINCH_NEAR to CursorLook.PINCH_FAR else CursorLook.PINCH_FAR to CursorLook.PINCH_NEAR
+        val (from, to) = if (pinch.out) {
+            CursorLook.PINCH_NEAR to CursorLook.PINCH_FAR
+        } else {
+            CursorLook.PINCH_FAR to
+                CursorLook.PINCH_NEAR
+        }
         val apart = (from + (to - from) * moved) * dp
         for (side in listOf(-apart, apart)) {
-            drawRimmedDot(canvas, PointF(pinch.at.x + side, pinch.at.y), CursorLook.PINCH_DOT_RADIUS, (1f - fading) * alpha)
+            drawRimmedDot(
+                canvas,
+                PointF(pinch.at.x + side, pinch.at.y),
+                CursorLook.PINCH_DOT_RADIUS,
+                (1f - fading) * alpha
+            )
         }
     }
 
     private fun drawChip(canvas: Canvas, chip: Effect.Chip, now: Long, alpha: Float) {
         val fadingIn = progress(now, chip.start, CursorLook.CHIP_FADE_MS)
-        val fadingOut = progress(now, chip.start + CursorLook.CHIP_FADE_MS + CursorLook.CHIP_STAY_MS, CursorLook.CHIP_FADE_MS)
+        val fadingOut =
+            progress(
+                now,
+                chip.start + CursorLook.CHIP_FADE_MS + CursorLook.CHIP_STAY_MS,
+                CursorLook.CHIP_FADE_MS
+            )
         val shown = fadingIn * (1f - fadingOut) * alpha
         val padding = CursorLook.CHIP_PADDING * dp
-        val inside = if (chip.key != null) chipText.measureText(chip.key) else CursorLook.CARET_WIDTH * dp
+        val inside = if (chip.key !=
+            null
+        ) {
+            chipText.measureText(chip.key)
+        } else {
+            CursorLook.CARET_WIDTH * dp
+        }
         val chipWidth = inside + padding * 2
         val chipHeight = CursorLook.CHIP_HEIGHT * dp
         val left = minOf(chip.at.x + CursorLook.CHIP_OFFSET * dp, place[0] + width - chipWidth)
@@ -240,23 +287,42 @@ class CursorView(context: Context, private val gone: () -> Unit) : View(context)
             canvas.drawText(chip.key, box.left + padding, baseline, chipText)
             return
         }
-        val blinkedOff = !reducedMotion() && (now - chip.start) / CursorLook.CARET_BLINK_MS % 2 == 1L
+        val blinkedOff =
+            !reducedMotion() && (now - chip.start) / CursorLook.CARET_BLINK_MS % 2 == 1L
         if (blinkedOff) return
         fill.color = withAlpha(CursorLook.CHIP_TEXT, shown)
         val caretHeight = CursorLook.CARET_HEIGHT * dp
-        canvas.drawRect(box.left + padding, box.centerY() - caretHeight / 2, box.right - padding, box.centerY() + caretHeight / 2, fill)
+        canvas.drawRect(
+            box.left + padding,
+            box.centerY() - caretHeight / 2,
+            box.right - padding,
+            box.centerY() + caretHeight / 2,
+            fill
+        )
     }
 
     private fun edgeGlows(width: Float, height: Float): List<Pair<RectF, Paint>> {
         val depth = CursorLook.FRAME_GLOW * dp
         val glow = withAlpha(ACCENT, CursorLook.FRAME_GLOW_ALPHA)
-        fun band(edge: RectF, fromX: Float, fromY: Float, toX: Float, toY: Float) =
-            edge to Paint().apply { shader = LinearGradient(fromX, fromY, toX, toY, glow, Color.TRANSPARENT, Shader.TileMode.CLAMP) }
+
+        fun band(edge: RectF, fromX: Float, fromY: Float, toX: Float, toY: Float) = edge to
+            Paint().apply {
+                shader =
+                    LinearGradient(
+                        fromX,
+                        fromY,
+                        toX,
+                        toY,
+                        glow,
+                        Color.TRANSPARENT,
+                        Shader.TileMode.CLAMP
+                    )
+            }
         return listOf(
             band(RectF(0f, 0f, width, depth), 0f, 0f, 0f, depth),
             band(RectF(0f, height - depth, width, height), 0f, height, 0f, height - depth),
             band(RectF(0f, 0f, depth, height), 0f, 0f, depth, 0f),
-            band(RectF(width - depth, 0f, width, height), width, 0f, width - depth, 0f),
+            band(RectF(width - depth, 0f, width, height), width, 0f, width - depth, 0f)
         )
     }
 
@@ -266,12 +332,14 @@ class CursorView(context: Context, private val gone: () -> Unit) : View(context)
 
         private fun glideMillis(distance: Float): Long {
             if (distance < 1f) return 0
-            val millis = (CursorLook.GLIDE_SHORTEST_MS + distance * CursorLook.GLIDE_MS_PER_DP).toLong()
+            val millis =
+                (CursorLook.GLIDE_SHORTEST_MS + distance * CursorLook.GLIDE_MS_PER_DP).toLong()
             return millis.coerceAtMost(CursorLook.GLIDE_LONGEST_MS)
         }
 
         // Android's "Remove animations" is its reduce motion setting.
-        private fun reducedMotion() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ValueAnimator.areAnimatorsEnabled()
+        private fun reducedMotion() =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ValueAnimator.areAnimatorsEnabled()
 
         private fun progress(now: Long, start: Long, millis: Long): Float {
             if (now < start) return 0f

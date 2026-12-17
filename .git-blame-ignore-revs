@@ -1,0 +1,7 @@
+# Formatting-only commits, skipped by git blame and GitHub.
+# Use locally with: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: format Kotlin with ktlint 2.0.0
+fb52fe4076cd5a38c724cb04e3be8e460fd5468b
+# style: fix ktlint findings by hand
+edba98c2e2483e7fffd6fc9e38cfbd10a524823e

@@ -14,7 +14,7 @@ android {
 dependencies {
     // Each app bundles core/libxenon itself; see app/build.gradle.kts.
     compileOnly(files("../app/libs/xenon.aar"))
-    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.runtime:runtime")
     // Types used by the generated design/Look.kt.
     implementation("androidx.compose.animation:animation-core")

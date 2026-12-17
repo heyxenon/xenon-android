@@ -182,7 +182,8 @@ fun ChatInput(
 ) {
     var text by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(chats.draft) { chats.takeDraft().takeIf { it.isNotEmpty() }?.let { text = it } }
-    // A failed send keeps the message's ID, so sending again doesn't get it answered twice.
+    // Kept while the text stays as it was, so sending it again to the same chat after a failed send
+    // never gets it answered twice; edited, it is a new message.
     var message by rememberSaveable(chats.open) { mutableStateOf(newMessageId()) }
     // Not keyed to the open chat: a new chat's first send opens it, which would enable Send again mid-send.
     var sending by remember { mutableStateOf(false) }
@@ -210,8 +211,8 @@ fun ChatInput(
             Composer(
                 text = text,
                 onText = {
+                    if (it != text) message = newMessageId()
                     text = it
-                    message = newMessageId()
                 },
                 running = running,
                 sending = sending,

@@ -64,6 +64,7 @@ fun AskPanel(app: XenonApp, close: () -> Unit, openInChat: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val resources = LocalResources.current
+
     fun tryTo(@StringRes words: Int, call: suspend () -> Unit) {
         failed = null
         scope.tryTo(context, { failed = resources.getString(words, it) }, call)
@@ -76,25 +77,56 @@ fun AskPanel(app: XenonApp, close: () -> Unit, openInChat: () -> Unit) {
         wasRunning = running
     }
     Box(
-        Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null, onClick = close).navigationBarsPadding().imePadding(),
-        contentAlignment = Alignment.BottomCenter,
+        Modifier.fillMaxSize().clickable(
+            remember { MutableInteractionSource() },
+            indication = null,
+            onClick = close
+        ).navigationBarsPadding().imePadding(),
+        contentAlignment = Alignment.BottomCenter
     ) {
         val moving = tween<Float>(Look.Motion.move, easing = Look.Curve.ease)
-        AnimatedVisibility(shown, enter = slideInVertically(tween(Look.Motion.move, easing = Look.Curve.ease)) { it / 2 } + fadeIn(moving)) {
+        AnimatedVisibility(
+            shown,
+            enter =
+                slideInVertically(tween(Look.Motion.move, easing = Look.Curve.ease)) { it / 2 } +
+                    fadeIn(moving)
+        ) {
             Surface(
                 // Taps on the sheet itself stay on it.
-                Modifier.padding(Space.m).fillMaxWidth().clickable(remember { MutableInteractionSource() }, indication = null) {},
+                Modifier.padding(Space.m).fillMaxWidth().clickable(
+                    remember { MutableInteractionSource() },
+                    indication = null
+                ) {},
                 shape = MaterialTheme.shapes.extraLarge,
                 color = XenonTheme.colors.container,
-                shadowElevation = 6.dp,
+                shadowElevation = 6.dp
             ) {
-                Column(Modifier.padding(vertical = Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                Column(
+                    Modifier.padding(vertical = Space.s),
+                    verticalArrangement = Arrangement.spacedBy(Space.s)
+                ) {
                     answered?.let { Answered(it, steps(chats.history), openInChat) }
                     if (running) {
-                        Box(Modifier.padding(horizontal = Space.l)) { Working(toolInUse(chats.history), chats.runningSince) }
+                        Box(Modifier.padding(horizontal = Space.l)) {
+                            Working(toolInUse(chats.history), chats.runningSince)
+                        }
                     }
-                    failed?.let { Text(it, Modifier.padding(horizontal = Space.l), color = MaterialTheme.colorScheme.error) }
-                    ChatInput(chats, app.gate, app.answers, focusInput = true, status = app.status?.let { said(it) }, voice = app.voice, tryTo = ::tryTo)
+                    failed?.let {
+                        Text(
+                            it,
+                            Modifier.padding(horizontal = Space.l),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    ChatInput(
+                        chats,
+                        app.gate,
+                        app.answers,
+                        focusInput = true,
+                        status = app.status?.let { said(it) },
+                        voice = app.voice,
+                        tryTo = ::tryTo
+                    )
                 }
             }
         }
@@ -110,7 +142,9 @@ private fun Answered(text: String, steps: Int, openInChat: () -> Unit) {
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (steps > 0) {
-                TextButton(onClick = openInChat) { Text(pluralStringResource(R.plurals.panel_steps, steps, steps)) }
+                TextButton(onClick = openInChat) {
+                    Text(pluralStringResource(R.plurals.panel_steps, steps, steps))
+                }
             }
             Box(Modifier.weight(1f))
             TextButton(onClick = openInChat) { Text(stringResource(R.string.panel_open_in_chat)) }
@@ -120,7 +154,9 @@ private fun Answered(text: String, steps: Int, openInChat: () -> Unit) {
 
 // The reply xenon's entries after the person's last message hold.
 private fun reply(history: List<Entry>) = history.takeLastWhile { it.author == Entry.XENON }
-    .flatMap { it.parts }.filterIsInstance<Part.Text>().joinToString("") { it.text }.ifBlank { null }
+    .flatMap { it.parts }.filterIsInstance<Part.Text>().joinToString("") { it.text }.ifBlank {
+        null
+    }
 
 private fun steps(history: List<Entry>) = history.takeLastWhile { it.author == Entry.XENON }
     .sumOf { entry -> entry.parts.count { it is Part.Call } }

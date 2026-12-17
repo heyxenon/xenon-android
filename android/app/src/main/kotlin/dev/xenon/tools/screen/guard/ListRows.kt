@@ -14,8 +14,13 @@ import dev.xenon.tools.screen.read.ScreenContent
 // points are where the gesture touches: a swipe's ends, a pinch's centre.
 fun ScreenService.failIfTapsRow(gesture: String, points: List<PointF>) {
     // Elements come parents first, so the last match is the innermost row.
-    val row = read().elements.values.lastOrNull { "invoke" in it.actions && it.covers(points) } ?: return
-    if (inUpDownList(row.node)) error("A $gesture there would tap “${row.label}”, as that list only scrolls up and down.")
+    val row =
+        read().elements.values.lastOrNull { "invoke" in it.actions && it.covers(points) } ?: return
+    if (inUpDownList(row.node)) {
+        error(
+            "A $gesture there would tap “${row.label}”, as that list only scrolls up and down."
+        )
+    }
 }
 
 private fun ScreenContent.Element.covers(points: List<PointF>): Boolean {
@@ -30,8 +35,12 @@ private fun inUpDownList(node: AccessibilityNodeInfo): Boolean {
     var parent = node.parent
     while (parent != null) {
         val actions = parent.actionList.map { it.id }
-        val upDown = AccessibilityAction.ACTION_SCROLL_UP.id in actions || AccessibilityAction.ACTION_SCROLL_DOWN.id in actions
-        val sideways = AccessibilityAction.ACTION_SCROLL_LEFT.id in actions || AccessibilityAction.ACTION_SCROLL_RIGHT.id in actions
+        val upDown =
+            AccessibilityAction.ACTION_SCROLL_UP.id in actions ||
+                AccessibilityAction.ACTION_SCROLL_DOWN.id in actions
+        val sideways =
+            AccessibilityAction.ACTION_SCROLL_LEFT.id in actions ||
+                AccessibilityAction.ACTION_SCROLL_RIGHT.id in actions
         if (upDown && !sideways) return true
         parent = parent.parent
     }

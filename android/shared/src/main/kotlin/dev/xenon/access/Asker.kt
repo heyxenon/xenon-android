@@ -14,13 +14,18 @@ import androidx.activity.result.contract.ActivityResultContracts.RequestMultiple
 class Asker(private val activity: ComponentActivity) {
     // A permission still denied that Android won't ask for again can only be
     // allowed in App info. Notifications aren't worth sending the person there.
-    private val request = activity.registerForActivityResult(RequestMultiplePermissions()) { answers ->
-        val refused = answers.filter { (name, allowed) -> !allowed && name != NOTIFICATIONS }
-        if (refused.keys.any { !activity.shouldShowRequestPermissionRationale(it) }) {
-            val appInfo = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.packageName, null))
-            activity.startActivity(appInfo)
+    private val request =
+        activity.registerForActivityResult(RequestMultiplePermissions()) { answers ->
+            val refused = answers.filter { (name, allowed) -> !allowed && name != NOTIFICATIONS }
+            if (refused.keys.any { !activity.shouldShowRequestPermissionRationale(it) }) {
+                val appInfo =
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", activity.packageName, null)
+                    )
+                activity.startActivity(appInfo)
+            }
         }
-    }
 
     // ask shows the permission dialog for what's still lacking, or else opens
     // the first setting's screen. The dialog asks for notifications too, as the
@@ -28,7 +33,8 @@ class Asker(private val activity: ComponentActivity) {
     fun ask(missing: List<Access>) {
         val stillMissing = missing.filterNot { it.granted(activity) }
         if (stillMissing.isEmpty()) return
-        val permissions = stillMissing.filterIsInstance<Permission>().map { it.name } + missingNotifications()
+        val permissions =
+            stillMissing.filterIsInstance<Permission>().map { it.name } + missingNotifications()
         if (permissions.isNotEmpty()) {
             request.launch(permissions.toTypedArray())
         } else {
@@ -41,7 +47,11 @@ class Asker(private val activity: ComponentActivity) {
 
     private fun missingNotifications(): List<String> {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return emptyList()
-        if (activity.checkSelfPermission(NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return emptyList()
+        if (activity.checkSelfPermission(NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return emptyList()
+        }
         return listOf(NOTIFICATIONS)
     }
 

@@ -74,11 +74,23 @@ fun Home(app: WatchApp, offline: Boolean, wifi: () -> Unit, devices: () -> Unit)
     val code = app.network.code
     when {
         name != null -> Joined(app, offline, wifi, devices)
-        error != null -> Note(stringResource(R.string.join_couldnt), action = stringResource(R.string.watch_try_now), act = app::tryAgain) {
+
+        error != null -> Note(
+            stringResource(R.string.join_couldnt),
+            action = stringResource(R.string.watch_try_now),
+            act = app::tryAgain
+        ) {
             Hint(LocalContext.current.said(error))
         }
-        offline -> Note(stringResource(R.string.watch_offline), action = stringResource(R.string.watch_wifi), act = wifi)
+
+        offline -> Note(
+            stringResource(R.string.watch_offline),
+            action = stringResource(R.string.watch_wifi),
+            act = wifi
+        )
+
         code != null -> AddByCode(app.removed, code)
+
         else -> Note(stringResource(R.string.join_joining), Mood.Working)
     }
 }
@@ -91,9 +103,11 @@ private fun AddByCode(removed: Boolean, code: String) {
         Text(
             code.chunked(3).joinToString(" "),
             // Read digit by digit, not as two numbers.
-            Modifier.padding(vertical = Space.s).semantics { contentDescription = code.toList().joinToString(" ") },
+            Modifier.padding(vertical = Space.s).semantics {
+                contentDescription = code.toList().joinToString(" ")
+            },
             style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.primary
         )
         Hint(stringResource(R.string.watch_code_how))
     }
@@ -109,13 +123,15 @@ private fun Joined(app: WatchApp, offline: Boolean, wifi: () -> Unit, devices: (
     var refused by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+
     // Devices online copy the watch's chats before it goes; when they can't, it can go anyway.
     fun leave(anyway: Boolean) {
         asking = false
         refused = null
         leaving = true
         scope.launch {
-            val failed = withContext(Dispatchers.IO) { runCatching { app.leave(anyway) }.exceptionOrNull() }
+            val failed =
+                withContext(Dispatchers.IO) { runCatching { app.leave(anyway) }.exceptionOrNull() }
             refused = failed?.let { context.said(it.message.orEmpty()) }
             leaving = false
         }
@@ -125,7 +141,7 @@ private fun Joined(app: WatchApp, offline: Boolean, wifi: () -> Unit, devices: (
             item {
                 Column(
                     Modifier.fillMaxWidth().transformedHeight(this, spec).animateContentSize(Moving),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Mark(Modifier.size(40.dp))
                     val status = when {
@@ -136,14 +152,23 @@ private fun Joined(app: WatchApp, offline: Boolean, wifi: () -> Unit, devices: (
                     if (status != null) {
                         Text(
                             status,
-                            Modifier.padding(top = Space.s).semantics { liveRegion = LiveRegionMode.Polite },
+                            Modifier.padding(top = Space.s).semantics {
+                                liveRegion = LiveRegionMode.Polite
+                            },
                             textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium
                         )
                     }
                 }
             }
-            item { TalkButton(app, devices, Modifier.fillMaxWidth().transformedHeight(this, spec), SurfaceTransformation(spec)) }
+            item {
+                TalkButton(
+                    app,
+                    devices,
+                    Modifier.fillMaxWidth().transformedHeight(this, spec),
+                    SurfaceTransformation(spec)
+                )
+            }
             item {
                 val online = peers.count { it.online }
                 Button(
@@ -152,9 +177,17 @@ private fun Joined(app: WatchApp, offline: Boolean, wifi: () -> Unit, devices: (
                     transformation = SurfaceTransformation(spec),
                     colors = ButtonDefaults.filledTonalButtonColors(),
                     secondaryLabel = {
-                        Text(pluralStringResource(R.plurals.devices_online_count, online, online), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Icon(painterResource(R.drawable.icon_chevron_right), null, Modifier.size(Space.l))
-                    },
+                        Text(
+                            pluralStringResource(R.plurals.devices_online_count, online, online),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Icon(
+                            painterResource(R.drawable.icon_chevron_right),
+                            null,
+                            Modifier.size(Space.l)
+                        )
+                    }
                 ) { Text(stringResource(R.string.devices_title)) }
             }
             item {
@@ -163,12 +196,24 @@ private fun Joined(app: WatchApp, offline: Boolean, wifi: () -> Unit, devices: (
                     Modifier.fillMaxWidth().transformedHeight(this, spec),
                     enabled = !leaving,
                     transformation = SurfaceTransformation(spec),
-                    colors = ButtonDefaults.filledTonalButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text(stringResource(if (leaving) R.string.leave_leaving else R.string.leave_network)) }
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text(
+                        stringResource(
+                            if (leaving) R.string.leave_leaving else R.string.leave_network
+                        )
+                    )
+                }
             }
             if (offline) {
                 item {
-                    Button(wifi, Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                    Button(
+                        wifi,
+                        Modifier.fillMaxWidth().transformedHeight(this, spec),
+                        transformation = SurfaceTransformation(spec)
+                    ) {
                         Text(stringResource(R.string.watch_wifi))
                     }
                 }
@@ -183,23 +228,31 @@ private fun Joined(app: WatchApp, offline: Boolean, wifi: () -> Unit, devices: (
         stringResource(R.string.leave_ask),
         stringResource(if (alone) R.string.leave_alone else R.string.leave_kept),
         stringResource(R.string.common_leave),
-        { leave(anyway = alone) },
+        { leave(anyway = alone) }
     ) { asking = false }
     Ask(
         refused != null,
         stringResource(R.string.leave_couldnt),
         stringResource(R.string.leave_couldnt_why, refused.orEmpty()),
         stringResource(R.string.leave_anyway),
-        { leave(anyway = true) },
+        { leave(anyway = true) }
     ) { refused = null }
 }
 
 // TalkButton talks to the device that answers, asking for the mic first; with none picked yet, it leads to Devices to pick one.
 @Composable
-private fun TalkButton(app: WatchApp, devices: () -> Unit, modifier: Modifier, transformation: SurfaceTransformation) {
+private fun TalkButton(
+    app: WatchApp,
+    devices: () -> Unit,
+    modifier: Modifier,
+    transformation: SurfaceTransformation
+) {
     val talk = app.talk
     val context = LocalContext.current
-    val asking = rememberLauncherForActivityResult(RequestPermission()) { granted -> if (granted) talk.talk(true) else talk.refused() }
+    val asking =
+        rememberLauncherForActivityResult(RequestPermission()) { granted ->
+            if (granted) talk.talk(true) else talk.refused()
+        }
     val answerer = app.answerer
     val state = when {
         talk.line != null -> talk.line.orEmpty()
@@ -220,19 +273,38 @@ private fun TalkButton(app: WatchApp, devices: () -> Unit, modifier: Modifier, t
         modifier,
         transformation = transformation,
         icon = { Icon(painterResource(R.drawable.icon_mic), null) },
-        secondaryLabel = { Text(state, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, maxLines = 3, overflow = TextOverflow.Ellipsis) },
-    ) { Text(stringResource(if (talk.talking) R.string.voice_stop_talking else R.string.voice_talk)) }
+        secondaryLabel = {
+            Text(
+                state,
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    ) {
+        Text(stringResource(if (talk.talking) R.string.voice_stop_talking else R.string.voice_talk))
+    }
 }
 
 // The words don't fit in the round buttons, so they show a tick and a cross, and TalkBack reads the words.
 @Composable
-private fun Ask(visible: Boolean, title: String, text: String, yes: String, onYes: () -> Unit, onNo: () -> Unit) {
+private fun Ask(
+    visible: Boolean,
+    title: String,
+    text: String,
+    yes: String,
+    onYes: () -> Unit,
+    onNo: () -> Unit
+) {
     val no = stringResource(R.string.common_keep)
     AlertDialog(
         visible,
         onNo,
         confirmButton = {
-            AlertDialogDefaults.ConfirmButton(onYes, Modifier.semantics { contentDescription = yes }) {
+            AlertDialogDefaults.ConfirmButton(
+                onYes,
+                Modifier.semantics { contentDescription = yes }
+            ) {
                 Row(Modifier.clearAndSetSemantics {}) { AlertDialogDefaults.ConfirmIcon(this) }
             }
         },
@@ -242,7 +314,7 @@ private fun Ask(visible: Boolean, title: String, text: String, yes: String, onYe
                 Row(Modifier.clearAndSetSemantics {}) { AlertDialogDefaults.DismissIcon(this) }
             }
         },
-        text = { Text(text) },
+        text = { Text(text) }
     )
 }
 
@@ -254,13 +326,28 @@ fun Devices(app: WatchApp) {
     ScreenScaffold(state) { padding ->
         TransformingLazyColumn(state = state, contentPadding = padding) {
             item {
-                ListHeader(Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                ListHeader(
+                    Modifier.transformedHeight(this, spec),
+                    transformation = SurfaceTransformation(spec)
+                ) {
                     Text(stringResource(R.string.devices_title))
                 }
             }
-            item { Hint(stringResource(if (peers.isEmpty()) R.string.devices_alone else R.string.model_choose_who), Modifier.transformedHeight(this, spec)) }
+            item {
+                Hint(
+                    stringResource(
+                        if (peers.isEmpty()) R.string.devices_alone else R.string.model_choose_who
+                    ),
+                    Modifier.transformedHeight(this, spec)
+                )
+            }
             items(peers.size) { i ->
-                DeviceRow(peers[i], peers[i].name == app.answerer, Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) { app.answerWith(peers[i].name) }
+                DeviceRow(
+                    peers[i],
+                    peers[i].name == app.answerer,
+                    Modifier.transformedHeight(this, spec),
+                    SurfaceTransformation(spec)
+                ) { app.answerWith(peers[i].name) }
             }
         }
     }
@@ -268,15 +355,24 @@ fun Devices(app: WatchApp) {
 
 // A device without a model can't answer, so it can't be picked.
 @Composable
-private fun DeviceRow(peer: Peer, picked: Boolean, modifier: Modifier, transformation: SurfaceTransformation, pick: () -> Unit) {
-    val status = stringResource(if (peer.online) R.string.devices_status_online else R.string.devices_status_offline)
+private fun DeviceRow(
+    peer: Peer,
+    picked: Boolean,
+    modifier: Modifier,
+    transformation: SurfaceTransformation,
+    pick: () -> Unit
+) {
+    val status =
+        stringResource(
+            if (peer.online) R.string.devices_status_online else R.string.devices_status_offline
+        )
     RadioButton(
         picked,
         pick,
         modifier.fillMaxWidth(),
         enabled = peer.model.isNotEmpty(),
         transformation = transformation,
-        secondaryLabel = { Text(status, maxLines = 1) },
+        secondaryLabel = { Text(status, maxLines = 1) }
     ) { Text(peer.label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 
@@ -286,21 +382,26 @@ fun Note(
     mood: Mood = Mood.Still,
     action: String = "",
     act: () -> Unit = {},
-    more: @Composable () -> Unit = {},
+    more: @Composable () -> Unit = {}
 ) {
     val scroll = rememberScrollState()
     ScreenScaffold(scroll) {
         Column(
-            Modifier.fillMaxSize().crown(scroll).padding(horizontal = Space.xl, vertical = Space.xxl),
+            Modifier.fillMaxSize().crown(scroll).padding(
+                horizontal = Space.xl,
+                vertical = Space.xxl
+            ),
             verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             LiveMark(mood, Modifier.size(48.dp))
             Text(
                 words,
-                Modifier.padding(vertical = Space.s).semantics { liveRegion = LiveRegionMode.Polite },
+                Modifier.padding(vertical = Space.s).semantics {
+                    liveRegion = LiveRegionMode.Polite
+                },
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium
             )
             more()
             if (action.isNotEmpty()) {
@@ -317,7 +418,7 @@ private fun Hint(words: String, modifier: Modifier = Modifier) {
         modifier.fillMaxWidth().padding(vertical = Space.xs),
         textAlign = TextAlign.Center,
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
 
@@ -330,7 +431,7 @@ private fun Version(modifier: Modifier) {
         modifier.fillMaxWidth(),
         textAlign = TextAlign.Center,
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
 

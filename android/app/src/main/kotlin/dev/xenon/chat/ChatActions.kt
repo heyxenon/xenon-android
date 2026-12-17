@@ -60,11 +60,17 @@ fun RenameDialog(title: String, onDismiss: () -> Unit, rename: (String) -> Unit)
                 label = { Text(stringResource(R.string.chat_rename_field)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (named.isNotEmpty()) done() }),
+                keyboardActions = KeyboardActions(onDone = { if (named.isNotEmpty()) done() })
             )
         },
-        confirmButton = { TextButton(onClick = done, enabled = named.isNotEmpty()) { Text(stringResource(R.string.chat_rename)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+        confirmButton = {
+            TextButton(onClick = done, enabled = named.isNotEmpty()) {
+                Text(stringResource(R.string.chat_rename))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
+        }
     )
 }
 
@@ -81,8 +87,17 @@ fun DeleteDialog(onDismiss: () -> Unit, delete: () -> Unit) {
             TextButton(onClick = {
                 onDismiss()
                 delete()
-            }) { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) }
+            }) {
+                Text(
+                    stringResource(R.string.common_delete),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss, Modifier.focusRequester(cancel)) { Text(stringResource(R.string.common_cancel)) } },
+        dismissButton = {
+            TextButton(onClick = onDismiss, Modifier.focusRequester(cancel)) {
+                Text(stringResource(R.string.common_cancel))
+            }
+        }
     )
 }

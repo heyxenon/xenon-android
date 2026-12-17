@@ -26,8 +26,16 @@ typealias Call = (name: String, args: JSONObject, done: () -> Unit) -> Unit
 fun PeerActions(peer: Peer, call: Call) {
     if (!peer.online) return
     Row {
-        if (watchable(peer)) TextButton(onClick = { XenonApp.watching = peer.name }) { Text(stringResource(R.string.control_watch)) }
-        if (pressable(peer)) TextButton(onClick = { control(peer, call) }) { Text(stringResource(R.string.control_take)) }
+        if (watchable(peer)) {
+            TextButton(onClick = {
+                XenonApp.watching = peer.name
+            }) { Text(stringResource(R.string.control_watch)) }
+        }
+        if (pressable(peer)) {
+            TextButton(onClick = {
+                control(peer, call)
+            }) { Text(stringResource(R.string.control_take)) }
+        }
     }
 }
 
@@ -37,7 +45,11 @@ fun Pairings() {
     val view = XenonApp.control
     Section(stringResource(R.string.control_controls_this_phone), view.controlling, buddy = true)
     Section(stringResource(R.string.control_this_phone_controls), view.controlled, buddy = false)
-    Text(stringResource(R.string.control_pair_help), Modifier.padding(horizontal = Space.l), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        stringResource(R.string.control_pair_help),
+        Modifier.padding(horizontal = Space.l),
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable
@@ -53,19 +65,28 @@ private fun Section(title: String, rows: List<XenonApp.ControlRow>, buddy: Boole
 private fun Pairing(row: XenonApp.ControlRow, buddy: Boolean) {
     val busy = when {
         row.busy.isEmpty() -> null
-        buddy -> stringResource(R.string.control_busy_through_phone, XenonApp.app.network.labelOf(row.busy))
+
+        buddy -> stringResource(
+            R.string.control_busy_through_phone,
+            XenonApp.app.network.labelOf(row.busy)
+        )
+
         else -> stringResource(R.string.control_busy, XenonApp.app.network.labelOf(row.busy))
     }
     ListItem(
         headlineContent = {
-            Text(XenonApp.app.network.labelOf(row.device), color = if (row.online) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                XenonApp.app.network.labelOf(row.device),
+                color = if (row.online) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+            )
         },
-        supportingContent = busy?.let { { Text(it) } },
+        supportingContent = busy?.let { { Text(it) } }
     )
 }
 
 // Phones and computers running xenon show their screens; an iPhone once the person there starts it.
-private fun watchable(peer: Peer) = peer.platform in listOf("android", "ios", "macos", "windows", "linux")
+private fun watchable(peer: Peer) =
+    peer.platform in listOf("android", "ios", "macos", "windows", "linux")
 
 // A device can be pressed on itself, or through a buddy online that pairs with it.
 fun pressable(peer: Peer): Boolean {

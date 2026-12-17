@@ -42,14 +42,24 @@ fun EndpointForm(app: XenonApp, picked: () -> Unit) {
     val key = rememberTextFieldState()
     val typed = key.text.toString().trim()
     // Go keeps the key of each server listed, so an empty field keeps it.
-    val keySaved = name.isNotEmpty() && app.sources.list.any { it.kind == "endpoint" && it.name == name }
+    val keySaved =
+        name.isNotEmpty() && app.sources.list.any { it.kind == "endpoint" && it.name == name }
     LaunchedEffect(Unit) { presets = app.endpoints.presets() }
-    fun form() = JSONObject().put("name", name).put("url", url).put("protocol", protocol).put("model", model).put("key", typed)
+
+    fun form() =
+        JSONObject().put("name", name).put("url", url).put("protocol", protocol).put("model", model).put(
+            "key",
+            typed
+        )
+
     fun find() {
         failed = null
-        scope.tryTo(context, { failed = it }) { listed = app.endpoints.models(form())
-            if (model !in listed) model = listed.firstOrNull() ?: model }
+        scope.tryTo(context, { failed = it }) {
+            listed = app.endpoints.models(form())
+            if (model !in listed) model = listed.firstOrNull() ?: model
+        }
     }
+
     fun save() {
         failed = null
         scope.tryTo(context, { failed = it }) {
@@ -59,7 +69,11 @@ fun EndpointForm(app: XenonApp, picked: () -> Unit) {
         }
     }
     val custom = stringResource(R.string.model_endpoint_custom)
-    Picker(stringResource(R.string.model_endpoint_preset), listOf(custom) + presets.map { it.name }, preset + 1) {
+    Picker(
+        stringResource(R.string.model_endpoint_preset),
+        listOf(custom) + presets.map { it.name },
+        preset + 1
+    ) {
         preset = it - 1
         val chosen = presets.getOrNull(preset)
         name = chosen?.name.orEmpty()
@@ -67,18 +81,55 @@ fun EndpointForm(app: XenonApp, picked: () -> Unit) {
         protocol = chosen?.protocol ?: protocol
         listed = emptyList()
     }
-    OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.model_endpoint_name)) })
-    OutlinedTextField(url, { url = it; listed = emptyList() }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.model_endpoint_url_label)) })
-    Picker(stringResource(R.string.model_endpoint_protocol_label), listOf("OpenAI", "Anthropic"), if (protocol == "openai") 0 else 1) {
+    OutlinedTextField(
+        name,
+        { name = it },
+        Modifier.fillMaxWidth(),
+        singleLine = true,
+        label = { Text(stringResource(R.string.model_endpoint_name)) }
+    )
+    OutlinedTextField(
+        url,
+        {
+            url = it
+            listed = emptyList()
+        },
+        Modifier.fillMaxWidth(),
+        singleLine = true,
+        label = { Text(stringResource(R.string.model_endpoint_url_label)) }
+    )
+    Picker(
+        stringResource(R.string.model_endpoint_protocol_label),
+        listOf("OpenAI", "Anthropic"),
+        if (protocol == "openai") 0 else 1
+    ) {
         protocol = if (it == 0) "openai" else "anthropic"
         listed = emptyList()
     }
     if (listed.isEmpty()) {
-        OutlinedTextField(model, { model = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.model_endpoint_model)) })
+        OutlinedTextField(
+            model,
+            { model = it },
+            Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text(stringResource(R.string.model_endpoint_model)) }
+        )
     } else {
-        Picker(stringResource(R.string.model_endpoint_model), listed, listed.indexOf(model).coerceAtLeast(0)) { model = listed[it] }
+        Picker(
+            stringResource(R.string.model_endpoint_model),
+            listed,
+            listed.indexOf(model).coerceAtLeast(0)
+        ) { model = listed[it] }
     }
-    TextButton(::find, enabled = url.isNotBlank()) { Text(stringResource(R.string.model_endpoint_find)) }
-    KeyEntry(key, keySaved, canSave = url.isNotBlank(), ::save, R.string.model_endpoint_key_optional)
+    TextButton(::find, enabled = url.isNotBlank()) {
+        Text(stringResource(R.string.model_endpoint_find))
+    }
+    KeyEntry(
+        key,
+        keySaved,
+        canSave = url.isNotBlank(),
+        ::save,
+        R.string.model_endpoint_key_optional
+    )
     failed?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 }

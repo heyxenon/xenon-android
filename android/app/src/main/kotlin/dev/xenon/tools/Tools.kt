@@ -33,7 +33,11 @@ import dev.xenon.tools.screen.touch.TapAt
 
 // Tools are the tools this app offers, one per line in alphabetical order.
 // asks shows Go's yes or no question to the person and waits for the answer.
-class Tools(context: Context, gate: Gate, private val asks: (question: String, yes: String) -> Boolean) : AppTools(gate) {
+class Tools(
+    context: Context,
+    gate: Gate,
+    private val asks: (question: String, yes: String) -> Boolean
+) : AppTools(gate) {
     // A running accessibility service lets the app start other apps' screens
     // from the background.
     private val startsScreens = ScreenAccess
@@ -65,11 +69,11 @@ class Tools(context: Context, gate: Gate, private val asks: (question: String, y
         TapAt(),
         Type(),
         Vibrate(context),
-        WhereAmI(context),
+        WhereAmI(context)
     )
 
     override val accesses = mapOf(
-        "files" to filesAccess(context),
+        "files" to filesAccess(context)
     )
 
     override fun ask(question: String, yes: String) = asks(question, yes)

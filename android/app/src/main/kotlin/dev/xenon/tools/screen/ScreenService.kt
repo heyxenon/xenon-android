@@ -30,7 +30,7 @@ import org.json.JSONObject
 // ScreenAccess is what every screen tool needs: this service switched on.
 val ScreenAccess = Setting(
     Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
-    R.string.access_screen_control,
+    R.string.access_screen_control
 ) { ScreenService.running }
 
 // ScreenService serves the screen tools and remote control, so Accessibility settings list xenon once.
@@ -76,18 +76,28 @@ class ScreenService : AccessibilityService() {
     internal fun frontRoot(): AccessibilityNodeInfo? {
         val active = rootInActiveWindow ?: windows.firstOrNull { it.isActive || it.isFocused }?.root
         if (active == null || active.packageName?.toString() != packageName) return active
-        val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { it.root }
+        val apps =
+            windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull {
+                it.root
+            }
         return apps.firstOrNull { it.packageName?.toString() != packageName }
     }
 
     // acting fails before any input when the target can't come forward, so nothing lands elsewhere.
     fun acting() {
-        val target = meant ?: frontRoot()?.packageName?.toString() ?: throw failure("tools.no_window")
+        val target =
+            meant ?: frontRoot()?.packageName?.toString() ?: throw failure("tools.no_window")
         val front = rootInActiveWindow?.packageName?.toString() ?: return
         if (front == target) return
-        packageManager.getLaunchIntentForPackage(target)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        packageManager.getLaunchIntentForPackage(target)?.let {
+            startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
         if (!until(APP_START_LIMIT_MS) { rootInActiveWindow?.packageName == target }) {
-            throw failure("tools.not_target", "front" to appName(front), "target" to appName(target))
+            throw failure(
+                "tools.not_target",
+                "front" to appName(front),
+                "target" to appName(target)
+            )
         }
     }
 
@@ -135,7 +145,12 @@ class ScreenService : AccessibilityService() {
     fun look(result: JSONObject = JSONObject(), read: () -> ScreenContent = ::settled): JSONObject {
         val missing = mutableListOf<String>()
         noted(missing, "no elements") { read().json(result) }
-        if (!stepping) noted(missing, "no picture") { picture { missing += it }?.let { result.put("picture", it) } ?: missing.add("no picture: Android gave none") }
+        if (!stepping) {
+            noted(missing, "no picture") {
+                picture { missing += it }?.let { result.put("picture", it) }
+                    ?: missing.add("no picture: Android gave none")
+            }
+        }
         if (missing.isNotEmpty()) result.put("screen_error", missing.joinToString("; "))
         return result
     }
@@ -181,7 +196,12 @@ class ScreenService : AccessibilityService() {
 
     // waitFor reads the screen until an element's label holds the text.
     fun waitFor(text: String) {
-        if (!until(WAIT_LIMIT_MS) { shows(text) }) throw failure("tools.text_didnt_appear", "text" to text)
+        if (!until(WAIT_LIMIT_MS) { shows(text) }) {
+            throw failure(
+                "tools.text_didnt_appear",
+                "text" to text
+            )
+        }
     }
 
     // shows is whether an element's label holds the text. While no window can
@@ -200,9 +220,8 @@ class ScreenService : AccessibilityService() {
     }
 
     // element finds a ref or label on the latest screen.
-    fun element(target: String): ScreenContent.Element {
-        return (latest ?: ScreenContent("", emptyMap())).find(target)
-    }
+    fun element(target: String): ScreenContent.Element =
+        (latest ?: ScreenContent("", emptyMap())).find(target)
 
     // focusedField is the text field that has focus, for typing into it.
     fun focusedField(): AccessibilityNodeInfo {
@@ -251,7 +270,8 @@ class ScreenService : AccessibilityService() {
     }
 
     // displaySize is the whole display in pixels, the space gestures are drawn in.
-    private fun displaySize(): Rect = WindowMetricsCalculator.getOrCreate().computeMaximumWindowMetrics(this).bounds
+    private fun displaySize(): Rect =
+        WindowMetricsCalculator.getOrCreate().computeMaximumWindowMetrics(this).bounds
 
     private fun stroke(from: PointF, to: PointF, millis: Long): StrokeDescription {
         val path = Path()
@@ -276,7 +296,11 @@ class ScreenService : AccessibilityService() {
         }
         val sent = dispatchGesture(gesture, callback, null)
         if (!sent) throw failure("tools.gesture_not_sent")
-        if (!done.get(millis + GESTURE_WAIT_MS, TimeUnit.MILLISECONDS)) throw failure("tools.gesture_cancelled")
+        if (!done.get(millis + GESTURE_WAIT_MS, TimeUnit.MILLISECONDS)) {
+            throw failure(
+                "tools.gesture_cancelled"
+            )
+        }
     }
 
     companion object {
@@ -302,7 +326,11 @@ class ScreenService : AccessibilityService() {
         // already checked that it's running.
         fun ready(): ScreenService {
             val service = checkNotNull(service)
-            if (service.getSystemService(KeyguardManager::class.java).isKeyguardLocked) throw failure("tools.screen_locked")
+            if (service.getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
+                throw failure(
+                    "tools.screen_locked"
+                )
+            }
             return service
         }
     }

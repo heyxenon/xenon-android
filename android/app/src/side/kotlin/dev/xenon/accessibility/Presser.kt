@@ -56,12 +56,16 @@ class Presser private constructor(private val service: AccessibilityService) {
      */
     fun press(input: String) {
         val o = JSONObject(input)
-        o.optJSONObject("touch")?.let { finger(it.getInt("finger"), it.getDouble("x"), it.getDouble("y"), it.getBoolean("down")) }
+        o.optJSONObject("touch")?.let {
+            finger(it.getInt("finger"), it.getDouble("x"), it.getDouble("y"), it.getBoolean("down"))
+        }
         o.optJSONObject("mouse")?.let {
             finger(0, it.getDouble("x"), it.getDouble("y"), it.getInt("buttons") and 1 != 0) // the left button
             scrolled(it.getInt("wheel"))
         }
-        o.optJSONObject("key")?.let { if (it.getBoolean("down")) main.post { key(it.getString("name")) } }
+        o.optJSONObject("key")?.let {
+            if (it.getBoolean("down")) main.post { key(it.getString("name")) }
+        }
         if (o.has("text")) main.post { text(o.getString("text")) }
         if (o.optBoolean("release")) release()
     }
@@ -73,8 +77,17 @@ class Presser private constructor(private val service: AccessibilityService) {
             at = px to py
             val held = live[id]
             when {
-                !down -> held?.apply { tx = px; ty = py; lifting = true }
-                held != null && !held.lifting -> held.apply { tx = px; ty = py }
+                !down -> held?.apply {
+                    tx = px
+                    ty = py
+                    lifting = true
+                }
+
+                held != null && !held.lifting -> held.apply {
+                    tx = px
+                    ty = py
+                }
+
                 else -> {
                     live.remove(id)?.let { old ->
                         old.id = --stale
@@ -84,7 +97,10 @@ class Presser private constructor(private val service: AccessibilityService) {
                 }
             }
             dirty = true
-            if (!busy) { dirty = false; pump() }
+            if (!busy) {
+                dirty = false
+                pump()
+            }
         }
     }
 
@@ -101,8 +117,13 @@ class Presser private constructor(private val service: AccessibilityService) {
                 ex = c.x + if (c.jitter || c.x < 1f) 1f else -1f
                 c.jitter = !c.jitter
             }
-            val path = Path().apply { moveTo(c.x, c.y); lineTo(ex, ey) }
-            val stroke = c.prev?.continueStroke(path, 0, SEG_MS, !c.lifting) ?: StrokeDescription(path, 0, SEG_MS, !c.lifting)
+            val path = Path().apply {
+                moveTo(c.x, c.y)
+                lineTo(ex, ey)
+            }
+            val stroke =
+                c.prev?.continueStroke(path, 0, SEG_MS, !c.lifting)
+                    ?: StrokeDescription(path, 0, SEG_MS, !c.lifting)
             builder.addStroke(stroke)
             c.stroke = stroke
             c.last = c.lifting
@@ -154,8 +175,12 @@ class Presser private constructor(private val service: AccessibilityService) {
 
     private fun next() {
         if (live.isEmpty()) return scroll()
-        if (dirty || live.values.any { it.lifting }) { dirty = false; pump() }
-        else main.postDelayed({ if (!busy && live.isNotEmpty()) pump() }, HOLD_MS)
+        if (dirty || live.values.any { it.lifting }) {
+            dirty = false
+            pump()
+        } else {
+            main.postDelayed({ if (!busy && live.isNotEmpty()) pump() }, HOLD_MS)
+        }
     }
 
     /**
@@ -167,8 +192,13 @@ class Presser private constructor(private val service: AccessibilityService) {
         val until = SystemClock.uptimeMillis() + ANSWER_MS
         main.post(object : Runnable {
             override fun run() {
-                val button = service.windows.mapNotNull { it.root }.filter { it.packageName == "com.android.systemui" }
-                    .firstNotNullOfOrNull { it.findAccessibilityNodeInfosByViewId("android:id/button1").firstOrNull() }
+                val button =
+                    service.windows.mapNotNull { it.root }.filter {
+                        it.packageName == "com.android.systemui"
+                    }
+                        .firstNotNullOfOrNull {
+                            it.findAccessibilityNodeInfosByViewId("android:id/button1").firstOrNull()
+                        }
                 val tapped = button?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
                 if (!tapped && SystemClock.uptimeMillis() < until) main.postDelayed(this, 100)
                 if (!tapped && SystemClock.uptimeMillis() >= until) shots()
@@ -179,7 +209,12 @@ class Presser private constructor(private val service: AccessibilityService) {
     // shots closes Android's question, if it still shows, and shares from
     // screenshots instead.
     private fun shots() {
-        if (service.windows.any { it.isActive && it.root?.packageName == "com.android.systemui" }) service.performGlobalAction(GLOBAL_ACTION_BACK)
+        if (service.windows.any {
+                it.isActive && it.root?.packageName == "com.android.systemui"
+            }
+        ) {
+            service.performGlobalAction(GLOBAL_ACTION_BACK)
+        }
         XenonApp.app.shareShots(service)
     }
 
@@ -210,12 +245,32 @@ class Presser private constructor(private val service: AccessibilityService) {
         val cy = ay.coerceIn(reach, height - reach)
         val ey = (cy + want.coerceIn(-reach, reach)).coerceIn(0f, height - 1f)
         if (abs(ey - cy) < slop) return
-        val swipe = StrokeDescription(Path().apply { moveTo(x, cy); lineTo(x, ey) }, 0, WHEEL_MS, true)
+        val swipe =
+            StrokeDescription(
+                Path().apply {
+                    moveTo(x, cy)
+                    lineTo(x, ey)
+                },
+                0,
+                WHEEL_MS,
+                true
+            )
         wheeling = true
         dispatch(GestureDescription.Builder().addStroke(swipe).build()) { done ->
             if (done) {
-                val still = swipe.continueStroke(Path().apply { moveTo(x, ey); lineTo(x, ey) }, 0, WHEEL_HOLD_MS, false)
-                dispatch(GestureDescription.Builder().addStroke(still).build()) { held -> wheeled(held) }
+                val still =
+                    swipe.continueStroke(
+                        Path().apply {
+                            moveTo(x, ey)
+                            lineTo(x, ey)
+                        },
+                        0,
+                        WHEEL_HOLD_MS,
+                        false
+                    )
+                dispatch(GestureDescription.Builder().addStroke(still).build()) { held ->
+                    wheeled(held)
+                }
             } else {
                 wheeled(done)
             }
@@ -230,10 +285,15 @@ class Presser private constructor(private val service: AccessibilityService) {
     private fun key(name: String) {
         when (name) {
             "back" -> service.performGlobalAction(GLOBAL_ACTION_BACK)
+
             "home" -> service.performGlobalAction(GLOBAL_ACTION_HOME)
+
             "enter" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                focusedField()?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
+                focusedField()?.performAction(
+                    AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id
+                )
             }
+
             "backspace" -> erase()
         }
     }
@@ -243,33 +303,56 @@ class Presser private constructor(private val service: AccessibilityService) {
     private fun text(s: String) {
         val field = focusedField()
         if (field == null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) typing()?.commitText(s, 1, null)
+            if (Build.VERSION.SDK_INT >=
+                Build.VERSION_CODES.TIRAMISU
+            ) {
+                typing()?.commitText(s, 1, null)
+            }
             return
         }
         runCatching { service.typeInto(field, s, clear = false, check = false) }
     }
 
     private fun erase() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) typing()?.let { connection ->
-            val time = SystemClock.uptimeMillis()
-            for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) connection.sendKeyEvent(KeyEvent(time, time, action, KeyEvent.KEYCODE_DEL, 0))
-            return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            typing()?.let { connection ->
+                val time = SystemClock.uptimeMillis()
+                for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+                    connection.sendKeyEvent(
+                        KeyEvent(time, time, action, KeyEvent.KEYCODE_DEL, 0)
+                    )
+                }
+                return
+            }
         }
         val field = focusedField() ?: return
         val now = shownText(field)
         val (start, end) = selection(field, now)
-        val from = if (start < end) start else if (end > 0) now.offsetByCodePoints(end, -1) else return
+        val from = if (start <
+            end
+        ) {
+            start
+        } else if (end > 0) {
+            now.offsetByCodePoints(end, -1)
+        } else {
+            return
+        }
         edit(field, now.removeRange(from, end), from)
     }
 
     // typing is the keyboard's own connection to the focused field. It reaches
     // fields the accessibility tree can't edit, such as Compose's.
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private fun typing(): AccessibilityInputConnection? = service.inputMethod?.takeIf { it.currentInputStarted }?.currentInputConnection
+    private fun typing(): AccessibilityInputConnection? =
+        service.inputMethod?.takeIf { it.currentInputStarted }?.currentInputConnection
 
-    private fun focusedField() = service.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }?.apply { refresh() }
+    private fun focusedField() =
+        service.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }?.apply {
+            refresh()
+        }
 
-    private fun shownText(field: AccessibilityNodeInfo) = field.text?.takeUnless { field.isShowingHintText }?.toString().orEmpty()
+    private fun shownText(field: AccessibilityNodeInfo) =
+        field.text?.takeUnless { field.isShowingHintText }?.toString().orEmpty()
 
     // selection is the field's selection, or its end when it has none.
     private fun selection(field: AccessibilityNodeInfo, now: String): Pair<Int, Int> {
@@ -280,18 +363,25 @@ class Presser private constructor(private val service: AccessibilityService) {
     }
 
     private fun edit(field: AccessibilityNodeInfo, value: String, cursor: Int) {
-        val text = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value) }
+        val text =
+            Bundle().apply {
+                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value)
+            }
         if (!field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, text)) return
-        field.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, Bundle().apply {
-            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, cursor)
-            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, cursor)
-        })
+        field.performAction(
+            AccessibilityNodeInfo.ACTION_SET_SELECTION,
+            Bundle().apply {
+                putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, cursor)
+                putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, cursor)
+            }
+        )
     }
 
     // place is x, y of 0..1 in pixels of the screen as it is turned now.
     private fun place(x: Double, y: Double): Pair<Float, Float> {
         val (width, height) = service.realSize()
-        return (x * width).toFloat().coerceIn(0f, width - 1f) to (y * height).toFloat().coerceIn(0f, height - 1f)
+        return (x * width).toFloat().coerceIn(0f, width - 1f) to
+            (y * height).toFloat().coerceIn(0f, height - 1f)
     }
 
     companion object {

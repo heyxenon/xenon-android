@@ -33,7 +33,14 @@ object Ringer {
     fun start(context: Context, from: String) {
         stop(context)
         play(context)
-        val title = if (from.isEmpty()) context.getString(R.string.ring_ringing_unknown) else context.getString(R.string.ring_ringing_for, XenonApp.app.network.labelOf(from))
+        val title = if (from.isEmpty()) {
+            context.getString(R.string.ring_ringing_unknown)
+        } else {
+            context.getString(
+                R.string.ring_ringing_for,
+                XenonApp.app.network.labelOf(from)
+            )
+        }
         ringing.value = title
         notify(context, title)
     }
@@ -45,7 +52,11 @@ object Ringer {
         player = null
         val volume = volumeBefore
         if (volume != null) {
-            context.getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_ALARM, volume, 0)
+            context.getSystemService(AudioManager::class.java).setStreamVolume(
+                AudioManager.STREAM_ALARM,
+                volume,
+                0
+            )
         }
         volumeBefore = null
         ringing.value = null
@@ -57,7 +68,9 @@ object Ringer {
     private fun play(context: Context) {
         val sound = MediaPlayer()
         try {
-            sound.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+            sound.setAudioAttributes(
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
+            )
             sound.setDataSource(context, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
             sound.isLooping = true
             sound.prepare()
@@ -67,7 +80,11 @@ object Ringer {
         }
         val audio = context.getSystemService(AudioManager::class.java)
         volumeBefore = audio.getStreamVolume(AudioManager.STREAM_ALARM)
-        audio.setStreamVolume(AudioManager.STREAM_ALARM, audio.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
+        audio.setStreamVolume(
+            AudioManager.STREAM_ALARM,
+            audio.getStreamMaxVolume(AudioManager.STREAM_ALARM),
+            0
+        )
         sound.start()
         player = sound
     }
@@ -76,12 +93,25 @@ object Ringer {
     // screen over the lock screen; its Stop button and swiping it away stop.
     private fun notify(context: Context, title: String) {
         val notices = context.getSystemService(NotificationManager::class.java)
-        val channel = NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_HIGH)
-            .setName(context.getString(R.string.ring_channel))
-            .setSound(null, null)
+        val channel =
+            NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_HIGH)
+                .setName(context.getString(R.string.ring_channel))
+                .setSound(null, null)
         NotificationManagerCompat.from(context).createNotificationChannel(channel.build())
-        val screen = PendingIntent.getActivity(context, 0, Intent(context, RingingActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val stop = PendingIntent.getBroadcast(context, 0, Intent(context, Stop::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val screen =
+            PendingIntent.getActivity(
+                context,
+                0,
+                Intent(context, RingingActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE
+            )
+        val stop =
+            PendingIntent.getBroadcast(
+                context,
+                0,
+                Intent(context, Stop::class.java),
+                PendingIntent.FLAG_IMMUTABLE
+            )
         val notice = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
@@ -90,7 +120,9 @@ object Ringer {
             .setFullScreenIntent(screen, true)
             .setContentIntent(screen)
             .setDeleteIntent(stop)
-            .addAction(NotificationCompat.Action.Builder(0, context.getString(R.string.common_stop), stop).build())
+            .addAction(
+                NotificationCompat.Action.Builder(0, context.getString(R.string.common_stop), stop).build()
+            )
             .build()
         notices.notify(Notices.RINGING, notice)
     }

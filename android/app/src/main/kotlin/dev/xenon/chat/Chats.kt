@@ -14,7 +14,7 @@ import org.json.JSONObject
 // Calls run off the main thread, as some take seconds; core/libxenon/chats/README.md describes them.
 class Chats(
     private val call: (name: String, args: String) -> String,
-    private val name: () -> String?,
+    private val name: () -> String?
 ) {
     var list by mutableStateOf(emptyList<Chat>())
         private set
@@ -96,7 +96,8 @@ class Chats(
     // Sending again with the same message ID after a failure doesn't get it answered twice.
     suspend fun send(text: String, message: String) {
         val from = open
-        val args = JSONObject().put("chat", from.orEmpty()).put("text", text).put("message", message)
+        val args =
+            JSONObject().put("chat", from.orEmpty()).put("text", text).put("message", message)
         val chat = JSONObject(xenon("send", args)).getString("chat")
         if (open != from) return // the person opened another chat meanwhile
         if (from == null) {
@@ -133,9 +134,13 @@ class Chats(
                 heardAt["chats"] = heard
                 takeList(JSONArray(body), since = heard)
             }
+
             "turn" -> takeTurn(Turn(JSONObject(body)))
+
             "queue" -> takeQueue(JSONObject(body))
+
             "history" -> takeHistory(JSONObject(body))
+
             "step" -> takeStep(JSONObject(body))
         }
     }
@@ -185,7 +190,11 @@ class Chats(
     }
 
     private fun keepTurn(turn: Turn) {
-        if (turn.state == Turn.RUNNING && !isRunning(turn.chat)) startedAt[turn.chat] = SystemClock.elapsedRealtime()
+        if (turn.state == Turn.RUNNING &&
+            !isRunning(turn.chat)
+        ) {
+            startedAt[turn.chat] = SystemClock.elapsedRealtime()
+        }
         turns[turn.chat] = turn
     }
 
@@ -215,8 +224,12 @@ class Chats(
         for (part in parts(news.getJSONArray("parts"))) {
             val last = shown.lastOrNull()
             shown = when {
-                part is Part.Text && last is Part.Text -> shown.dropLast(1) + Part.Text(last.text + part.text)
-                part is Part.Thought && last is Part.Thought -> shown.dropLast(1) + Part.Thought(last.text + part.text)
+                part is Part.Text && last is Part.Text -> shown.dropLast(1) +
+                    Part.Text(last.text + part.text)
+
+                part is Part.Thought && last is Part.Thought -> shown.dropLast(1) +
+                    Part.Thought(last.text + part.text)
+
                 else -> shown + part
             }
         }
@@ -290,7 +303,9 @@ class Entry(json: JSONObject) {
 
 sealed interface Part {
     data class Text(val text: String) : Part
+
     data class Thought(val text: String) : Part
+
     data class Call(val tool: String) : Part
 }
 

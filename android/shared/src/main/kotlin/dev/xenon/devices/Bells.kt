@@ -34,16 +34,24 @@ class Bells(private val context: Context, private val keys: Keys) {
     private val rang = context.getSharedPreferences("doorbell-rang", Context.MODE_PRIVATE) // each doorbell's last ring number
     private val doors = ConcurrentHashMap<String, BluetoothGatt>() // by address
     private val subscribed = ConcurrentHashMap.newKeySet<String>()
+
     // Doors whose link dropped before this device subscribed, as one that also
     // serves an encrypted keyboard asks to pair: never connected to again, so
     // the person isn't asked over and over.
     private val refused = ConcurrentHashMap.newKeySet<String>()
+
     @Volatile private var scanning = false
 
     private val found = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             val device = result.device
-            if (!doors.containsKey(device.address) && device.address !in refused) device.connectGatt(context, false, listening, BluetoothDevice.TRANSPORT_LE)?.let { doors[device.address] = it }
+            if (!doors.containsKey(device.address) &&
+                device.address !in refused
+            ) {
+                device.connectGatt(context, false, listening, BluetoothDevice.TRANSPORT_LE)?.let {
+                    doors[device.address] = it
+                }
+            }
         }
     }
 
@@ -51,6 +59,7 @@ class Bells(private val context: Context, private val keys: Keys) {
         override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, state: Int) {
             when (state) {
                 BluetoothProfile.STATE_CONNECTED -> gatt.discoverServices()
+
                 BluetoothProfile.STATE_DISCONNECTED -> {
                     val address = gatt.device.address
                     if (!subscribed.remove(address)) refused.add(address)
@@ -61,11 +70,16 @@ class Bells(private val context: Context, private val keys: Keys) {
         }
 
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
-            val bell = gatt.getService(Doorbell.SERVICE)?.getCharacteristic(Doorbell.BELL) ?: return gatt.disconnect()
+            val bell =
+                gatt.getService(Doorbell.SERVICE)?.getCharacteristic(Doorbell.BELL)
+                    ?: return gatt.disconnect()
             gatt.setCharacteristicNotification(bell, true)
             val subscription = bell.getDescriptor(Doorbell.SUBSCRIPTION) ?: return
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                gatt.writeDescriptor(subscription, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+                gatt.writeDescriptor(
+                    subscription,
+                    BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                )
             } else {
                 @Suppress("DEPRECATION")
                 subscription.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
@@ -74,16 +88,27 @@ class Bells(private val context: Context, private val keys: Keys) {
             }
         }
 
-        override fun onDescriptorWrite(gatt: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
+        override fun onDescriptorWrite(
+            gatt: BluetoothGatt,
+            descriptor: BluetoothGattDescriptor,
+            status: Int
+        ) {
             if (status == BluetoothGatt.GATT_SUCCESS) subscribed.add(gatt.device.address)
         }
 
-        override fun onCharacteristicChanged(gatt: BluetoothGatt, bell: BluetoothGattCharacteristic, value: ByteArray) {
+        override fun onCharacteristicChanged(
+            gatt: BluetoothGatt,
+            bell: BluetoothGattCharacteristic,
+            value: ByteArray
+        ) {
             answer(gatt, bell, value)
         }
 
         @Deprecated("Android 12 and older")
-        override fun onCharacteristicChanged(gatt: BluetoothGatt, bell: BluetoothGattCharacteristic) {
+        override fun onCharacteristicChanged(
+            gatt: BluetoothGatt,
+            bell: BluetoothGattCharacteristic
+        ) {
             @Suppress("DEPRECATION")
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) answer(gatt, bell, bell.value)
         }
@@ -116,11 +141,15 @@ class Bells(private val context: Context, private val keys: Keys) {
         val parts = String(value).split(" ")
         val number = parts.getOrNull(0)?.toLongOrNull() ?: return
         val signature = parts.getOrNull(1) ?: return
-        val doorbells = keys["doorbells"]?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return
+        val doorbells =
+            keys["doorbells"]?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return
         val me = doorbells.optString("device")
         val bells = doorbells.optJSONObject("bells") ?: return
         val signer = bells.keys().asSequence().firstOrNull { name ->
-            MessageDigest.isEqual(sign(secretOf(bells, name), "ring", me, number).toByteArray(), signature.toByteArray())
+            MessageDigest.isEqual(
+                sign(secretOf(bells, name), "ring", me, number).toByteArray(),
+                signature.toByteArray()
+            )
         } ?: return
         if (number <= rang.getLong(signer, 0)) return // a ring heard again gets no answer
         rang.edit().putLong(signer, number).apply()
@@ -135,12 +164,15 @@ class Bells(private val context: Context, private val keys: Keys) {
         }
     }
 
-    private fun secretOf(bells: JSONObject, name: String) = Base64.getDecoder().decode(bells.getString(name))
+    private fun secretOf(bells: JSONObject, name: String) =
+        Base64.getDecoder().decode(bells.getString(name))
 
     // sign is Go's signature (control/bell.go): the first half of
     // HMAC-SHA256 of "<what> <device> <number>", in hex.
     private fun sign(secret: ByteArray, what: String, device: String, number: Long): String {
         val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(secret, "HmacSHA256")) }
-        return mac.doFinal("$what $device $number".toByteArray()).take(16).joinToString("") { "%02x".format(it) }
+        return mac.doFinal("$what $device $number".toByteArray()).take(16).joinToString("") {
+            "%02x".format(it)
+        }
     }
 }

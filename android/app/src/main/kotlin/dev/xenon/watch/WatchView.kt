@@ -73,19 +73,43 @@ fun WatchView(device: String, call: Call, modifier: Modifier) {
             bar = false
         }
     }
-    Box(modifier.background(XenonTheme.colors.video).pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false); bar = true } }) {
+    Box(
+        modifier.background(XenonTheme.colors.video).pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false)
+                bar = true
+            }
+        }
+    ) {
         if (XenonApp.watching != null) {
             Picture(device, controlling, call, Modifier.fillMaxSize())
         } else {
-            Box(Modifier.fillMaxSize().touches().padding(Space.xl), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.control_no_picture, XenonApp.app.network.labelOf(device)), textAlign = TextAlign.Center, color = XenonTheme.colors.onPill)
+            Box(
+                Modifier.fillMaxSize().touches().padding(Space.xl),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    stringResource(
+                        R.string.control_no_picture,
+                        XenonApp.app.network.labelOf(device)
+                    ),
+                    textAlign = TextAlign.Center,
+                    color = XenonTheme.colors.onPill
+                )
             }
         }
         // In the corner, only the picture shows.
         if (!MainActivity.inCorner) {
-            Column(Modifier.align(Alignment.BottomCenter).padding(Space.m), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier.align(Alignment.BottomCenter).padding(Space.m),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 if (controlling && typing) {
-                    Surface(Modifier.padding(bottom = Space.s), shape = RoundedCornerShape(Look.Radius.panel), color = XenonTheme.colors.container) { Typing(device) }
+                    Surface(
+                        Modifier.padding(bottom = Space.s),
+                        shape = RoundedCornerShape(Look.Radius.panel),
+                        color = XenonTheme.colors.container
+                    ) { Typing(device) }
                 }
                 AnimatedVisibility(bar || typing, enter = fadeIn(), exit = fadeOut()) {
                     Bar(device, controlling, { typing = !typing }, call, close)
@@ -98,36 +122,70 @@ fun WatchView(device: String, call: Call, modifier: Modifier) {
 // The bar over the picture: the device's name, then icons to control it, type,
 // go small and close; each icon's word is for screen readers.
 @Composable
-private fun Bar(device: String, controlling: Boolean, toggleTyping: () -> Unit, call: Call, close: () -> Unit) {
+private fun Bar(
+    device: String,
+    controlling: Boolean,
+    toggleTyping: () -> Unit,
+    call: Call,
+    close: () -> Unit
+) {
     val peer = XenonApp.app.network.peers.find { it.name == device }
     val label = XenonApp.app.network.labelOf(device)
     val activity = LocalActivity.current
-    Surface(shape = RoundedCornerShape(Look.Radius.panel), color = XenonTheme.colors.pill, contentColor = XenonTheme.colors.onPill) {
+    Surface(
+        shape = RoundedCornerShape(Look.Radius.panel),
+        color = XenonTheme.colors.pill,
+        contentColor = XenonTheme.colors.onPill
+    ) {
         Column(Modifier.padding(horizontal = Space.m, vertical = Space.xs)) {
             Said()
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(label, Modifier.padding(end = Space.s), style = MaterialTheme.typography.labelMedium)
+                Text(
+                    label,
+                    Modifier.padding(end = Space.s),
+                    style = MaterialTheme.typography.labelMedium
+                )
                 if (controlling || (peer != null && pressable(peer))) {
                     IconToggleButton(controlling, { on ->
-                        if (!on) call("release", JSONObject().put("target", device)) { XenonApp.controlling = null }
-                        else if (peer != null) control(peer, call)
+                        if (!on) {
+                            call("release", JSONObject().put("target", device)) {
+                                XenonApp.controlling = null
+                            }
+                        } else if (peer != null) {
+                            control(peer, call)
+                        }
                     }) {
                         Icon(
                             painterResource(R.drawable.icon_control),
-                            stringResource(if (controlling) R.string.watching_stop_controlling else R.string.watching_take_control),
-                            tint = if (controlling) XenonTheme.colors.markBlue else LocalContentColor.current,
+                            stringResource(
+                                if (controlling) R.string.watching_stop_controlling else R.string.watching_take_control
+                            ),
+                            tint = if (controlling) XenonTheme.colors.markBlue else LocalContentColor.current
                         )
                     }
                 }
                 if (controlling) {
-                    IconButton(onClick = toggleTyping) { Icon(painterResource(R.drawable.icon_keyboard), stringResource(R.string.watching_keyboard)) }
+                    IconButton(onClick = toggleTyping) {
+                        Icon(
+                            painterResource(R.drawable.icon_keyboard),
+                            stringResource(R.string.watching_keyboard)
+                        )
+                    }
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     IconButton(onClick = { activity?.toCorner() }) {
-                        Icon(painterResource(R.drawable.icon_pip), stringResource(R.string.control_small))
+                        Icon(
+                            painterResource(R.drawable.icon_pip),
+                            stringResource(R.string.control_small)
+                        )
                     }
                 }
-                IconButton(onClick = close) { Icon(painterResource(R.drawable.icon_close), stringResource(R.string.common_stop)) }
+                IconButton(onClick = close) {
+                    Icon(
+                        painterResource(R.drawable.icon_close),
+                        stringResource(R.string.common_stop)
+                    )
+                }
             }
         }
     }
@@ -164,7 +222,9 @@ private fun Typing(device: String) {
             repeat(typed.codePointCount(same, typed.length)) { key("backspace") }
             if (now.length > same) XenonApp.app.send(JSONObject().put("text", now.substring(same)))
             typed = now
-        }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.control_type_on, XenonApp.app.network.labelOf(device))) })
+        }, Modifier.fillMaxWidth(), placeholder = {
+            Text(stringResource(R.string.control_type_on, XenonApp.app.network.labelOf(device)))
+        })
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             TextButton(onClick = { key("back") }) { Text(stringResource(R.string.common_back)) }
             TextButton(onClick = { key("home") }) { Text(stringResource(R.string.control_home)) }
@@ -178,7 +238,11 @@ private fun Typing(device: String) {
 
 // key presses the key named name and lets it go.
 private fun key(name: String) {
-    for (down in listOf(true, false)) XenonApp.app.send(JSONObject().put("key", JSONObject().put("name", name).put("down", down)))
+    for (down in listOf(true, false)) {
+        XenonApp.app.send(
+            JSONObject().put("key", JSONObject().put("name", name).put("down", down))
+        )
+    }
 }
 
 private const val BAR_SHOWN_MS = 4_000L

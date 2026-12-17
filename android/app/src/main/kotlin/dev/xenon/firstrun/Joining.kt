@@ -46,7 +46,7 @@ fun SignIn(link: String) {
                 (context as? MainActivity)?.openSignIn(link)
                 opened = true
             },
-            Modifier.padding(top = Space.s),
+            Modifier.padding(top = Space.s)
         ) { Text(stringResource(R.string.join_sign_in)) }
         if (opened) Busy(stringResource(R.string.join_waiting))
     }
@@ -78,7 +78,7 @@ fun JoinByCode(code: String) {
             // Read digit by digit, not as two numbers.
             Modifier.semantics { contentDescription = code.toList().joinToString(" ") },
             style = MaterialTheme.typography.displayMedium,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.primary
         )
         Line(stringResource(R.string.tv_code_how))
     }
@@ -89,21 +89,25 @@ fun JoinFailed(error: String, tryAgain: () -> Unit) {
     Opening {
         Title(stringResource(R.string.join_couldnt))
         Line(said(error))
-        Button(onClick = tryAgain, Modifier.padding(top = Space.s)) { Text(stringResource(R.string.common_try_again)) }
+        Button(onClick = tryAgain, Modifier.padding(top = Space.s)) {
+            Text(stringResource(R.string.common_try_again))
+        }
     }
 }
 
 @Composable
 fun Opening(content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.xl),
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(
+            Space.xl
+        ),
         verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column(
             Modifier.widthIn(max = 420.dp),
             verticalArrangement = Arrangement.spacedBy(Space.l),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Mark(72.dp, Modifier.padding(bottom = Space.s).landsTheSplash())
             content()

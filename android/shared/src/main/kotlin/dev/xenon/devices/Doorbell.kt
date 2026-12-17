@@ -33,12 +33,18 @@ class Doorbell(private val context: Context, private val keyboardHost: () -> Blu
     private val bell = BluetoothGattCharacteristic(
         BELL,
         BluetoothGattCharacteristic.PROPERTY_NOTIFY or BluetoothGattCharacteristic.PROPERTY_WRITE,
-        BluetoothGattCharacteristic.PERMISSION_WRITE,
+        BluetoothGattCharacteristic.PERMISSION_WRITE
     ).apply {
-        addDescriptor(BluetoothGattDescriptor(SUBSCRIPTION, BluetoothGattDescriptor.PERMISSION_READ or BluetoothGattDescriptor.PERMISSION_WRITE))
+        addDescriptor(
+            BluetoothGattDescriptor(
+                SUBSCRIPTION,
+                BluetoothGattDescriptor.PERMISSION_READ or BluetoothGattDescriptor.PERMISSION_WRITE
+            )
+        )
     }
     private val subscribed = ConcurrentHashMap.newKeySet<BluetoothDevice>()
     private val waiting = ConcurrentHashMap<String, CompletableFuture<BluetoothDevice>>() // each ring's waiter, by the answer it waits for
+
     @Volatile private var server: BluetoothGattServer? = null
 
     private val callback = object : BluetoothGattServerCallback() {
@@ -46,14 +52,52 @@ class Doorbell(private val context: Context, private val keyboardHost: () -> Blu
             if (state == BluetoothProfile.STATE_DISCONNECTED) subscribed.remove(device)
         }
 
-        override fun onCharacteristicWriteRequest(device: BluetoothDevice, requestId: Int, characteristic: BluetoothGattCharacteristic, preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray) {
-            if (responseNeeded) server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, 0, null)
+        override fun onCharacteristicWriteRequest(
+            device: BluetoothDevice,
+            requestId: Int,
+            characteristic: BluetoothGattCharacteristic,
+            preparedWrite: Boolean,
+            responseNeeded: Boolean,
+            offset: Int,
+            value: ByteArray
+        ) {
+            if (responseNeeded) {
+                server?.sendResponse(
+                    device,
+                    requestId,
+                    BluetoothGatt.GATT_SUCCESS,
+                    0,
+                    null
+                )
+            }
             waiting[String(value)]?.complete(device)
         }
 
-        override fun onDescriptorWriteRequest(device: BluetoothDevice, requestId: Int, descriptor: BluetoothGattDescriptor, preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray) {
-            if (value.contentEquals(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)) subscribed.add(device) else subscribed.remove(device)
-            if (responseNeeded) server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, 0, null)
+        override fun onDescriptorWriteRequest(
+            device: BluetoothDevice,
+            requestId: Int,
+            descriptor: BluetoothGattDescriptor,
+            preparedWrite: Boolean,
+            responseNeeded: Boolean,
+            offset: Int,
+            value: ByteArray
+        ) {
+            if (value.contentEquals(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)) {
+                subscribed.add(
+                    device
+                )
+            } else {
+                subscribed.remove(device)
+            }
+            if (responseNeeded) {
+                server?.sendResponse(
+                    device,
+                    requestId,
+                    BluetoothGatt.GATT_SUCCESS,
+                    0,
+                    null
+                )
+            }
         }
     }
 
@@ -64,7 +108,11 @@ class Doorbell(private val context: Context, private val keyboardHost: () -> Blu
     fun serve() {
         if (server != null) return
         val opened = manager.openGattServer(context, callback) ?: throw failure("bluetooth.off")
-        opened.addService(BluetoothGattService(SERVICE, BluetoothGattService.SERVICE_TYPE_PRIMARY).apply { addCharacteristic(bell) })
+        opened.addService(
+            BluetoothGattService(SERVICE, BluetoothGattService.SERVICE_TYPE_PRIMARY).apply {
+                addCharacteristic(bell)
+            }
+        )
         server = opened
         // Dropping a stale link has an iPhone subscribe again, but never the keyboard's own link.
         for (device in manager.getConnectedDevices(BluetoothProfile.GATT_SERVER)) {
@@ -75,7 +123,11 @@ class Doorbell(private val context: Context, private val keyboardHost: () -> Blu
             .setConnectable(true)
             .setTimeout(0)
             .build()
-        manager.adapter.bluetoothLeAdvertiser?.startAdvertising(settings, AdvertiseData.Builder().addServiceUuid(ParcelUuid(SERVICE)).build(), advertised)
+        manager.adapter.bluetoothLeAdvertiser?.startAdvertising(
+            settings,
+            AdvertiseData.Builder().addServiceUuid(ParcelUuid(SERVICE)).build(),
+            advertised
+        )
     }
 
     /** ring tells every subscribed device Go's signed ring, "<number> <signature>", for device, and returns the one that writes answer back. */

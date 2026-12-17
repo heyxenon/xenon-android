@@ -28,7 +28,7 @@ fun Picker(label: String, names: List<String>, chosen: Int, onChoose: (Int) -> U
             readOnly = true,
             singleLine = true,
             label = { Text(label) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) }
         )
         ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             names.forEachIndexed { index, name ->
@@ -38,7 +38,7 @@ fun Picker(label: String, names: List<String>, chosen: Int, onChoose: (Int) -> U
                         onChoose(index)
                         open = false
                     },
-                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
                 )
             }
         }

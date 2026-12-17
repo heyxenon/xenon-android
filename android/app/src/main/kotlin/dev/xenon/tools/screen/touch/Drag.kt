@@ -19,6 +19,10 @@ class Drag : Tool {
         val millis = if (args.has("seconds")) (args.getDouble("seconds") * 1000).toLong() else ScreenService.SWIPE_MS
         screen.cursor.drag(from, to, millis)
         screen.swipe(from, to, millis)
-        return screen.looked("Dragged from ${args.getInt("from_x")}, ${args.getInt("from_y")} to ${args.getInt("to_x")}, ${args.getInt("to_y")}")
+        return screen.looked(
+            "Dragged from ${args.getInt("from_x")}, ${args.getInt("from_y")} to ${args.getInt(
+                "to_x"
+            )}, ${args.getInt("to_y")}"
+        )
     }
 }

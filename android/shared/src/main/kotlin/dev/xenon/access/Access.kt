@@ -15,8 +15,13 @@ sealed class Access(@StringRes val what: Int, @StringRes val needs: Int) {
 }
 
 // Permission is a runtime permission, asked for in the system dialog.
-class Permission(val name: String, @StringRes what: Int, @StringRes needs: Int = R.string.access_needs) : Access(what, needs) {
-    override fun granted(context: Context) = context.checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED
+class Permission(
+    val name: String,
+    @StringRes what: Int,
+    @StringRes needs: Int = R.string.access_needs
+) : Access(what, needs) {
+    override fun granted(context: Context) =
+        context.checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED
 }
 
 // Setting is access only the Settings app grants, like an accessibility
@@ -25,7 +30,7 @@ class Setting(
     val screen: Intent,
     @StringRes what: Int,
     @StringRes needs: Int = R.string.access_needs,
-    private val on: (Context) -> Boolean,
+    private val on: (Context) -> Boolean
 ) : Access(what, needs) {
     override fun granted(context: Context) = on(context)
 }
@@ -33,7 +38,8 @@ class Setting(
 // InFront is xenon's screen in front: Android lets an app start another
 // app's screen only from there, unless something else exempts it. xenon can't
 // ask for it, so the model gets askToOpen, which asks the person to open xenon.
-class InFront(@StringRes val askToOpen: Int) : Access(R.string.access_to_be_open, R.string.access_needs) {
+class InFront(@StringRes val askToOpen: Int) :
+    Access(R.string.access_to_be_open, R.string.access_needs) {
     override fun granted(context: Context) =
         ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
 }

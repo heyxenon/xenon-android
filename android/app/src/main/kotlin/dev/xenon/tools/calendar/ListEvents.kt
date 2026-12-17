@@ -25,7 +25,11 @@ class ListEvents(private val context: Context) : Tool {
                 val begin = rows.getLong(beginColumn)
                 val end = rows.getLong(endColumn)
                 val allDay = rows.getInt(allDayColumn) == 1
-                val event = JSONObject().put("title", rows.getString(titleColumn).orEmpty()).put("all_day", allDay)
+                val event =
+                    JSONObject().put("title", rows.getString(titleColumn).orEmpty()).put(
+                        "all_day",
+                        allDay
+                    )
                 if (allDay) {
                     // A day-long event ends at the next midnight, so its last day is a moment before.
                     event.put("start", utcDate(begin)).put("end", utcDate(end - 1))

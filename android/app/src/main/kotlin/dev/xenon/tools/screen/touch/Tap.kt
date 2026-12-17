@@ -22,7 +22,14 @@ class Tap : Tool {
         val result = screen.looked("Tapped ${element.ref} “${element.label}”")
         // A look that failed read nothing new to compare.
         val after = screen.latest
-        if (after !== before) result.put("checked", if (after == before) "no visible change" else "the screen changed")
+        if (after !==
+            before
+        ) {
+            result.put(
+                "checked",
+                if (after == before) "no visible change" else "the screen changed"
+            )
+        }
         return result
     }
 
@@ -36,7 +43,11 @@ class Tap : Tool {
             screen.acting()
             val node = element.node
             val inFrontWindow = node.windowId == screen.rootInActiveWindow?.windowId
-            if (!inFrontWindow || !node.refresh() || !node.isVisibleToUser) throw failure("tools.element_gone", "element" to element.ref)
+            if (!inFrontWindow || !node.refresh() ||
+                !node.isVisibleToUser
+            ) {
+                throw failure("tools.element_gone", "element" to element.ref)
+            }
             val centre = node.centreNow()
             screen.cursor.tap(centre)
             val clicked = node.isClickable && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)

@@ -17,6 +17,8 @@ object Notices {
 
 // noticeIn starts a notice in channel, made first if Android has channels (8 and later).
 fun Context.noticeIn(channel: String, name: String, importance: Int): NotificationCompat.Builder {
-    NotificationManagerCompat.from(this).createNotificationChannel(NotificationChannelCompat.Builder(channel, importance).setName(name).build())
+    NotificationManagerCompat.from(this).createNotificationChannel(
+        NotificationChannelCompat.Builder(channel, importance).setName(name).build()
+    )
     return NotificationCompat.Builder(this, channel)
 }

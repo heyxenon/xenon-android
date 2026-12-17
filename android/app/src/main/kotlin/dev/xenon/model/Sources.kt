@@ -22,7 +22,7 @@ data class Source(
     val why: String,
     val inUse: Boolean,
     val downloaded: Int, // the percent of a local model downloaded, while it starts
-    val notDownloaded: Boolean, // a model xenon offers, in use but not downloaded yet
+    val notDownloaded: Boolean // a model xenon offers, in use but not downloaded yet
 ) {
     constructor(json: JSONObject) : this(
         json.getString("id"),
@@ -35,7 +35,7 @@ data class Source(
         json.optString("why"),
         json.optBoolean("inUse"),
         json.optInt("downloaded"),
-        json.optBoolean("notDownloaded"),
+        json.optBoolean("notDownloaded")
     )
 }
 
@@ -55,6 +55,8 @@ class Sources(private val call: (name: String, args: String) -> String) {
 
     // It fails for the source in use.
     suspend fun remove(source: Source) {
-        withContext(Dispatchers.IO) { call("source.remove", JSONObject().put("id", source.id).toString()) }
+        withContext(Dispatchers.IO) {
+            call("source.remove", JSONObject().put("id", source.id).toString())
+        }
     }
 }

@@ -20,24 +20,32 @@ fun VoiceSection(voice: Voice) {
     ListItem(
         headlineContent = { Text(stringResource(R.string.voice_wake)) },
         supportingContent = { Text(wakeLine(voice)) },
-        trailingContent = { Switch(voice.wake, { withMic(it, voice::wake) }) },
+        trailingContent = { Switch(voice.wake, { withMic(it, voice::wake) }) }
     )
     ListItem(
         headlineContent = { Text(stringResource(R.string.voice_only_mine)) },
-        trailingContent = { Switch(voice.onlyMine, voice::onlyMine) },
+        trailingContent = { Switch(voice.onlyMine, voice::onlyMine) }
     )
     if (voice.onlyMine) {
         ListItem(
             headlineContent = { Text(stringResource(R.string.voice_teach)) },
-            supportingContent = { Text(stringResource(if (voice.knowsYou) R.string.voice_knows_you else R.string.voice_not_taught)) },
+            supportingContent = {
+                Text(
+                    stringResource(
+                        if (voice.knowsYou) R.string.voice_knows_you else R.string.voice_not_taught
+                    )
+                )
+            },
             trailingContent = { Icon(painterResource(R.drawable.icon_chevron_right), null) },
-            modifier = Modifier.clickable { voice.learn() },
+            modifier = Modifier.clickable { voice.learn() }
         )
     }
     ListItem(
         headlineContent = { Text(stringResource(R.string.voice_natural)) },
-        supportingContent = { Text(voice.noNatural ?: stringResource(R.string.voice_natural_about)) },
-        trailingContent = { Switch(voice.natural, voice::natural) },
+        supportingContent = {
+            Text(voice.noNatural ?: stringResource(R.string.voice_natural_about))
+        },
+        trailingContent = { Switch(voice.natural, voice::natural) }
     )
 }
 

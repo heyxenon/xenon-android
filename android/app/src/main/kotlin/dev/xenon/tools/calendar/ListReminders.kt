@@ -22,7 +22,13 @@ class ListReminders(private val context: Context) : Tool {
         }.build()
         val columns = arrayOf(Instances.TITLE, Instances.BEGIN, Instances.ALL_DAY)
         val reminders = JSONArray()
-        context.contentResolver.query(nextYear, columns, "${Instances.HAS_ALARM} = 1", null, Instances.BEGIN)?.use { rows ->
+        context.contentResolver.query(
+            nextYear,
+            columns,
+            "${Instances.HAS_ALARM} = 1",
+            null,
+            Instances.BEGIN
+        )?.use { rows ->
             val titleColumn = rows.getColumnIndexOrThrow(Instances.TITLE)
             val beginColumn = rows.getColumnIndexOrThrow(Instances.BEGIN)
             val allDayColumn = rows.getColumnIndexOrThrow(Instances.ALL_DAY)

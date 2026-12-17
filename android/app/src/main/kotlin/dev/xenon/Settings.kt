@@ -7,11 +7,19 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 // Model is the model the agent thinks with, and the key to reach it; providerName is for people.
-data class Model(val provider: String, val name: String, val key: String, val providerName: String = provider)
+data class Model(
+    val provider: String,
+    val name: String,
+    val key: String,
+    val providerName: String = provider
+)
 
 // settings describes this phone or TV to Xenon. A TV has no browser to sign in with, so it joins with a code.
 fun settings(context: Context, tools: AppTools, model: Model?, thinkOn: String?): JSONObject =
-    context.joinSettings(if (context.isTv) "tv" else "phone", if (context.isTv) "androidtv" else "android")
+    context.joinSettings(
+        if (context.isTv) "tv" else "phone",
+        if (context.isTv) "androidtv" else "android"
+    )
         .put("tools", JSONArray(tools.names))
         .put("joinWithCode", context.isTv)
         .put("model", who(model, thinkOn))

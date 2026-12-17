@@ -14,7 +14,8 @@ import dev.xenon.shared.R
 @Composable
 fun MicButton(voice: Voice) {
     val withMic = rememberMic(voice)
-    val label = stringResource(if (voice.talking) R.string.voice_stop_talking else R.string.voice_talk)
+    val label =
+        stringResource(if (voice.talking) R.string.voice_stop_talking else R.string.voice_talk)
     FilledIconToggleButton(voice.talking, { withMic(it, voice::talk) }) {
         Icon(painterResource(R.drawable.icon_mic), label, Modifier.size(20.dp))
     }

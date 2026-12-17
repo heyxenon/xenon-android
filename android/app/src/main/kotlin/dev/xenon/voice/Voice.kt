@@ -19,12 +19,21 @@ import org.json.JSONObject
  * service so it keeps hearing behind Home and locked, says what Go says, and
  * holds what the screens show of it.
  */
-class Voice(private val context: Context, private val call: (String, String) -> String, hear: (ByteArray) -> Unit) {
+class Voice(
+    private val context: Context,
+    private val call: (String, String) -> String,
+    hear: (ByteArray) -> Unit
+) {
     private val main = Handler(Looper.getMainLooper())
     private val saved = context.getSharedPreferences("voice", Context.MODE_PRIVATE)
     private val service = VoiceService(context)
     private val echo = Echo.open() // one for the mic and the speaker: it cancels what one plays from what the other hears
-    private val mic = Mic(echo, hear, { loud -> main.post { level = loud } }) { main.post(::tellHearing) } // Go starts the wake word over after a silence
+    private val mic =
+        Mic(echo, hear, { loud ->
+            main.post {
+                level = loud
+            }
+        }) { main.post(::tellHearing) } // Go starts the wake word over after a silence
     private var chat: String? = null // the chat on screen, which talking and a wake start in
 
     /** mouth says what Go says: the phone's Speaker, or a test's Clock. */
@@ -38,6 +47,7 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         private set
     var talking by mutableStateOf(false)
         private set
+
     /** speaking is on while the person hears xenon, or will, as Go says. */
     var speaking by mutableStateOf(false)
         private set
@@ -118,7 +128,9 @@ class Voice(private val context: Context, private val call: (String, String) -> 
 
     fun talk(on: Boolean) {
         line = null
-        call("talk", JSONObject().put("chat", chat.orEmpty()).put("on", on), ::teachFirst) { talked(on) }
+        call("talk", JSONObject().put("chat", chat.orEmpty()).put("on", on), ::teachFirst) {
+            talked(on)
+        }
     }
 
     /** learn shows the teaching page; wakeAfter turns the wake word on once it is done. */
@@ -155,24 +167,35 @@ class Voice(private val context: Context, private val call: (String, String) -> 
     fun event(topic: String, body: JSONObject) {
         when (topic) {
             "hearing" -> hearing(body)
+
             "heard" -> {
                 words = body.getString("words")
                 if (words.isBlank()) return
                 notYou = false
                 line = null // it hears again
             }
+
             "not_owner" -> notYou = true
+
             "woke", "talk" -> {
-                body.optString("chat").ifEmpty { null }?.takeIf { it != chat }?.let { talkingIn = it }
+                body.optString("chat").ifEmpty { null }?.takeIf { it != chat }?.let {
+                    talkingIn = it
+                }
                 talked(topic == "woke" || body.getBoolean("on"))
                 body.optString("why").ifEmpty { null }?.let { line = context.said(it) } // the turn heard didn't go
             }
+
             "speaking" -> {
                 speaking = body.getBoolean("on")
                 listen()
             }
+
             "owner" -> owner(body)
-            "taught" -> lesson?.kept(body.opt("read")?.let { context.said(it.toString()) }, body.opt("why")?.let { context.said(it.toString()) })
+
+            "taught" -> lesson?.kept(
+                body.opt("read")?.let { context.said(it.toString()) },
+                body.opt("why")?.let { context.said(it.toString()) }
+            )
         }
     }
 
@@ -200,7 +223,11 @@ class Voice(private val context: Context, private val call: (String, String) -> 
         call("teach", JSONObject().put("on", false)) {}
         notYou = false
         listen()
-        if (lesson.wakeAfter) wake(true) else if (wake) tellHearing()
+        if (lesson.wakeAfter) {
+            wake(true)
+        } else if (wake) {
+            tellHearing()
+        }
     }
 
     // talked shows talking on or off, whoever turned it; turned on, an old line no longer holds.
@@ -223,8 +250,12 @@ class Voice(private val context: Context, private val call: (String, String) -> 
     // tellHearing tells Go whether the wake word is on, the chat it talks in, whether the mic cancels echo,
     // whether anyone's voice is answered, and whether xenon speaks in the natural voice; each time, Go also starts the wake word over, as after the mic opens.
     private fun tellHearing() {
-        val args = JSONObject().put("wake", wake).put("chat", chat.orEmpty()).put("cancelsEcho", AcousticEchoCanceler.isAvailable())
-            .put("anyone", !onlyMine).put("natural", natural)
+        val args =
+            JSONObject().put("wake", wake).put("chat", chat.orEmpty()).put(
+                "cancelsEcho",
+                AcousticEchoCanceler.isAvailable()
+            )
+                .put("anyone", !onlyMine).put("natural", natural)
         call("hearing", args, ::teachFirst) {}
     }
 
@@ -269,7 +300,12 @@ class Voice(private val context: Context, private val call: (String, String) -> 
     }
 
     // call makes a call to Go off the main thread, then does done with its answer on the main thread, or failed with Go's why.
-    private fun call(name: String, args: JSONObject, failed: (String) -> Unit = { line = context.said(it) }, done: (String) -> Unit) {
+    private fun call(
+        name: String,
+        args: JSONObject,
+        failed: (String) -> Unit = { line = context.said(it) },
+        done: (String) -> Unit
+    ) {
         thread {
             val answer = runCatching { call(name, args.toString()) }
             main.post { answer.fold(done) { failed(it.message.orEmpty()) } }
@@ -278,7 +314,8 @@ class Voice(private val context: Context, private val call: (String, String) -> 
 
     companion object {
         /** TOPICS are the events Voice takes; "speak" and "hush" go straight to the mouth, in Go's order. */
-        val TOPICS = setOf("hearing", "heard", "not_owner", "woke", "talk", "speaking", "owner", "taught")
+        val TOPICS =
+            setOf("hearing", "heard", "not_owner", "woke", "talk", "speaking", "owner", "taught")
         private const val WAKE = "wake"
         private const val ONLY_MINE = "only_mine"
         private const val NATURAL = "natural"

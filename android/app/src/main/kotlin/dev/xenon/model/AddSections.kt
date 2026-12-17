@@ -43,26 +43,55 @@ fun AddSections(app: XenonApp) {
             SignInRow(app, chatGPT)
             RowDivider()
         }
-        ChoiceRow(stringResource(R.string.model_use_key), null, ChoiceMark.None, icon = R.drawable.icon_key, trailing = { Chevron() }) {
+        ChoiceRow(
+            stringResource(R.string.model_use_key),
+            null,
+            ChoiceMark.None,
+            icon = R.drawable.icon_key,
+            trailing = { Chevron() }
+        ) {
             sheet = AddSheet.Key
         }
         RowDivider()
-        ChoiceRow(stringResource(R.string.model_use_server), null, ChoiceMark.None, icon = R.drawable.icon_key, trailing = { Chevron() }) {
+        ChoiceRow(
+            stringResource(R.string.model_use_server),
+            null,
+            ChoiceMark.None,
+            icon = R.drawable.icon_key,
+            trailing = { Chevron() }
+        ) {
             sheet = AddSheet.Server
         }
         RowDivider()
-        ChoiceRow(stringResource(R.string.model_download), null, ChoiceMark.None, icon = R.drawable.icon_download, trailing = { Chevron() }) {
+        ChoiceRow(
+            stringResource(R.string.model_download),
+            null,
+            ChoiceMark.None,
+            icon = R.drawable.icon_download,
+            trailing = { Chevron() }
+        ) {
             sheet = AddSheet.Download
         }
     }
     when (sheet) {
         AddSheet.Key -> Sheet(stringResource(R.string.model_use_key), close) {
-            Column(Modifier.padding(horizontal = Space.l), verticalArrangement = Arrangement.spacedBy(Space.m)) { KeyForm(app, close) }
+            Column(
+                Modifier.padding(horizontal = Space.l),
+                verticalArrangement = Arrangement.spacedBy(Space.m)
+            ) { KeyForm(app, close) }
         }
+
         AddSheet.Server -> Sheet(stringResource(R.string.model_use_server), close) {
-            Column(Modifier.padding(horizontal = Space.l), verticalArrangement = Arrangement.spacedBy(Space.m)) { EndpointForm(app, close) }
+            Column(
+                Modifier.padding(horizontal = Space.l),
+                verticalArrangement = Arrangement.spacedBy(Space.m)
+            ) { EndpointForm(app, close) }
         }
-        AddSheet.Download -> Sheet(stringResource(R.string.model_download), close) { DownloadList(app) }
+
+        AddSheet.Download -> Sheet(stringResource(R.string.model_download), close) {
+            DownloadList(app)
+        }
+
         null -> {}
     }
 }
@@ -70,15 +99,28 @@ fun AddSections(app: XenonApp) {
 private enum class AddSheet { Key, Server, Download }
 
 @Composable
-private fun Chevron() = Icon(painterResource(R.drawable.icon_chevron_right), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Chevron() = Icon(
+    painterResource(R.drawable.icon_chevron_right),
+    null,
+    tint = MaterialTheme.colorScheme.onSurfaceVariant
+)
 
 // Sheet is a way to add a model, over the page.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Sheet(title: String, close: () -> Unit, content: @Composable () -> Unit) {
-    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Text(title, Modifier.padding(start = Space.l, end = Space.l, bottom = Space.m), style = MaterialTheme.typography.titleLarge)
-        Column(Modifier.verticalScroll(rememberScrollState()).imePadding().padding(bottom = Space.xl)) { content() }
+    ModalBottomSheet(
+        close,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
+        Text(
+            title,
+            Modifier.padding(start = Space.l, end = Space.l, bottom = Space.m),
+            style = MaterialTheme.typography.titleLarge
+        )
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).imePadding().padding(bottom = Space.xl)
+        ) { content() }
     }
 }
 
@@ -89,6 +131,7 @@ private fun SignInRow(app: XenonApp, account: Account) {
     val context = LocalContext.current
     var cancelled by remember { mutableStateOf(false) }
     var failed by rememberSaveable { mutableStateOf<String?>(null) }
+
     fun signIn() {
         failed = null
         cancelled = false
@@ -112,6 +155,6 @@ private fun SignInRow(app: XenonApp, account: Account) {
                 Chevron()
             }
         },
-        onClick = ::signIn,
+        onClick = ::signIn
     )
 }

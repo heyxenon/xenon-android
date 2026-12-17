@@ -58,9 +58,12 @@ private fun Ringing(title: String, stop: () -> Unit) {
         initialValue = 0.4f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(PULSE_MS), RepeatMode.Reverse),
-        label = "pulse",
+        label = "pulse"
     )
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(Space.xl), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().padding(Space.xl),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Spacer(Modifier.weight(1f))
         // Read while drawing, so the pulse redraws the mark without recomposing the screen.
         Mark(96.dp, Modifier.graphicsLayer { alpha = pulse })
@@ -68,7 +71,7 @@ private fun Ringing(title: String, stop: () -> Unit) {
             title,
             Modifier.padding(top = Space.xl),
             style = MaterialTheme.typography.headlineMedium,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Center
         )
         Spacer(Modifier.weight(1f))
         Button(onClick = stop, Modifier.fillMaxWidth().height(64.dp)) {

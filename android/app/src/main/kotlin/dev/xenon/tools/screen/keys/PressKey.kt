@@ -31,11 +31,24 @@ class PressKey : Tool {
     // pressEnter sends the focused field's enter action, such as send or search.
     private fun pressEnter(screen: ScreenService) {
         screen.acting()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) throw failure("tools.enter_needs_android_11")
-        if (!screen.focusedField().performAction(AccessibilityAction.ACTION_IME_ENTER.id)) throw failure("tools.no_enter_action")
+        if (Build.VERSION.SDK_INT <
+            Build.VERSION_CODES.R
+        ) {
+            throw failure("tools.enter_needs_android_11")
+        }
+        if (!screen.focusedField().performAction(AccessibilityAction.ACTION_IME_ENTER.id)) {
+            throw failure(
+                "tools.no_enter_action"
+            )
+        }
     }
 
     private companion object {
-        val systemKeys = mapOf("back" to GLOBAL_ACTION_BACK, "home" to GLOBAL_ACTION_HOME, "recents" to GLOBAL_ACTION_RECENTS)
+        val systemKeys =
+            mapOf(
+                "back" to GLOBAL_ACTION_BACK,
+                "home" to GLOBAL_ACTION_HOME,
+                "recents" to GLOBAL_ACTION_RECENTS
+            )
     }
 }

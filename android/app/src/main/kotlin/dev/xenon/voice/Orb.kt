@@ -37,8 +37,18 @@ enum class Glow { Hearing, Working, Speaking, Still }
 @Composable
 fun Orb(glow: Glow, level: Float, size: Dp, mark: Dp = size * MARK_SHARE) {
     val colors = XenonTheme.colors
-    val loud by animateFloatAsState((level / LOUD).coerceIn(0f, 1f), spring(dampingRatio = 0.8f, stiffness = 380f), label = "level")
-    val time by rememberInfiniteTransition(label = "orb").animateFloat(0f, 1f, infiniteRepeatable(tween(Look.Motion.breathe, easing = LinearEasing)), label = "time")
+    val loud by animateFloatAsState(
+        (level / LOUD).coerceIn(0f, 1f),
+        spring(dampingRatio = 0.8f, stiffness = 380f),
+        label = "level"
+    )
+    val time by rememberInfiniteTransition(label = "orb").animateFloat(
+        0f,
+        1f,
+        infiniteRepeatable(tween(Look.Motion.breathe, easing = LinearEasing)),
+        label = "time"
+    )
+
     fun wave(times: Int) = ((sin(2 * PI * time * times) + 1) / 2).toFloat()
     val (scale, light) = when (glow) {
         Glow.Hearing -> (1f + 0.25f * loud) to (0.6f + 0.4f * loud)
@@ -53,8 +63,18 @@ fun Orb(glow: Glow, level: Float, size: Dp, mark: Dp = size * MARK_SHARE) {
         Glow.Still -> Color.Transparent
     }
     Box(Modifier.size(size).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize().graphicsLayer { scaleX = scale; scaleY = scale }) {
-            drawCircle(Brush.radialGradient(HALO_START to halo.copy(alpha = light), 1f to Color.Transparent))
+        Canvas(
+            Modifier.fillMaxSize().graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+        ) {
+            drawCircle(
+                Brush.radialGradient(
+                    HALO_START to halo.copy(alpha = light),
+                    1f to Color.Transparent
+                )
+            )
         }
         Mark(mark, Modifier.alpha(if (glow == Glow.Still) STILL_ALPHA else 1f))
     }

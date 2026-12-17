@@ -71,14 +71,21 @@ fun TeachPage(voice: Voice) {
 // Top is Close, and while taking, how far teaching is.
 @Composable
 private fun Top(lesson: Lesson, close: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = TOP_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(close) { Icon(painterResource(R.drawable.icon_close), stringResource(R.string.common_close)) }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = TOP_HEIGHT),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(close) {
+            Icon(painterResource(R.drawable.icon_close), stringResource(R.string.common_close))
+        }
         if (lesson.stage != Lesson.Stage.Taking) return@Row
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Segments(lesson.takes, lesson.of) }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Segments(lesson.takes, lesson.of)
+        }
         Text(
             stringResource(R.string.voice_teach_step, minOf(lesson.takes + 1, lesson.of), lesson.of),
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -93,7 +100,12 @@ private fun Segments(takes: Int, of: Int) {
                 k == takes -> XenonTheme.colors.hear
                 else -> MaterialTheme.colorScheme.outlineVariant
             }
-            Box(Modifier.size(SEGMENT_WIDTH, SEGMENT_HEIGHT).background(colour, RoundedCornerShape(2.dp)))
+            Box(
+                Modifier.size(SEGMENT_WIDTH, SEGMENT_HEIGHT).background(
+                    colour,
+                    RoundedCornerShape(2.dp)
+                )
+            )
         }
     }
 }
@@ -105,7 +117,7 @@ private fun ColumnScope.Intro(voice: Voice) {
     Column(
         Modifier.weight(1f).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Space.l),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.size(Space.xl))
         Mark(MARK_SIZE)
@@ -113,25 +125,38 @@ private fun ColumnScope.Intro(voice: Voice) {
             stringResource(R.string.voice_teach),
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Center
         )
-        Text(stringResource(R.string.voice_teach_say), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        Text(
+            stringResource(R.string.voice_teach_say),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center
+        )
         Text(
             voice.line ?: stringResource(R.string.voice_teach_quiet),
             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.bodyMedium,
-            color = if (voice.line != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
+            color = if (voice.line !=
+                null
+            ) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            textAlign = TextAlign.Center
         )
     }
-    Button({ withMic(true) { voice.startLesson() } }, Modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT)) {
+    Button(
+        { withMic(true) { voice.startLesson() } },
+        Modifier.fillMaxWidth().heightIn(min = BUTTON_HEIGHT)
+    ) {
         Text(stringResource(R.string.common_start))
     }
     Text(
         stringResource(R.string.voice_teach_private),
         Modifier.padding(vertical = Space.l),
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
 
@@ -142,22 +167,28 @@ private fun ColumnScope.Done(voice: Voice) {
     Column(
         Modifier.weight(1f),
         verticalArrangement = Arrangement.spacedBy(Space.l, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Tick()
         Text(
             stringResource(R.string.voice_taught),
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Center
         )
-        if (voice.wake) Text(stringResource(R.string.voice_teach_try), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        if (voice.wake) {
+            Text(
+                stringResource(R.string.voice_teach_try),
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center
+            )
+        }
         if (voice.notYou) {
             Text(
                 stringResource(R.string.voice_teach_not_you),
                 Modifier.widthIn(max = LINE_WIDTH).semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -176,10 +207,18 @@ internal fun Tick() {
     val pop = remember { Animatable(POP_FROM) }
     LaunchedEffect(Unit) { pop.animateTo(1f) }
     Box(
-        Modifier.size(DISC_SIZE).graphicsLayer { scaleX = pop.value; scaleY = pop.value }.background(XenonTheme.colors.ok, CircleShape),
-        contentAlignment = Alignment.Center,
+        Modifier.size(DISC_SIZE).graphicsLayer {
+            scaleX = pop.value
+            scaleY = pop.value
+        }.background(XenonTheme.colors.ok, CircleShape),
+        contentAlignment = Alignment.Center
     ) {
-        Icon(painterResource(R.drawable.icon_check), null, Modifier.size(MARK_SIZE), tint = MaterialTheme.colorScheme.onPrimary)
+        Icon(
+            painterResource(R.drawable.icon_check),
+            null,
+            Modifier.size(MARK_SIZE),
+            tint = MaterialTheme.colorScheme.onPrimary
+        )
     }
 }
 

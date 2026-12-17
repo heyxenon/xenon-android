@@ -29,8 +29,15 @@ fun QuestionDialog(question: Question) {
         onDismissRequest = { question.answer.complete(false) },
         title = { Text(question.text) },
         confirmButton = {
-            TextButton(onClick = { question.answer.complete(true) }) { Text(question.yes, color = MaterialTheme.colorScheme.error) }
+            TextButton(onClick = {
+                question.answer.complete(true)
+            }) { Text(question.yes, color = MaterialTheme.colorScheme.error) }
         },
-        dismissButton = { TextButton(onClick = { question.answer.complete(false) }, Modifier.focusRequester(cancel)) { Text(stringResource(R.string.common_cancel)) } },
+        dismissButton = {
+            TextButton(
+                onClick = { question.answer.complete(false) },
+                Modifier.focusRequester(cancel)
+            ) { Text(stringResource(R.string.common_cancel)) }
+        }
     )
 }

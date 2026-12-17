@@ -39,9 +39,14 @@ enum class ChoiceMark { None, Chosen }
 fun Group(title: String?, content: @Composable ColumnScope.() -> Unit) {
     if (title != null) Heading(title)
     OutlinedCard(
-        Modifier.fillMaxWidth().padding(horizontal = Space.l, vertical = if (title == null) Space.s else 0.dp),
-        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        content = content,
+        Modifier.fillMaxWidth().padding(
+            horizontal = Space.l,
+            vertical = if (title == null) Space.s else 0.dp
+        ),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        ),
+        content = content
     )
 }
 
@@ -64,7 +69,7 @@ fun ChoiceRow(
     enabled: Boolean = true,
     onLongClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
-    onClick: () -> Unit,
+    onClick: () -> Unit
 ) {
     ListItem(
         headlineContent = { Text(title) },
@@ -73,20 +78,46 @@ fun ChoiceRow(
             .semantics { selected = mark == ChoiceMark.Chosen }
             .alpha(if (enabled) 1f else 0.5f),
         supportingContent = detail?.let {
-            { Text(it, color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
+            {
+                Text(
+                    it,
+                    color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         },
         leadingContent = when {
             device != null -> ({ DeviceBadge(device, online) })
-            icon != null -> ({ Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
+
+            icon != null -> (
+                {
+                    Icon(
+                        painterResource(icon),
+                        null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                )
+
             else -> null
         },
         trailingContent = {
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.m), verticalAlignment = Alignment.CenterVertically) {
-                if (mark == ChoiceMark.Chosen) Icon(painterResource(R.drawable.icon_check), null, tint = XenonTheme.colors.link)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Space.m),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (mark ==
+                    ChoiceMark.Chosen
+                ) {
+                    Icon(
+                        painterResource(R.drawable.icon_check),
+                        null,
+                        tint = XenonTheme.colors.link
+                    )
+                }
                 trailing?.invoke()
             }
         },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
     )
 }
 

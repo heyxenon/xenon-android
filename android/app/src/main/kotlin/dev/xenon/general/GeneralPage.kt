@@ -23,8 +23,10 @@ fun GeneralPage(back: () -> Unit) {
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
             Group(null) {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.general_version, BuildConfig.VERSION_NAME)) },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    headlineContent = {
+                        Text(stringResource(R.string.general_version, BuildConfig.VERSION_NAME))
+                    },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                 )
                 Update.Rows()
             }

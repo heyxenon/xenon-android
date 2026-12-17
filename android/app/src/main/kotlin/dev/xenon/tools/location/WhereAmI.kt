@@ -37,11 +37,22 @@ class WhereAmI(private val context: Context) : Tool {
     @Suppress("MissingPermission") // the gate has checked it
     private fun locate(deadline: Long): Location {
         val locations = context.getSystemService(LocationManager::class.java)
-        val provider = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
-            .firstOrNull { locations.isProviderEnabled(it) } ?: throw failure("tools.location_off")
+        val provider =
+            listOf(
+                LocationManager.FUSED_PROVIDER,
+                LocationManager.NETWORK_PROVIDER,
+                LocationManager.GPS_PROVIDER
+            )
+                .firstOrNull { locations.isProviderEnabled(it) }
+                ?: throw failure("tools.location_off")
         val found = CompletableFuture<Location?>()
         val cancel = CancellationSignal()
-        LocationManagerCompat.getCurrentLocation(locations, provider, cancel, ContextCompat.getMainExecutor(context)) { found.complete(it) }
+        LocationManagerCompat.getCurrentLocation(
+            locations,
+            provider,
+            cancel,
+            ContextCompat.getMainExecutor(context)
+        ) { found.complete(it) }
         val location = try {
             found.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)
         } catch (_: TimeoutException) {
@@ -58,14 +69,18 @@ class WhereAmI(private val context: Context) : Tool {
         if (!Geocoder.isPresent()) return null
         val naming = CompletableFuture.supplyAsync {
             @Suppress("DEPRECATION") // the listener form needs Android 13; this runs off the main thread
-            runCatching { Geocoder(context).getFromLocation(location.latitude, location.longitude, 1)?.firstOrNull() }.getOrNull()
+            runCatching {
+                Geocoder(context).getFromLocation(location.latitude, location.longitude, 1)?.firstOrNull()
+            }.getOrNull()
         }
         val address = try {
             naming.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)
         } catch (_: TimeoutException) {
             null
         } ?: return null
-        return listOfNotNull(address.featureName, address.locality, address.countryName).distinct().joinToString(", ").ifEmpty { null }
+        return listOfNotNull(address.featureName, address.locality, address.countryName).distinct().joinToString(
+            ", "
+        ).ifEmpty { null }
     }
 
     private companion object {

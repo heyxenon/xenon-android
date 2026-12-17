@@ -14,9 +14,13 @@ val Context.launcherCategory get() = if (isTv) Intent.CATEGORY_LEANBACK_LAUNCHER
 fun Context.launch(wanted: String): ResolveInfo {
     val launcher = Intent(Intent.ACTION_MAIN).addCategory(launcherCategory)
     val apps = packageManager.queryIntentActivities(launcher, 0)
-    val app = apps.firstOrNull { it.activityInfo.packageName == wanted || it.loadLabel(packageManager).toString().equals(wanted, ignoreCase = true) }
-        ?: apps.firstOrNull { it.loadLabel(packageManager).contains(wanted, ignoreCase = true) }
-        ?: throw failure("tools.no_app", "name" to wanted)
+    val app =
+        apps.firstOrNull {
+            it.activityInfo.packageName == wanted ||
+                it.loadLabel(packageManager).toString().equals(wanted, ignoreCase = true)
+        }
+            ?: apps.firstOrNull { it.loadLabel(packageManager).contains(wanted, ignoreCase = true) }
+            ?: throw failure("tools.no_app", "name" to wanted)
     val open = Intent(Intent.ACTION_MAIN)
         .addCategory(launcherCategory)
         .setClassName(app.activityInfo.packageName, app.activityInfo.name)

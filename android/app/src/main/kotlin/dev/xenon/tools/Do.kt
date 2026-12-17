@@ -35,7 +35,8 @@ class Do(private val tools: Tools) : Tool {
             }
             val step = steps.getJSONObject(i)
             val kind = step.keys().next()
-            val failure = runCatching { take(screen, kind, step.getString(kind), tapped[i]) }.exceptionOrNull()
+            val failure =
+                runCatching { take(screen, kind, step.getString(kind), tapped[i]) }.exceptionOrNull()
             // A stopped call ends at once instead of failing its step.
             if (failure is InterruptedException) throw failure
             if (failure != null) return stopped(screen, "Step ${i + 1}, $kind: ${failure.message}")
@@ -45,11 +46,17 @@ class Do(private val tools: Tools) : Tool {
     }
 
     // stopped returns the screen as the run left it, with why it stopped.
-    private fun stopped(screen: ScreenService, failure: String): JSONObject = screen.look(JSONObject().put("failure", failure))
+    private fun stopped(screen: ScreenService, failure: String): JSONObject =
+        screen.look(JSONObject().put("failure", failure))
 
     // take takes one step. A tap step taps the element its ref named, or else
     // the one its label names now.
-    private fun take(screen: ScreenService, kind: String, value: String, tapping: ScreenContent.Element?) {
+    private fun take(
+        screen: ScreenService,
+        kind: String,
+        value: String,
+        tapping: ScreenContent.Element?
+    ) {
         if (kind == "wait_for") {
             screen.waitFor(value)
             return
@@ -64,6 +71,12 @@ class Do(private val tools: Tools) : Tool {
     }
 
     private companion object {
-        val arguments = mapOf("type" to "text", "press_key" to "key", "swipe" to "direction", "open_app" to "app")
+        val arguments =
+            mapOf(
+                "type" to "text",
+                "press_key" to "key",
+                "swipe" to "direction",
+                "open_app" to "app"
+            )
     }
 }

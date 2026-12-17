@@ -13,6 +13,9 @@ class AddEvent(private val context: Context) : Tool {
         val start = parseLocalTime(args.getString("start"))
         val minutes = args.optInt("minutes", 60)
         context.insertEvent(title, start, start.plusMinutes(minutes.toLong()))
-        return JSONObject().put("title", title).put("start", localTimeFormat.format(start)).put("minutes", minutes)
+        return JSONObject().put("title", title).put("start", localTimeFormat.format(start)).put(
+            "minutes",
+            minutes
+        )
     }
 }

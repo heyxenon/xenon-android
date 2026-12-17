@@ -45,14 +45,22 @@ fun Mark(modifier: Modifier = Modifier) {
 @Composable
 private fun moodTime(mood: Mood): State<Float> {
     val context = LocalContext.current
-    val reduced = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val reduced =
+        remember {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            ) ==
+                0f
+        }
     if (reduced || mood == Mood.Still) return remember { mutableFloatStateOf(0f) }
     val period = if (mood == Mood.Working) Look.Motion.pulse else Look.Motion.breathe
     return rememberInfiniteTransition(label = "mark").animateFloat(
         initialValue = 0f,
         targetValue = (2 * PI).toFloat(),
         animationSpec = infiniteRepeatable(tween(period, easing = LinearEasing)),
-        label = "time",
+        label = "time"
     )
 }
 

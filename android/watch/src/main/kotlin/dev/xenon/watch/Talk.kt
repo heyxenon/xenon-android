@@ -22,7 +22,11 @@ import org.json.JSONObject
  * sends that device its mic and plays the voice that comes back. It hears
  * and speaks nothing itself, so it needs no models.
  */
-class Talk(private val context: Context, private val call: (String, String) -> String, hear: (ByteArray) -> Unit) {
+class Talk(
+    private val context: Context,
+    private val call: (String, String) -> String,
+    hear: (ByteArray) -> Unit
+) {
     private val main = Handler(Looper.getMainLooper())
     private val mic = Mic(null, hear, {}) {}
 
@@ -41,7 +45,11 @@ class Talk(private val context: Context, private val call: (String, String) -> S
     /** talk starts or ends a talk in a new chat; the watch can't learn the owner's voice, so the other device answers anyone. */
     fun talk(on: Boolean) {
         line = null
-        val hearing = JSONObject().put("wake", false).put("cancelsEcho", AcousticEchoCanceler.isAvailable()).put("anyone", true)
+        val hearing =
+            JSONObject().put("wake", false).put("cancelsEcho", AcousticEchoCanceler.isAvailable()).put(
+                "anyone",
+                true
+            )
         val talk = JSONObject().put("chat", "").put("on", on)
         thread {
             val done = runCatching {
@@ -61,8 +69,14 @@ class Talk(private val context: Context, private val call: (String, String) -> S
     fun event(topic: String, body: JSONObject) {
         when (topic) {
             "talk" -> talked(body.getBoolean("on"))
+
             "speaking" -> speaking = body.getBoolean("on")
-            "hearing" -> if (body.optString("state") == "failed") line = context.said(body.opt("why")?.toString().orEmpty())
+
+            "hearing" -> if (body.optString("state") ==
+                "failed"
+            ) {
+                line = context.said(body.opt("why")?.toString().orEmpty())
+            }
         }
     }
 
@@ -75,7 +89,9 @@ class Talk(private val context: Context, private val call: (String, String) -> S
         val running = Running.current
         if (!on) {
             mic.stop()
-            runCatching { running?.foreground(ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE, false) }
+            runCatching {
+                running?.foreground(ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE, false)
+            }
             return
         }
         runCatching {

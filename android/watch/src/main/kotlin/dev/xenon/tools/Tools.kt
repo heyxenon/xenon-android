@@ -24,6 +24,6 @@ class Tools(context: Context, gate: Gate) : AppTools(gate) {
         SetAlarm(context, startsScreens),
         SetTimer(context, startsScreens),
         Steps(context),
-        Vibrate(context),
+        Vibrate(context)
     )
 }

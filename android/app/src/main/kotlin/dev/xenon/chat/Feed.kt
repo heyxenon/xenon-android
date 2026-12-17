@@ -81,10 +81,16 @@ fun Feed(chats: Chats, unqueue: (Queued) -> Unit, modifier: Modifier) {
         state = list,
         contentPadding = PaddingValues(Space.l),
         reverseLayout = true,
-        verticalArrangement = Arrangement.spacedBy(Space.m, Alignment.Bottom),
+        verticalArrangement = Arrangement.spacedBy(Space.m, Alignment.Bottom)
     ) {
-        if (turn?.state == Turn.RUNNING) item { Working(toolInUse(chats.history), chats.runningSince) }
-        items(chats.queue.asReversed(), key = { it.id }) { Waiting(it, chats.isHere(it.from), unqueue) }
+        if (turn?.state ==
+            Turn.RUNNING
+        ) {
+            item { Working(toolInUse(chats.history), chats.runningSince) }
+        }
+        items(chats.queue.asReversed(), key = { it.id }) {
+            Waiting(it, chats.isHere(it.from), unqueue)
+        }
         if (ended != null) item { Ended(ended, failed = turn?.state == Turn.FAILED) }
         items(feed.asReversed(), key = { it.key }) { ShowItem(it) }
     }
@@ -93,21 +99,31 @@ fun Feed(chats: Chats, unqueue: (Queued) -> Unit, modifier: Modifier) {
 // With nothing to answer, it says so and offers the model page; status is Go's word for who answers, as the model loading,
 // and model starts or stops the model on this phone.
 @Composable
-fun EmptyChat(modifier: Modifier, chooseModel: (() -> Unit)?, status: String? = null, model: @Composable () -> Unit = {}) {
+fun EmptyChat(
+    modifier: Modifier,
+    chooseModel: (() -> Unit)?,
+    status: String? = null,
+    model: @Composable () -> Unit = {}
+) {
     Column(
         modifier.padding(Space.xl),
         verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Mark(64.dp, Modifier.landsTheSplash())
         Text(
-            status ?: stringResource(if (chooseModel == null) R.string.chat_empty else R.string.model_nothing_answers),
+            status
+                ?: stringResource(
+                    if (chooseModel == null) R.string.chat_empty else R.string.model_nothing_answers
+                ),
             Modifier.padding(top = Space.l),
             style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Center
         )
         if (chooseModel != null) {
-            Button(onClick = chooseModel, Modifier.padding(top = Space.l)) { Text(stringResource(R.string.model_choose_who)) }
+            Button(onClick = chooseModel, Modifier.padding(top = Space.l)) {
+                Text(stringResource(R.string.model_choose_who))
+            }
         }
         Box(Modifier.padding(top = Space.l)) { model() }
     }
@@ -118,10 +134,18 @@ fun OpenFailed(why: String, retry: () -> Unit, modifier: Modifier) {
     Column(
         modifier.padding(Space.xl),
         verticalArrangement = Arrangement.spacedBy(Space.s, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(stringResource(R.string.chat_open_failed), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        Text(said(why), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(
+            stringResource(R.string.chat_open_failed),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            said(why),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
         TextButton(onClick = retry) { Text(stringResource(R.string.common_try_again)) }
     }
 }
@@ -129,7 +153,11 @@ fun OpenFailed(why: String, retry: () -> Unit, modifier: Modifier) {
 @Composable
 fun NothingYet(modifier: Modifier) {
     Box(modifier.padding(Space.xl), contentAlignment = Alignment.Center) {
-        Text(stringResource(R.string.chat_nothing_yet), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(
+            stringResource(R.string.chat_nothing_yet),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -138,7 +166,10 @@ private sealed interface FeedItem {
     val key: String
 
     data class Asked(override val key: String, val text: String) : FeedItem
-    data class Reply(override val key: String, val text: String, val stopped: Boolean = false) : FeedItem
+
+    data class Reply(override val key: String, val text: String, val stopped: Boolean = false) :
+        FeedItem
+
     data class Work(override val key: String, val parts: List<Part>) : FeedItem
 }
 
@@ -184,7 +215,11 @@ private fun Reply(text: String, stopped: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         SelectionContainer { Answer(text) }
         if (stopped) {
-            Text(stringResource(R.string.chat_stopped), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.chat_stopped),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -201,9 +236,9 @@ fun Answer(text: String) {
             h1 = type.titleLarge, h2 = type.titleMedium, h3 = type.titleSmall,
             h4 = type.titleSmall, h5 = type.titleSmall, h6 = type.titleSmall,
             text = type.bodyLarge, paragraph = type.bodyLarge,
-            code = code, inlineCode = code,
+            code = code, inlineCode = code
         ),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth()
     )
 }
 
@@ -211,25 +246,53 @@ fun Answer(text: String) {
 private fun Asked(
     text: String,
     color: Color = MaterialTheme.colorScheme.tertiaryContainer,
-    textColor: Color = MaterialTheme.colorScheme.onTertiaryContainer,
+    textColor: Color = MaterialTheme.colorScheme.onTertiaryContainer
 ) {
     Box(Modifier.fillMaxWidth().padding(start = Space.xxl), contentAlignment = Alignment.CenterEnd) {
         val said = stringResource(R.string.chat_you, text)
-        Surface(Modifier.clearAndSetSemantics { contentDescription = said }, color = color, contentColor = textColor, shape = Bubble) {
-            Text(text, Modifier.padding(horizontal = Space.l, vertical = Space.m), style = MaterialTheme.typography.bodyLarge)
+        Surface(
+            Modifier.clearAndSetSemantics { contentDescription = said },
+            color = color,
+            contentColor = textColor,
+            shape = Bubble
+        ) {
+            Text(
+                text,
+                Modifier.padding(horizontal = Space.l, vertical = Space.m),
+                style = MaterialTheme.typography.bodyLarge
+            )
         }
     }
 }
 
 @Composable
 private fun Waiting(message: Queued, sentHere: Boolean, unqueue: (Queued) -> Unit) {
-    val caption = if (sentHere) stringResource(R.string.chat_waiting) else stringResource(R.string.chat_waiting_from, XenonApp.app.network.labelOf(message.from))
+    val caption = if (sentHere) {
+        stringResource(R.string.chat_waiting)
+    } else {
+        stringResource(
+            R.string.chat_waiting_from,
+            XenonApp.app.network.labelOf(message.from)
+        )
+    }
     Column(horizontalAlignment = Alignment.End) {
-        Asked(message.text, color = MaterialTheme.colorScheme.surfaceContainerHigh, textColor = MaterialTheme.colorScheme.onSurface)
+        Asked(
+            message.text,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            textColor = MaterialTheme.colorScheme.onSurface
+        )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(caption, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                caption,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             IconButton(onClick = { unqueue(message) }) {
-                Icon(painterResource(R.drawable.icon_close), stringResource(R.string.chat_unqueue, message.text), Modifier.size(18.dp))
+                Icon(
+                    painterResource(R.drawable.icon_close),
+                    stringResource(R.string.chat_unqueue, message.text),
+                    Modifier.size(18.dp)
+                )
             }
         }
     }
@@ -240,16 +303,32 @@ private fun Work(parts: List<Part>) {
     var open by remember { mutableStateOf(false) }
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     val tools = parts.count { it is Part.Call }
-    val summary = if (tools == 0) stringResource(R.string.chat_thought) else pluralStringResource(R.plurals.chat_tools, tools, tools)
+    val summary = if (tools ==
+        0
+    ) {
+        stringResource(R.string.chat_thought)
+    } else {
+        pluralStringResource(R.plurals.chat_tools, tools, tools)
+    }
     val action = stringResource(if (open) R.string.chat_steps_hide else R.string.chat_steps_show)
     Column {
         Row(
-            Modifier.minimumInteractiveComponentSize().clickable(onClickLabel = action, role = Role.Button) { open = !open },
+            Modifier.minimumInteractiveComponentSize().clickable(
+                onClickLabel = action,
+                role = Role.Button
+            ) { open = !open },
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.xs),
+            horizontalArrangement = Arrangement.spacedBy(Space.xs)
         ) {
             Text(summary, style = MaterialTheme.typography.bodyMedium, color = quiet)
-            Icon(painterResource(if (open) R.drawable.icon_chevron_up else R.drawable.icon_chevron_down), null, Modifier.size(18.dp), tint = quiet)
+            Icon(
+                painterResource(
+                    if (open) R.drawable.icon_chevron_up else R.drawable.icon_chevron_down
+                ),
+                null,
+                Modifier.size(18.dp),
+                tint = quiet
+            )
         }
         if (open) {
             for (part in parts) {
@@ -270,7 +349,7 @@ private fun Step(part: Part) {
         text,
         Modifier.padding(start = Space.l, bottom = Space.s),
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
 
@@ -278,13 +357,16 @@ private fun Step(part: Part) {
 @Composable
 fun Working(tool: String?, since: Long?) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.s)
+    ) {
         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
         Text(
             tool?.let(::toolName) ?: stringResource(R.string.chat_working),
             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.bodyMedium,
-            color = quiet,
+            color = quiet
         )
         if (since != null) {
             val elapsed by produceState(0L, since) {
@@ -293,7 +375,11 @@ fun Working(tool: String?, since: Long?) {
                     delay(1000)
                 }
             }
-            Text(DateUtils.formatElapsedTime(elapsed), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = quiet)
+            Text(
+                DateUtils.formatElapsedTime(elapsed),
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                color = quiet
+            )
         }
     }
 }
@@ -317,7 +403,10 @@ private fun AnnounceReply(chat: String?, running: Boolean, history: List<Entry>)
         if (wasRunning && !running) {
             val last = history.lastOrNull()?.takeIf { it.author == Entry.XENON }
             // Without the Markdown marks, which TalkBack would read out.
-            val reply = last?.parts?.filterIsInstance<Part.Text>()?.joinToString("") { it.text }.orEmpty().replace(MarkdownMarks, "")
+            val reply =
+                last?.parts?.filterIsInstance<Part.Text>()?.joinToString("") {
+                    it.text
+                }.orEmpty().replace(MarkdownMarks, "")
             // Android 16 deprecates announcements for live regions, which would read every word as the reply streams in.
             @Suppress("DEPRECATION")
             if (reply.isNotBlank()) view.announceForAccessibility(reply)
@@ -337,7 +426,12 @@ private fun ended(turn: Turn, stoppedReplyLast: Boolean): String? = when (turn.s
 @Composable
 private fun Ended(said: String, failed: Boolean) {
     val color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-    Text(said, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium, color = color)
+    Text(
+        said,
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        style = MaterialTheme.typography.bodyMedium,
+        color = color
+    )
 }
 
 // open_app reads "Open app".

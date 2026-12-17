@@ -38,29 +38,41 @@ fun TalkBar(voice: Voice, working: Boolean, stop: @Composable () -> Unit, type: 
     Surface(
         Modifier.fillMaxWidth().padding(horizontal = Space.m, vertical = Space.s),
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Row(
             Modifier.heightIn(min = BAR_HEIGHT).padding(horizontal = Space.s),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.s),
+            horizontalArrangement = Arrangement.spacedBy(Space.s)
         ) {
             Orb(glowOf(voice, working), voice.level, ORB_SIZE)
             val heard = voice.line == null && !voice.notYou && voice.words.isNotBlank()
-            Crossfade(talkLine(voice, working), Modifier.weight(1f), tween(Look.Motion.swap), label = "line") { line ->
+            Crossfade(
+                talkLine(voice, working),
+                Modifier.weight(1f),
+                tween(Look.Motion.swap),
+                label = "line"
+            ) { line ->
                 Text(
                     line,
-                    Modifier.clickable(onClickLabel = stringResource(R.string.voice_type), onClick = type).semantics { liveRegion = LiveRegionMode.Polite },
+                    Modifier.clickable(
+                        onClickLabel = stringResource(R.string.voice_type),
+                        onClick = type
+                    ).semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodyLarge,
                     color = if (heard) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     // The newest words are at the end.
-                    overflow = if (heard) TextOverflow.StartEllipsis else TextOverflow.Ellipsis,
+                    overflow = if (heard) TextOverflow.StartEllipsis else TextOverflow.Ellipsis
                 )
             }
             if (working) stop()
             FilledTonalIconButton({ voice.talk(false) }) {
-                Icon(painterResource(R.drawable.icon_close), stringResource(R.string.voice_end), Modifier.size(20.dp))
+                Icon(
+                    painterResource(R.drawable.icon_close),
+                    stringResource(R.string.voice_end),
+                    Modifier.size(20.dp)
+                )
             }
         }
     }

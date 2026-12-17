@@ -40,8 +40,14 @@ class NoticeListener : NotificationListenerService() {
             .put("app", appName(sbn.packageName))
             .put("from", notice.sender)
             .put("category", notice.kind)
-            .put("title", notice.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty())
-            .put("text", notice.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty())
+            .put(
+                "title",
+                notice.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+            )
+            .put(
+                "text",
+                notice.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+            )
         XenonApp.app.plugins.event(heard)
     }
 
@@ -67,7 +73,11 @@ class NoticeListener : NotificationListenerService() {
             } else {
                 Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
             }
-            return Setting(screen, R.string.access_your_notifications, needs = R.string.access_needs_notices) { connected != null }
+            return Setting(
+                screen,
+                R.string.access_your_notifications,
+                needs = R.string.access_needs_notices
+            ) { connected != null }
         }
     }
 }

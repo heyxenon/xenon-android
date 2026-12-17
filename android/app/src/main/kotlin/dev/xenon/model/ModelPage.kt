@@ -50,7 +50,9 @@ private enum class Tab { Here, Another }
 // Continue once something answers.
 @Composable
 fun ModelPage(app: XenonApp, back: (() -> Unit)?, onboarding: (() -> Unit)? = null) {
-    var tab by rememberSaveable { mutableStateOf(if (app.thinkingOn == null) Tab.Here else Tab.Another) }
+    var tab by rememberSaveable {
+        mutableStateOf(if (app.thinkingOn == null) Tab.Here else Tab.Another)
+    }
     LaunchedEffect(Unit) {
         runCatching { app.loadModels() }
         runCatching { app.sources.load() }
@@ -59,21 +61,36 @@ fun ModelPage(app: XenonApp, back: (() -> Unit)?, onboarding: (() -> Unit)? = nu
     val bottomBar = @Composable {
         if (onboarding != null) {
             Row(
-                Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.l, vertical = Space.m),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(
+                    horizontal = Space.l,
+                    vertical = Space.m
+                ),
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 TextButton(onboarding) { Text(stringResource(R.string.start_later)) }
-                Button(onboarding, enabled = app.answers) { Text(stringResource(R.string.common_continue)) }
+                Button(onboarding, enabled = app.answers) {
+                    Text(stringResource(R.string.common_continue))
+                }
             }
         }
     }
     PageScaffold(stringResource(R.string.model_label), back, bottomBar) { padding ->
         Column(Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState())) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = Space.l, vertical = Space.s)) {
-                SegmentedButton(tab == Tab.Here, { tab = Tab.Here }, SegmentedButtonDefaults.itemShape(0, 2)) {
+            SingleChoiceSegmentedButtonRow(
+                Modifier.fillMaxWidth().padding(horizontal = Space.l, vertical = Space.s)
+            ) {
+                SegmentedButton(
+                    tab == Tab.Here,
+                    { tab = Tab.Here },
+                    SegmentedButtonDefaults.itemShape(0, 2)
+                ) {
                     Text(stringResource(R.string.devices_this_device))
                 }
-                SegmentedButton(tab == Tab.Another, { tab = Tab.Another }, SegmentedButtonDefaults.itemShape(1, 2)) {
+                SegmentedButton(
+                    tab == Tab.Another,
+                    { tab = Tab.Another },
+                    SegmentedButtonDefaults.itemShape(1, 2)
+                ) {
                     Text(stringResource(R.string.model_another_device))
                 }
             }
@@ -94,6 +111,7 @@ private fun ThisDevice(app: XenonApp) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var failed by remember { mutableStateOf<String?>(null) }
+
     fun tryTo(action: suspend () -> Unit) {
         failed = null
         scope.tryTo(context, { failed = it }, action)
@@ -105,7 +123,7 @@ private fun ThisDevice(app: XenonApp) {
             Text(
                 stringResource(R.string.model_none_yet),
                 Modifier.padding(Space.l),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Rows(sources) { source ->
@@ -114,17 +132,29 @@ private fun ThisDevice(app: XenonApp) {
                 source,
                 use = { tryTo { use(app, source) } },
                 remove = { tryTo { app.sources.remove(source) } },
-                run = { start -> tryTo { app.runModel(start) } },
+                run = { start -> tryTo { app.runModel(start) } }
             )
         }
     }
-    failed?.let { Text(it, Modifier.padding(horizontal = Space.xl, vertical = Space.s), color = MaterialTheme.colorScheme.error) }
+    failed?.let {
+        Text(
+            it,
+            Modifier.padding(horizontal = Space.xl, vertical = Space.s),
+            color = MaterialTheme.colorScheme.error
+        )
+    }
     AddSections(app)
 }
 
 // SourceRow is one source, with Remove in its long-press menu; Go refuses to remove the one in use.
 @Composable
-private fun SourceRow(app: XenonApp, source: Source, use: () -> Unit, remove: () -> Unit, run: (start: Boolean) -> Unit) {
+private fun SourceRow(
+    app: XenonApp,
+    source: Source,
+    use: () -> Unit,
+    remove: () -> Unit,
+    run: (start: Boolean) -> Unit
+) {
     var menu by remember { mutableStateOf(false) }
     Box {
         ChoiceRow(
@@ -134,24 +164,40 @@ private fun SourceRow(app: XenonApp, source: Source, use: () -> Unit, remove: ()
             icon = icon(source),
             failed = source.state == "failed",
             onLongClick = if (source.inUse) null else ({ menu = true }),
-            trailing = if (source == app.local) ({ StartStop(source, whileRunning = true, run) }) else null,
-            onClick = use,
+            trailing = if (source ==
+                app.local
+            ) {
+                ({ StartStop(source, whileRunning = true, run) })
+            } else {
+                null
+            },
+            onClick = use
         )
         DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.common_remove), color = MaterialTheme.colorScheme.error) },
+                text = {
+                    Text(
+                        stringResource(R.string.common_remove),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                },
                 onClick = {
                     menu = false
                     remove()
-                },
+                }
             )
         }
     }
 }
 
 // A check on the one answering, only while this phone answers.
-private fun mark(app: XenonApp, source: Source) =
-    if (source.state == "ready" && source.inUse && app.thinkingOn == null) ChoiceMark.Chosen else ChoiceMark.None
+private fun mark(app: XenonApp, source: Source) = if (source.state == "ready" && source.inUse &&
+    app.thinkingOn == null
+) {
+    ChoiceMark.Chosen
+} else {
+    ChoiceMark.None
+}
 
 private fun icon(source: Source) = when (source.kind) {
     "account" -> R.drawable.icon_person
@@ -165,27 +211,54 @@ private fun icon(source: Source) = when (source.kind) {
 @Composable
 fun StartStop(source: Source, whileRunning: Boolean, run: (start: Boolean) -> Unit) {
     when {
-        source.state == "stopped" || source.state == "failed" -> FilledTonalButton({ run(true) }) { Text(stringResource(R.string.common_start)) }
-        source.state == "starting" && source.downloaded > 0 -> OutlinedButton({ run(false) }) { Text(stringResource(R.string.common_cancel)) }
-        source.state == "starting" || whileRunning -> OutlinedButton({ run(false) }) { Text(stringResource(R.string.common_stop)) }
+        source.state == "stopped" || source.state == "failed" -> FilledTonalButton({
+            run(true)
+        }) { Text(stringResource(R.string.common_start)) }
+
+        source.state == "starting" && source.downloaded > 0 -> OutlinedButton({
+            run(false)
+        }) { Text(stringResource(R.string.common_cancel)) }
+
+        source.state == "starting" || whileRunning -> OutlinedButton({
+            run(false)
+        }) { Text(stringResource(R.string.common_stop)) }
     }
 }
 
 // The model an account or a provider answers with, else its name.
-private fun title(app: XenonApp, source: Source) =
-    if (source.kind != "local" && source.model.isNotEmpty()) app.modelName(source.model) else source.name
+private fun title(app: XenonApp, source: Source) = if (source.kind != "local" &&
+    source.model.isNotEmpty()
+) {
+    app.modelName(source.model)
+} else {
+    source.name
+}
 
 // Why it failed, that a model on this phone starts, where it runs and its
 // size, or whose account or key answers.
 @Composable
 private fun detail(app: XenonApp, source: Source) = when {
     source.state == "failed" -> said(source.why)
+
     source.state == "starting" -> stringResource(R.string.model_starting)
-    source.kind == "local" -> withSize(app, source.model, stringResource(R.string.model_on_this_phone))
-    source.kind == "account" && source.model.isNotEmpty() -> stringResource(R.string.model_account_of, source.name)
+
+    source.kind == "local" -> withSize(
+        app,
+        source.model,
+        stringResource(R.string.model_on_this_phone)
+    )
+
+    source.kind == "account" && source.model.isNotEmpty() -> stringResource(
+        R.string.model_account_of,
+        source.name
+    )
+
     source.kind == "account" -> source.email
+
     source.kind == "endpoint" -> stringResource(R.string.model_endpoint_of, source.name)
+
     source.model.isNotEmpty() -> stringResource(R.string.model_key_of, source.name)
+
     else -> stringResource(R.string.model_key)
 }
 

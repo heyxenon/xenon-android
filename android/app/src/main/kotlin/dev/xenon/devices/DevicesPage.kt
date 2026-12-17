@@ -48,15 +48,20 @@ fun DevicesPage(
     back: (() -> Unit)?,
     peerActions: @Composable (Peer) -> Unit,
     remove: (Peer) -> Unit,
-    pairings: @Composable () -> Unit,
+    pairings: @Composable () -> Unit
 ) {
     val peers = network.peers.sortedByDescending { it.online }
     PageScaffold(stringResource(R.string.devices_title), back) { padding ->
         LazyColumn(contentPadding = padding) {
             item {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.devices_this, XenonApp.own.label), style = MaterialTheme.typography.titleMedium) },
-                    leadingContent = { DeviceBadge(XenonApp.own.kind, online = true) },
+                    headlineContent = {
+                        Text(
+                            stringResource(R.string.devices_this, XenonApp.own.label),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    },
+                    leadingContent = { DeviceBadge(XenonApp.own.kind, online = true) }
                 )
             }
             item { Said() }
@@ -65,7 +70,7 @@ fun DevicesPage(
             if (peers.isEmpty()) {
                 item {
                     ListItem(
-                        headlineContent = { Text(stringResource(R.string.devices_alone)) },
+                        headlineContent = { Text(stringResource(R.string.devices_alone)) }
                     )
                 }
             }
@@ -82,14 +87,27 @@ private fun PeerRow(peer: Peer, actions: @Composable (Peer) -> Unit, remove: (Pe
     var asking by remember { mutableStateOf(false) }
     ListItem(
         headlineContent = { Text(peer.label) },
-        supportingContent = { Text(stringResource(if (peer.online) R.string.devices_status_online else R.string.devices_status_offline)) },
+        supportingContent = {
+            Text(
+                stringResource(
+                    if (peer.online) R.string.devices_status_online else R.string.devices_status_offline
+                )
+            )
+        },
         leadingContent = { DeviceBadge(peer.kind, peer.online) },
         trailingContent = {
             Row {
                 actions(peer)
-                TextButton(onClick = { asking = true }) { Text(stringResource(R.string.common_remove), color = MaterialTheme.colorScheme.error) }
+                TextButton(onClick = {
+                    asking = true
+                }) {
+                    Text(
+                        stringResource(R.string.common_remove),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
-        },
+        }
     )
     if (asking) {
         AlertDialog(
@@ -100,9 +118,18 @@ private fun PeerRow(peer: Peer, actions: @Composable (Peer) -> Unit, remove: (Pe
                 TextButton(onClick = {
                     asking = false
                     remove(peer)
-                }) { Text(stringResource(R.string.common_remove), color = MaterialTheme.colorScheme.error) }
+                }) {
+                    Text(
+                        stringResource(R.string.common_remove),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             },
-            dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.common_cancel)) } },
+            dismissButton = {
+                TextButton(onClick = { asking = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
         )
     }
 }
@@ -115,28 +142,47 @@ private fun LeaveNetwork(alone: Boolean, leave: suspend (anyway: Boolean) -> Uni
     var refused by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+
     fun go(anyway: Boolean) {
         asking = false
         refused = null
         leaving = true
-        scope.tryTo(context, { refused = it; leaving = false }) {
+        scope.tryTo(context, {
+            refused = it
+            leaving = false
+        }) {
             leave(anyway)
             leaving = false
         }
     }
     ListItem(
         headlineContent = {
-            Text(stringResource(if (leaving) R.string.leave_leaving else R.string.leave_network), color = MaterialTheme.colorScheme.error)
+            Text(
+                stringResource(if (leaving) R.string.leave_leaving else R.string.leave_network),
+                color = MaterialTheme.colorScheme.error
+            )
         },
-        modifier = Modifier.padding(top = Space.l).clickable(enabled = !leaving, role = Role.Button) { asking = true },
+        modifier = Modifier.padding(top = Space.l).clickable(enabled = !leaving, role = Role.Button) {
+            asking = true
+        }
     )
     if (asking) {
         AlertDialog(
             onDismissRequest = { asking = false },
             title = { Text(stringResource(R.string.leave_ask)) },
-            text = { Text(stringResource(if (alone) R.string.leave_alone else R.string.leave_kept)) },
-            confirmButton = { TextButton(onClick = { go(anyway = alone) }) { Text(stringResource(R.string.common_leave)) } },
-            dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.common_cancel)) } },
+            text = {
+                Text(stringResource(if (alone) R.string.leave_alone else R.string.leave_kept))
+            },
+            confirmButton = {
+                TextButton(onClick = { go(anyway = alone) }) {
+                    Text(stringResource(R.string.common_leave))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { asking = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
         )
     }
     refused?.let { why ->
@@ -144,8 +190,16 @@ private fun LeaveNetwork(alone: Boolean, leave: suspend (anyway: Boolean) -> Uni
             onDismissRequest = { refused = null },
             title = { Text(stringResource(R.string.leave_couldnt)) },
             text = { Text(stringResource(R.string.leave_couldnt_why, why)) },
-            confirmButton = { TextButton(onClick = { go(anyway = true) }) { Text(stringResource(R.string.leave_anyway)) } },
-            dismissButton = { TextButton(onClick = { refused = null }) { Text(stringResource(R.string.common_cancel)) } },
+            confirmButton = {
+                TextButton(onClick = { go(anyway = true) }) {
+                    Text(stringResource(R.string.leave_anyway))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { refused = null }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
         )
     }
 }
@@ -154,11 +208,20 @@ private fun LeaveNetwork(alone: Boolean, leave: suspend (anyway: Boolean) -> Uni
 fun DeviceBadge(kind: String, online: Boolean) {
     val ring = if (online) XenonTheme.colors.ok else MaterialTheme.colorScheme.outline
     Box(
-        Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).border(2.dp, ring, CircleShape),
-        contentAlignment = Alignment.Center,
+        Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).border(
+            2.dp,
+            ring,
+            CircleShape
+        ),
+        contentAlignment = Alignment.Center
     ) {
         val tint = if (online) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-        Icon(painterResource(kindIcon(kind)), contentDescription = null, Modifier.size(20.dp), tint = tint)
+        Icon(
+            painterResource(kindIcon(kind)),
+            contentDescription = null,
+            Modifier.size(20.dp),
+            tint = tint
+        )
     }
 }
 

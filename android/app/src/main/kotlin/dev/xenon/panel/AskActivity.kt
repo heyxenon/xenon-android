@@ -27,13 +27,22 @@ class AskActivity : DeviceActivity() {
     // On the lock screen the person unlocks first.
     private fun openInChat() {
         val open = {
-            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            startActivity(
+                Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
             finish()
         }
         val keyguard = getSystemService(KeyguardManager::class.java)
-        if (!keyguard.isKeyguardLocked || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return open()
-        keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
-            override fun onDismissSucceeded() = open()
-        })
+        if (!keyguard.isKeyguardLocked ||
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+        ) {
+            return open()
+        }
+        keyguard.requestDismissKeyguard(
+            this,
+            object : KeyguardManager.KeyguardDismissCallback() {
+                override fun onDismissSucceeded() = open()
+            }
+        )
     }
 }

@@ -7,7 +7,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 // tryTo runs action, telling failed why it threw in the person's words; being cancelled is no failure.
-fun CoroutineScope.tryTo(context: Context, failed: suspend (why: String) -> Unit, action: suspend () -> Unit) = launch {
+fun CoroutineScope.tryTo(
+    context: Context,
+    failed: suspend (why: String) -> Unit,
+    action: suspend () -> Unit
+) = launch {
     try {
         action()
     } catch (e: CancellationException) {

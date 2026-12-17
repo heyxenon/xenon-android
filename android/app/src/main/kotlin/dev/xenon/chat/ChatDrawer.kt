@@ -52,11 +52,15 @@ fun ChatDrawer(
     version: String,
     open: (Page) -> Unit,
     rename: (Chat) -> Unit,
-    delete: (Chat) -> Unit,
+    delete: (Chat) -> Unit
 ) {
     ModalDrawerSheet {
         Column(Modifier.padding(horizontal = Space.m)) {
-            Row(Modifier.padding(Space.l), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            Row(
+                Modifier.padding(Space.l),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.s)
+            ) {
                 Mark(24.dp)
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
             }
@@ -66,30 +70,54 @@ fun ChatDrawer(
             }
             Text(
                 stringResource(R.string.chat_list),
-                Modifier.padding(start = Space.l, top = Space.l, bottom = Space.xs).semantics { heading() },
+                Modifier.padding(start = Space.l, top = Space.l, bottom = Space.xs).semantics {
+                    heading()
+                },
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             LazyColumn(Modifier.weight(1f)) {
                 items(chats.list, key = { it.id }) { chat ->
-                    ChatRow(chat, chat.id == chats.open, chats.isRunning(chat.id), { rename(chat) }, { delete(chat) }) { openChat(chat.id) }
+                    ChatRow(
+                        chat,
+                        chat.id == chats.open,
+                        chats.isRunning(chat.id),
+                        { rename(chat) },
+                        { delete(chat) }
+                    ) { openChat(chat.id) }
                 }
                 if (chats.listed && chats.list.isEmpty()) {
-                    item { Text(stringResource(R.string.chat_none), Modifier.padding(Space.l), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    item {
+                        Text(
+                            stringResource(R.string.chat_none),
+                            Modifier.padding(Space.l),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
             // The settings stay at the bottom, however many chats scroll above them.
             HorizontalDivider(Modifier.padding(vertical = Space.s))
-            PageItem(R.drawable.icon_devices, stringResource(R.string.devices_title)) { open(Page.Devices) }
-            PageItem(R.drawable.icon_model, stringResource(R.string.model_label)) { open(Page.Model) }
-            PageItem(R.drawable.icon_permissions, stringResource(R.string.permissions_title)) { open(Page.Permissions) }
-            PageItem(R.drawable.icon_plugins, stringResource(R.string.plugins_title)) { open(Page.Plugins) }
-            PageItem(R.drawable.icon_settings, stringResource(R.string.general_title)) { open(Page.General) }
+            PageItem(R.drawable.icon_devices, stringResource(R.string.devices_title)) {
+                open(Page.Devices)
+            }
+            PageItem(R.drawable.icon_model, stringResource(R.string.model_label)) {
+                open(Page.Model)
+            }
+            PageItem(R.drawable.icon_permissions, stringResource(R.string.permissions_title)) {
+                open(Page.Permissions)
+            }
+            PageItem(R.drawable.icon_plugins, stringResource(R.string.plugins_title)) {
+                open(Page.Plugins)
+            }
+            PageItem(R.drawable.icon_settings, stringResource(R.string.general_title)) {
+                open(Page.General)
+            }
             Text(
                 version,
                 Modifier.padding(start = Space.l, top = Space.xs, bottom = Space.l),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -101,14 +129,21 @@ private fun PageItem(@DrawableRes icon: Int, title: String, onClick: () -> Unit)
         label = { Text(title) },
         selected = false,
         onClick = onClick,
-        icon = { Icon(painterResource(icon), null) },
+        icon = { Icon(painterResource(icon), null) }
     )
 }
 
 // Drawn like a NavigationDrawerItem, which has no long press.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ChatRow(chat: Chat, open: Boolean, running: Boolean, rename: () -> Unit, delete: () -> Unit, onClick: () -> Unit) {
+private fun ChatRow(
+    chat: Chat,
+    open: Boolean,
+    running: Boolean,
+    rename: () -> Unit,
+    delete: () -> Unit,
+    onClick: () -> Unit
+) {
     var menu by remember { mutableStateOf(false) }
     val working = stringResource(R.string.chat_working)
     val colors = MaterialTheme.colorScheme
@@ -116,10 +151,14 @@ private fun ChatRow(chat: Chat, open: Boolean, running: Boolean, rename: () -> U
         Row(
             Modifier.fillMaxWidth().height(56.dp).clip(CircleShape)
                 .background(if (open) colors.secondaryContainer else Color.Transparent)
-                .combinedClickable(onLongClickLabel = stringResource(R.string.chat_actions), onLongClick = { menu = true }, onClick = onClick)
+                .combinedClickable(
+                    onLongClickLabel = stringResource(R.string.chat_actions),
+                    onLongClick = { menu = true },
+                    onClick = onClick
+                )
                 .semantics { selected = open }
                 .padding(horizontal = Space.l),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 chat.title.ifEmpty { stringResource(R.string.chat_new) },
@@ -127,10 +166,13 @@ private fun ChatRow(chat: Chat, open: Boolean, running: Boolean, rename: () -> U
                 color = if (open) colors.onSecondaryContainer else colors.onSurfaceVariant,
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
             if (running) {
-                CircularProgressIndicator(Modifier.size(16.dp).semantics { contentDescription = working }, strokeWidth = 2.dp)
+                CircularProgressIndicator(
+                    Modifier.size(16.dp).semantics { contentDescription = working },
+                    strokeWidth = 2.dp
+                )
             }
         }
         ChatMenu(menu, { menu = false }, rename, delete)

@@ -14,9 +14,16 @@ import dev.xenon.shared.R
 // installed from a file until App info allows it, so the row opens App info.
 fun presserAllowance(context: Context): Allowance {
     val restricted = context.installedFromFile()
-    return Allowance(R.drawable.icon_control, R.string.permissions_accessibility, { Presser.current != null }) {
+    return Allowance(
+        R.drawable.icon_control,
+        R.string.permissions_accessibility,
+        { Presser.current != null }
+    ) {
         val screen = if (restricted) {
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", context.packageName, null)
+            )
         } else {
             Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
         }
@@ -25,4 +32,8 @@ fun presserAllowance(context: Context): Allowance {
 }
 
 private fun Context.installedFromFile() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-    packageManager.getInstallSourceInfo(packageName).packageSource in listOf(PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE, PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE)
+    packageManager.getInstallSourceInfo(packageName).packageSource in
+    listOf(
+        PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE,
+        PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE
+    )

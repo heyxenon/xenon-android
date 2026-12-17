@@ -44,9 +44,11 @@ fun KeyForm(app: XenonApp, picked: () -> Unit) {
     // Go keeps a key for each provider listed as a cloud source, so an empty field keeps it.
     val keySaved = app.sources.list.any { it.kind == "cloud" && it.provider == providerId }
     val typed = key.text.toString().trim()
+
     fun save() {
         val chosen = provider ?: return
-        val model = Model(chosen.getString("id"), modelId ?: return, typed, chosen.getString("name"))
+        val model =
+            Model(chosen.getString("id"), modelId ?: return, typed, chosen.getString("name"))
         failed = null
         // Go's reason, such as a key that doesn't work.
         scope.tryTo(context, { failed = it }) {
@@ -55,12 +57,20 @@ fun KeyForm(app: XenonApp, picked: () -> Unit) {
             picked()
         }
     }
-    Picker(stringResource(R.string.model_provider), providers.map { it.getString("name") }, providers.indexOf(provider)) {
+    Picker(
+        stringResource(R.string.model_provider),
+        providers.map { it.getString("name") },
+        providers.indexOf(provider)
+    ) {
         providerId = providers[it].getString("id")
         modelId = providers[it].models().firstOrNull()?.getString("id")
     }
     if (provider != null) {
-        Picker(stringResource(R.string.model_label), models.map { it.getString("name") }, models.indexOfFirst { it.getString("id") == modelId }) {
+        Picker(
+            stringResource(R.string.model_label),
+            models.map { it.getString("name") },
+            models.indexOfFirst { it.getString("id") == modelId }
+        ) {
             modelId = models[it].getString("id")
         }
         KeyEntry(key, keySaved, modelId != null && (typed.isNotEmpty() || keySaved), ::save)
@@ -70,12 +80,20 @@ fun KeyForm(app: XenonApp, picked: () -> Unit) {
 
 // KeyEntry is the field for an API key, which an empty field keeps while Go has one saved, and Save.
 @Composable
-fun KeyEntry(key: TextFieldState, keySaved: Boolean, canSave: Boolean, save: () -> Unit, placeholder: Int = R.string.model_key_paste) {
+fun KeyEntry(
+    key: TextFieldState,
+    keySaved: Boolean,
+    canSave: Boolean,
+    save: () -> Unit,
+    placeholder: Int = R.string.model_key_paste
+) {
     OutlinedSecureTextField(
         key,
         Modifier.fillMaxWidth(),
         label = { Text(stringResource(R.string.model_key)) },
-        placeholder = { Text(stringResource(if (keySaved) R.string.model_key_empty_keeps else placeholder)) },
+        placeholder = {
+            Text(stringResource(if (keySaved) R.string.model_key_empty_keeps else placeholder))
+        }
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         Button(save, enabled = canSave) { Text(stringResource(R.string.common_save)) }

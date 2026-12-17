@@ -65,5 +65,5 @@ fun AnotherDevice(app: XenonApp) {
 // Every device running xenon online, those that answer first, and the one
 // thought on even while it's offline.
 private fun devices(app: XenonApp) = app.network.peers
-    .filter { it.online && it.platform.isNotEmpty() || it.name == app.thinkingOn }
+    .filter { (it.online && it.platform.isNotEmpty()) || it.name == app.thinkingOn }
     .sortedBy { it.model.isEmpty() }

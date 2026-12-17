@@ -137,7 +137,8 @@ class XenonApp : DeviceApp() {
 
     override fun onCreate() {
         app = this
-        bluetooth = Radio(this, MainActivity::class.java, keys) // before joining, as Go may ask for it once on the network
+        // before joining, as Go may ask for it once on the network
+        bluetooth = Radio(this, MainActivity::class.java, keys)
         welcomed = start.getBoolean("welcomed", false)
         permissionsAsked = start.getBoolean("permissions", false)
         model = pickedModel()
@@ -649,7 +650,9 @@ class XenonApp : DeviceApp() {
         var said by mutableStateOf<String?>(null)
         var watchers by mutableStateOf(emptyList<String>()) // the devices watching this screen now
         var wanted: Encoding? = null // what Go wants encoded, while anyone watches
-        var openedByTool: String? = null // a watch Go started itself, which the picture needn't ask for again
+
+        // a watch Go started itself, which the picture needn't ask for again
+        var openedByTool: String? = null
         var broughtUp = false // xenon came to the front by itself to answer
 
         /** player shows the watched screen while the remote is open; Go's threads feed it frames. */

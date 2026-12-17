@@ -248,7 +248,10 @@ private fun Asked(
     color: Color = MaterialTheme.colorScheme.tertiaryContainer,
     textColor: Color = MaterialTheme.colorScheme.onTertiaryContainer
 ) {
-    Box(Modifier.fillMaxWidth().padding(start = Space.xxl), contentAlignment = Alignment.CenterEnd) {
+    Box(
+        Modifier.fillMaxWidth().padding(start = Space.xxl),
+        contentAlignment = Alignment.CenterEnd
+    ) {
         val said = stringResource(R.string.chat_you, text)
         Surface(
             Modifier.clearAndSetSemantics { contentDescription = said },
@@ -425,7 +428,8 @@ private fun ended(turn: Turn, stoppedReplyLast: Boolean): String? = when (turn.s
 
 @Composable
 private fun Ended(said: String, failed: Boolean) {
-    val color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+    val color =
+        if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
     Text(
         said,
         Modifier.semantics { liveRegion = LiveRegionMode.Polite },

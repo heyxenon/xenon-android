@@ -123,7 +123,12 @@ fun allowances(
         ),
         accesses(R.drawable.icon_phone, R.string.permissions_ring, ringNeeds(context), ask),
         locationAllowance(context, ask),
-        accesses(R.drawable.icon_devices, R.string.permissions_nearby_devices, nearbyDevices(), ask),
+        accesses(
+            R.drawable.icon_devices,
+            R.string.permissions_nearby_devices,
+            nearbyDevices(),
+            ask
+        ),
         accesses(
             R.drawable.icon_plugins,
             R.string.permissions_exact_alarms,

@@ -77,7 +77,12 @@ private fun Pairing(row: XenonApp.ControlRow, buddy: Boolean) {
         headlineContent = {
             Text(
                 XenonApp.app.network.labelOf(row.device),
-                color = if (row.online) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                color =
+                    if (row.online) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
             )
         },
         supportingContent = busy?.let { { Text(it) } }

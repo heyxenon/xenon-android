@@ -31,7 +31,9 @@ import org.json.JSONObject
 @SuppressLint("MissingPermission")
 class Bells(private val context: Context, private val keys: Keys) {
     private val manager = context.getSystemService(BluetoothManager::class.java)
-    private val rang = context.getSharedPreferences("doorbell-rang", Context.MODE_PRIVATE) // each doorbell's last ring number
+
+    // each doorbell's last ring number
+    private val rang = context.getSharedPreferences("doorbell-rang", Context.MODE_PRIVATE)
     private val doors = ConcurrentHashMap<String, BluetoothGatt>() // by address
     private val subscribed = ConcurrentHashMap.newKeySet<String>()
 

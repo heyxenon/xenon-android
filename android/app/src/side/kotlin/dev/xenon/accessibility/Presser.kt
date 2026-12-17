@@ -60,7 +60,8 @@ class Presser private constructor(private val service: AccessibilityService) {
             finger(it.getInt("finger"), it.getDouble("x"), it.getDouble("y"), it.getBoolean("down"))
         }
         o.optJSONObject("mouse")?.let {
-            finger(0, it.getDouble("x"), it.getDouble("y"), it.getInt("buttons") and 1 != 0) // the left button
+            // the left button
+            finger(0, it.getDouble("x"), it.getDouble("y"), it.getInt("buttons") and 1 != 0)
             scrolled(it.getInt("wheel"))
         }
         o.optJSONObject("key")?.let {
@@ -197,7 +198,8 @@ class Presser private constructor(private val service: AccessibilityService) {
                         it.packageName == "com.android.systemui"
                     }
                         .firstNotNullOfOrNull {
-                            it.findAccessibilityNodeInfosByViewId("android:id/button1").firstOrNull()
+                            it.findAccessibilityNodeInfosByViewId("android:id/button1")
+                                .firstOrNull()
                         }
                 val tapped = button?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
                 if (!tapped && SystemClock.uptimeMillis() < until) main.postDelayed(this, 100)
@@ -399,7 +401,8 @@ class Presser private constructor(private val service: AccessibilityService) {
             XenonApp.app.announce()
         }
 
-        private const val ANSWER_MS = 5_000L // to find Share screen in Android's question, then screenshots
+        // to find Share screen in Android's question, then screenshots
+        private const val ANSWER_MS = 5_000L
         private const val SEG_MS = 16L
         private const val HOLD_MS = 90L
         private const val WHEEL_MS = 250L

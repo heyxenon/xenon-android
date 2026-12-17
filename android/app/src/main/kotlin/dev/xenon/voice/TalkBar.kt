@@ -60,7 +60,12 @@ fun TalkBar(voice: Voice, working: Boolean, stop: @Composable () -> Unit, type: 
                         onClick = type
                     ).semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (heard) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color =
+                        if (heard) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                     maxLines = 1,
                     // The newest words are at the end.
                     overflow = if (heard) TextOverflow.StartEllipsis else TextOverflow.Ellipsis

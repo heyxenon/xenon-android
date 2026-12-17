@@ -98,7 +98,8 @@ class Player(private val surface: Surface) {
                 setByteBuffer("csd-0", ByteBuffer.wrap(START + sps))
                 setByteBuffer("csd-1", ByteBuffer.wrap(START + pps))
                 setInteger(MediaFormat.KEY_PRIORITY, 0) // realtime
-                setInteger(MediaFormat.KEY_LOW_LATENCY, 1) // Android 11 and later; earlier ones ignore it
+                // Android 11 and later; earlier ones ignore it
+                setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
             }
         val codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
         codec.setCallback(
@@ -177,7 +178,8 @@ fun Picture(device: String, controlling: Boolean, call: Call, modifier: Modifier
         // the box took the picture's shape, and showed it stretched.
         AndroidView({ context ->
             TextureView(context).apply {
-                keepScreenOn = true // the screen going dark would take the surface, and the picture with it
+                // the screen going dark would take the surface, and the picture with it
+                keepScreenOn = true
                 surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                     private var surface: Surface? = null
 

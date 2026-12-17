@@ -52,9 +52,10 @@ class Speaker(context: Context, private val echo: Echo?) : Mouth {
     private val focus = if (Build.VERSION.SDK_INT >=
         Build.VERSION_CODES.O
     ) {
-        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(
-            CALL
-        ).build()
+        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            .setAudioAttributes(
+                CALL
+            ).build()
     } else {
         null
     }

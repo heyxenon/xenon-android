@@ -50,12 +50,15 @@ class Heard(private val context: Context, private val plugins: Plugins) {
             when (intent.action) {
                 Intent.ACTION_BATTERY_CHANGED -> power(intent)
 
-                // The keyguard locks some seconds after the screen goes off, or shows it locked as the screen comes on.
-                Intent.ACTION_SCREEN_OFF, Intent.ACTION_SCREEN_ON -> if (keyguard.isKeyguardLocked) {
-                    screen(
-                        locked = true
-                    )
-                }
+                // The keyguard locks some seconds after the screen goes off,
+                // or shows it locked as the screen comes on.
+                Intent.ACTION_SCREEN_OFF,
+                Intent.ACTION_SCREEN_ON ->
+                    if (keyguard.isKeyguardLocked) {
+                        screen(
+                            locked = true
+                        )
+                    }
 
                 Intent.ACTION_USER_PRESENT -> screen(locked = false)
 
@@ -250,7 +253,12 @@ fun Context.appSignalsOn() =
         PackageManager.COMPONENT_ENABLED_STATE_DISABLED
 
 fun Context.allowAppSignals(on: Boolean) {
-    val state = if (on) PackageManager.COMPONENT_ENABLED_STATE_DEFAULT else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+    val state =
+        if (on) {
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+        } else {
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        }
     packageManager.setComponentEnabledSetting(
         ComponentName(this, Heard.Signaled::class.java),
         state,

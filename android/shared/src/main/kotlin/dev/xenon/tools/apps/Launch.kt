@@ -7,7 +7,8 @@ import dev.xenon.devices.failure
 import dev.xenon.isTv
 
 // launcherCategory is how the home screen finds apps; a TV's lists its TV apps.
-val Context.launcherCategory get() = if (isTv) Intent.CATEGORY_LEANBACK_LAUNCHER else Intent.CATEGORY_LAUNCHER
+val Context.launcherCategory get() =
+    if (isTv) Intent.CATEGORY_LEANBACK_LAUNCHER else Intent.CATEGORY_LAUNCHER
 
 // launch opens the app with this name or package and returns it. The exact
 // name or package wins, so "Phone" doesn't open "Phone Link".

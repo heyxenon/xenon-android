@@ -68,9 +68,11 @@ class WhereAmI(private val context: Context) : Tool {
     private fun place(location: Location, deadline: Long): String? {
         if (!Geocoder.isPresent()) return null
         val naming = CompletableFuture.supplyAsync {
-            @Suppress("DEPRECATION") // the listener form needs Android 13; this runs off the main thread
+            // the listener form needs Android 13; this runs off the main thread
+            @Suppress("DEPRECATION")
             runCatching {
-                Geocoder(context).getFromLocation(location.latitude, location.longitude, 1)?.firstOrNull()
+                Geocoder(context).getFromLocation(location.latitude, location.longitude, 1)
+                    ?.firstOrNull()
             }.getOrNull()
         }
         val address = try {
@@ -78,9 +80,10 @@ class WhereAmI(private val context: Context) : Tool {
         } catch (_: TimeoutException) {
             null
         } ?: return null
-        return listOfNotNull(address.featureName, address.locality, address.countryName).distinct().joinToString(
-            ", "
-        ).ifEmpty { null }
+        return listOfNotNull(address.featureName, address.locality, address.countryName)
+            .distinct().joinToString(
+                ", "
+            ).ifEmpty { null }
     }
 
     private companion object {

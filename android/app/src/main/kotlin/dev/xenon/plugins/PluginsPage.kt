@@ -135,7 +135,8 @@ private fun PauseAll(paused: Boolean, pause: (Boolean) -> Unit) = Card {
     ListItem(
         headlineContent = { Text(stringResource(R.string.plugins_pause_all)) },
         Modifier.toggleable(paused, role = Role.Switch, onValueChange = pause),
-        supportingContent = if (paused) ({ Text(stringResource(R.string.plugins_paused_all)) }) else null,
+        supportingContent =
+            if (paused) ({ Text(stringResource(R.string.plugins_paused_all)) }) else null,
         trailingContent = { Switch(paused, onCheckedChange = null) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent)
     )
@@ -237,8 +238,9 @@ internal fun Badge(icon: Int, needsFix: Boolean, size: Int = 40) {
 // Card groups rows like the Model page's lists, on a surface of their own.
 @Composable
 internal fun Card(content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.padding(horizontal = Space.l).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    ),
+    Modifier.padding(horizontal = Space.l).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+        .background(
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        ),
     content = content
 )

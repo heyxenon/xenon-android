@@ -35,11 +35,19 @@ import org.json.JSONObject
 
 // What a shared screen is tuned by; Go picks the bitrate and the largest size watchers show.
 private const val FRAME_RATE = 30
-private const val KEY_FRAME_SECONDS = 2 // at least this often, so a watcher that lost the picture gets it back
-private const val REPEAT_AFTER_US = 100_000L // a still screen repeats its last frame, so a new watcher gets one
+
+// at least this often, so a watcher that lost the picture gets it back
+private const val KEY_FRAME_SECONDS = 2
+
+// a still screen repeats its last frame, so a new watcher gets one
+private const val REPEAT_AFTER_US = 100_000L
 private val LONGEST_PX = listOf(2560, 1920, 1280, 960, 640)
-private const val OUTPUT_WAIT_US = 100_000L // the encoder's wait for a frame: short, so stop is noticed soon
-private const val SHOT_EVERY_MS = 340L // Android takes an Accessibility screenshot at most every 333 ms
+
+// the encoder's wait for a frame: short, so stop is noticed soon
+private const val OUTPUT_WAIT_US = 100_000L
+
+// Android takes an Accessibility screenshot at most every 333 ms
+private const val SHOT_EVERY_MS = 340L
 
 /** captureIntent is Android's own question whether to let this app capture the screen. */
 fun Context.captureIntent(): Intent {
@@ -103,7 +111,8 @@ class Share(
     }
 
     init {
-        displays.registerDisplayListener(turned, null) // on this thread, the main one, where Go's asks come too
+        // on this thread, the main one, where Go's asks come too
+        displays.registerDisplayListener(turned, null)
         encode(want)
     }
 
@@ -370,9 +379,10 @@ fun Context.realSize(): Pair<Int, Int> {
     val real =
         Point().also {
             @Suppress("DEPRECATION")
-            getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(
-                it
-            )
+            getSystemService(DisplayManager::class.java)
+                .getDisplay(Display.DEFAULT_DISPLAY).getRealSize(
+                    it
+                )
         }
     return real.x to real.y
 }

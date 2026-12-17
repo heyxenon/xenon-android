@@ -42,10 +42,15 @@ fun triggerWord(trigger: When) = if (trigger.at.isNotEmpty()) {
 @StringRes
 fun outcomeWord(outcome: String) = when (outcome) {
     "late" -> R.string.plugins_run_late
+
     "skipped" -> R.string.plugins_run_skipped
+
     "failed" -> R.string.plugins_run_failed
+
     "refused" -> R.string.plugins_run_refused
-    else -> R.string.plugins_run_ran // "ran", or an outcome this app doesn't know yet, followed by its why
+
+    // "ran", or an outcome this app doesn't know yet, followed by its why
+    else -> R.string.plugins_run_ran
 }
 
 @DrawableRes

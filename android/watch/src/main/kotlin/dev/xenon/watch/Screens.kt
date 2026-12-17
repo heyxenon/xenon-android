@@ -140,7 +140,8 @@ private fun Joined(app: WatchApp, offline: Boolean, wifi: () -> Unit, devices: (
         TransformingLazyColumn(state = state, contentPadding = padding) {
             item {
                 Column(
-                    Modifier.fillMaxWidth().transformedHeight(this, spec).animateContentSize(Moving),
+                    Modifier.fillMaxWidth().transformedHeight(this, spec)
+                        .animateContentSize(Moving),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Mark(Modifier.size(40.dp))
@@ -310,7 +311,10 @@ private fun Ask(
         },
         title = { Text(title) },
         dismissButton = {
-            AlertDialogDefaults.DismissButton(onNo, Modifier.semantics { contentDescription = no }) {
+            AlertDialogDefaults.DismissButton(
+                onNo,
+                Modifier.semantics { contentDescription = no }
+            ) {
                 Row(Modifier.clearAndSetSemantics {}) { AlertDialogDefaults.DismissIcon(this) }
             }
         },

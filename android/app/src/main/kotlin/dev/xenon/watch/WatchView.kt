@@ -158,9 +158,18 @@ private fun Bar(
                         Icon(
                             painterResource(R.drawable.icon_control),
                             stringResource(
-                                if (controlling) R.string.watching_stop_controlling else R.string.watching_take_control
+                                if (controlling) {
+                                    R.string.watching_stop_controlling
+                                } else {
+                                    R.string.watching_take_control
+                                }
                             ),
-                            tint = if (controlling) XenonTheme.colors.markBlue else LocalContentColor.current
+                            tint =
+                                if (controlling) {
+                                    XenonTheme.colors.markBlue
+                                } else {
+                                    LocalContentColor.current
+                                }
                         )
                     }
                 }

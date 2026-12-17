@@ -43,7 +43,12 @@ class Mic(
         if (reading != null && cancelsEcho == cancelling) return false
         stop()
         cancelling = cancelsEcho
-        val source = if (cancelsEcho) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.VOICE_RECOGNITION
+        val source =
+            if (cancelsEcho) {
+                MediaRecorder.AudioSource.VOICE_COMMUNICATION
+            } else {
+                MediaRecorder.AudioSource.VOICE_RECOGNITION
+            }
         val size =
             maxOf(
                 AudioRecord.getMinBufferSize(

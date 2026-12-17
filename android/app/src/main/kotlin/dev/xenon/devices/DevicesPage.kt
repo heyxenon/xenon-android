@@ -90,7 +90,11 @@ private fun PeerRow(peer: Peer, actions: @Composable (Peer) -> Unit, remove: (Pe
         supportingContent = {
             Text(
                 stringResource(
-                    if (peer.online) R.string.devices_status_online else R.string.devices_status_offline
+                    if (peer.online) {
+                        R.string.devices_status_online
+                    } else {
+                        R.string.devices_status_offline
+                    }
                 )
             )
         },
@@ -162,9 +166,8 @@ private fun LeaveNetwork(alone: Boolean, leave: suspend (anyway: Boolean) -> Uni
                 color = MaterialTheme.colorScheme.error
             )
         },
-        modifier = Modifier.padding(top = Space.l).clickable(enabled = !leaving, role = Role.Button) {
-            asking = true
-        }
+        modifier = Modifier.padding(top = Space.l)
+            .clickable(enabled = !leaving, role = Role.Button) { asking = true }
     )
     if (asking) {
         AlertDialog(
@@ -208,14 +211,21 @@ private fun LeaveNetwork(alone: Boolean, leave: suspend (anyway: Boolean) -> Uni
 fun DeviceBadge(kind: String, online: Boolean) {
     val ring = if (online) XenonTheme.colors.ok else MaterialTheme.colorScheme.outline
     Box(
-        Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).border(
-            2.dp,
-            ring,
-            CircleShape
-        ),
+        Modifier.size(40.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
+            .border(
+                2.dp,
+                ring,
+                CircleShape
+            ),
         contentAlignment = Alignment.Center
     ) {
-        val tint = if (online) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+        val tint =
+            if (online) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
         Icon(
             painterResource(kindIcon(kind)),
             contentDescription = null,

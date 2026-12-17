@@ -93,9 +93,10 @@ val Notification.sender: String?
     get() = chatStyle?.messages?.lastOrNull()?.person?.name?.toString()
         ?: extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
 
-private val Notification.chatStyle get() = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(
-    this
-)
+private val Notification.chatStyle get() =
+    NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(
+        this
+    )
 
 // summarizes is true for a group's summary, which repeats the notices under it.
 fun StatusBarNotification.summarizes(all: Array<out StatusBarNotification>) =

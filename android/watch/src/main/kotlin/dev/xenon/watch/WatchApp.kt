@@ -40,7 +40,8 @@ class WatchApp : DeviceApp() {
 
     // Go learns that this watch can be a keyboard only as it joins, so it joins again once Radio finds out.
     override fun onCreate() {
-        bluetooth = Radio(this, MainActivity::class.java, keys, ::rejoin) // before joining, as Go may ask for it once on the network
+        // before joining, as Go may ask for it once on the network
+        bluetooth = Radio(this, MainActivity::class.java, keys, ::rejoin)
         answerer = picked.getString(THINK_ON, null)
         super.onCreate()
     }

@@ -17,12 +17,14 @@ data class Source(
     val provider: String,
     val name: String,
     val email: String,
-    val model: String, // the name the call "model" takes; for an account or a provider, the one in use, else the one it used last, or ""
+    // the name the call "model" takes; for an account or a provider, the one in use, else the one it used last, or ""
+    val model: String,
     val state: String, // "ready" or "failed"; a local model also "starting" or "stopped"
     val why: String,
     val inUse: Boolean,
     val downloaded: Int, // the percent of a local model downloaded, while it starts
-    val notDownloaded: Boolean // a model xenon offers, in use but not downloaded yet
+    // a model xenon offers, in use but not downloaded yet
+    val notDownloaded: Boolean
 ) {
     constructor(json: JSONObject) : this(
         json.getString("id"),

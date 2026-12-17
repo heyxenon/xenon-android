@@ -199,7 +199,11 @@ object Update {
 
     class Installed : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+            val status = intent.getIntExtra(
+                PackageInstaller.EXTRA_STATUS,
+                PackageInstaller.STATUS_FAILURE
+            )
+            when (status) {
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> confirm(context, intent)
 
                 PackageInstaller.STATUS_SUCCESS -> Unit

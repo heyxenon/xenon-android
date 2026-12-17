@@ -15,7 +15,12 @@ class DoNotDisturb(private val context: Context) : Tool {
     override val needs = listOf(doNotDisturbAccess)
 
     override fun run(args: JSONObject): JSONObject {
-        val filter = if (args.getBoolean("on")) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL
+        val filter =
+            if (args.getBoolean("on")) {
+                NotificationManager.INTERRUPTION_FILTER_PRIORITY
+            } else {
+                NotificationManager.INTERRUPTION_FILTER_ALL
+            }
         context.getSystemService(NotificationManager::class.java).setInterruptionFilter(filter)
         return JSONObject()
     }

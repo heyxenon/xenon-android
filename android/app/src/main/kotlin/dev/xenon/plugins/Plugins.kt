@@ -42,7 +42,8 @@ data class Plugin(
     val on: Boolean,
     val ran: Instant?,
     val problem: String,
-    val next: Instant? // when its next schedule comes, while it is on
+    // when its next schedule comes, while it is on
+    val next: Instant?
 ) {
     constructor(json: JSONObject) : this(
         json.getString("name"),
@@ -51,7 +52,7 @@ data class Plugin(
         json.getJSONArray("when").let { triggers ->
             List(triggers.length()) { When(triggers.getJSONObject(it)) }
         },
-        json.optJSONArray("tools")?.let { tools -> List(tools.length()) { tools.getString(it) } }.orEmpty(),
+        json.tools(),
         json.optString("prompt"),
         json.optBoolean("on"),
         json.optString("ran").ifEmpty { null }?.let { OffsetDateTime.parse(it).toInstant() },
@@ -83,7 +84,7 @@ data class Ran(val at: Instant, val outcome: String, val tools: List<String>, va
     constructor(json: JSONObject) : this(
         OffsetDateTime.parse(json.getString("at")).toInstant(),
         json.getString("outcome"),
-        json.optJSONArray("tools")?.let { tools -> List(tools.length()) { tools.getString(it) } }.orEmpty(),
+        json.tools(),
         json.optString("why")
     )
 }
@@ -213,3 +214,6 @@ class Plugins(
 private fun plugins(listed: JSONArray) = List(listed.length()) { Plugin(listed.getJSONObject(it)) }
 
 private const val MOST_EARLY = 50 // signals kept while Go starts
+
+private fun JSONObject.tools() =
+    optJSONArray("tools")?.let { tools -> List(tools.length()) { tools.getString(it) } }.orEmpty()

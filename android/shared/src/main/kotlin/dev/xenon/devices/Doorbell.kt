@@ -43,7 +43,9 @@ class Doorbell(private val context: Context, private val keyboardHost: () -> Blu
         )
     }
     private val subscribed = ConcurrentHashMap.newKeySet<BluetoothDevice>()
-    private val waiting = ConcurrentHashMap<String, CompletableFuture<BluetoothDevice>>() // each ring's waiter, by the answer it waits for
+
+    // each ring's waiter, by the answer it waits for
+    private val waiting = ConcurrentHashMap<String, CompletableFuture<BluetoothDevice>>()
 
     @Volatile private var server: BluetoothGattServer? = null
 
@@ -166,7 +168,9 @@ class Doorbell(private val context: Context, private val keyboardHost: () -> Blu
     companion object {
         val SERVICE: UUID = UUID.fromString("C7971390-1DA0-4F59-9690-138E1A4FACC4")
         val BELL: UUID = UUID.fromString("369E7DCB-08B1-42DE-B212-8A8842BBE7BB")
-        val SUBSCRIPTION: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb") // the standard descriptor a central writes to subscribe
+
+        // the standard descriptor a central writes to subscribe
+        val SUBSCRIPTION: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
         private const val ANSWER_MS = 10_000L // iOS gives a woken app about 10 s
     }
 }

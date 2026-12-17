@@ -27,7 +27,9 @@ class Voice(
     private val main = Handler(Looper.getMainLooper())
     private val saved = context.getSharedPreferences("voice", Context.MODE_PRIVATE)
     private val service = VoiceService(context)
-    private val echo = Echo.open() // one for the mic and the speaker: it cancels what one plays from what the other hears
+
+    // one for the mic and the speaker: it cancels what one plays from what the other hears
+    private val echo = Echo.open()
     private val mic =
         Mic(echo, hear, { loud ->
             main.post {
@@ -182,7 +184,8 @@ class Voice(
                     talkingIn = it
                 }
                 talked(topic == "woke" || body.getBoolean("on"))
-                body.optString("why").ifEmpty { null }?.let { line = context.said(it) } // the turn heard didn't go
+                // the turn heard didn't go
+                body.optString("why").ifEmpty { null }?.let { line = context.said(it) }
             }
 
             "speaking" -> {

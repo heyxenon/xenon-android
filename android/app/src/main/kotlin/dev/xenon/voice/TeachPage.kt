@@ -83,7 +83,11 @@ private fun Top(lesson: Lesson, close: () -> Unit) {
             Segments(lesson.takes, lesson.of)
         }
         Text(
-            stringResource(R.string.voice_teach_step, minOf(lesson.takes + 1, lesson.of), lesson.of),
+            stringResource(
+                R.string.voice_teach_step,
+                minOf(lesson.takes + 1, lesson.of),
+                lesson.of
+            ),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

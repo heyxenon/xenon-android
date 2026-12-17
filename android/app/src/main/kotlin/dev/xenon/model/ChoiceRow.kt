@@ -81,7 +81,12 @@ fun ChoiceRow(
             {
                 Text(
                     it,
-                    color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                    color =
+                        if (failed) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
                 )
             }
         },

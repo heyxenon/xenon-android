@@ -39,7 +39,9 @@ class Radio(
 ) {
     private val adapter = context.getSystemService(BluetoothManager::class.java).adapter
     private val callbacks = Executors.newSingleThreadExecutor()
-    private val names = context.getSharedPreferences("bluetooth-names", Context.MODE_PRIVATE) // bonded devices' addresses, by their network name
+
+    // bonded devices' addresses, by their network name
+    private val names = context.getSharedPreferences("bluetooth-names", Context.MODE_PRIVATE)
     private val remembered = context.getSharedPreferences("bluetooth", Context.MODE_PRIVATE)
     private val sent = ConcurrentHashMap<Int, ByteArray>()
     private val doorbell = Doorbell(context) { host }
@@ -51,9 +53,11 @@ class Radio(
 
     @Volatile private var registered = false
 
-    @Volatile private var starting: CompletableDeferred<Boolean>? = null // up waits on it for Android's answer
+    // up waits on it for Android's answer
+    @Volatile private var starting: CompletableDeferred<Boolean>? = null
 
-    @Volatile private var linking: CompletableDeferred<Unit>? = null // linked waits on it for the host to connect
+    // linked waits on it for the host to connect
+    @Volatile private var linking: CompletableDeferred<Unit>? = null
 
     @Volatile private var host: BluetoothDevice? = null
 
@@ -150,7 +154,8 @@ class Radio(
                     adapter.getProfileProxy(context, profile, BluetoothProfile.HID_DEVICE)
                 }
             }
-            runCatching { serveDoorbell() } // a doorbell that can't open now opens once Bluetooth turns on
+            // a doorbell that can't open now opens once Bluetooth turns on
+            runCatching { serveDoorbell() }
         }
     }
 

@@ -67,7 +67,8 @@ fun Context.insertEvent(title: String, start: ZonedDateTime, end: ZonedDateTime)
 // writableCalendar is the calendar new events go in: the primary one the
 // person can write to, or else any they can.
 private fun Context.writableCalendar(): Long {
-    val writable = "${Calendars.VISIBLE} = 1 AND ${Calendars.CALENDAR_ACCESS_LEVEL} >= ${Calendars.CAL_ACCESS_CONTRIBUTOR}"
+    val writable = "${Calendars.VISIBLE} = 1 AND " +
+        "${Calendars.CALENDAR_ACCESS_LEVEL} >= ${Calendars.CAL_ACCESS_CONTRIBUTOR}"
     contentResolver.query(
         Calendars.CONTENT_URI,
         arrayOf(Calendars._ID),

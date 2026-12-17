@@ -121,7 +121,8 @@ object Ringer {
             .setContentIntent(screen)
             .setDeleteIntent(stop)
             .addAction(
-                NotificationCompat.Action.Builder(0, context.getString(R.string.common_stop), stop).build()
+                NotificationCompat.Action.Builder(0, context.getString(R.string.common_stop), stop)
+                    .build()
             )
             .build()
         notices.notify(Notices.RINGING, notice)

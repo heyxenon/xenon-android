@@ -46,10 +46,11 @@ class Talk(
     fun talk(on: Boolean) {
         line = null
         val hearing =
-            JSONObject().put("wake", false).put("cancelsEcho", AcousticEchoCanceler.isAvailable()).put(
-                "anyone",
-                true
-            )
+            JSONObject().put("wake", false)
+                .put("cancelsEcho", AcousticEchoCanceler.isAvailable()).put(
+                    "anyone",
+                    true
+                )
         val talk = JSONObject().put("chat", "").put("on", on)
         thread {
             val done = runCatching {

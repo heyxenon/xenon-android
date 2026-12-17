@@ -46,8 +46,8 @@ fun EndpointForm(app: XenonApp, picked: () -> Unit) {
         name.isNotEmpty() && app.sources.list.any { it.kind == "endpoint" && it.name == name }
     LaunchedEffect(Unit) { presets = app.endpoints.presets() }
 
-    fun form() =
-        JSONObject().put("name", name).put("url", url).put("protocol", protocol).put("model", model).put(
+    fun form() = JSONObject().put("name", name).put("url", url).put("protocol", protocol)
+        .put("model", model).put(
             "key",
             typed
         )

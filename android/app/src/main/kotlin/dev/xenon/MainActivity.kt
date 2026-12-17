@@ -165,7 +165,8 @@ class MainActivity : DeviceActivity() {
     }
 
     /** openSignIn opens a sign-in page in a browser tab over this screen, which closeSignIn closes once it's done. */
-    @Suppress("DEPRECATION") // finishActivity needs the request code, which the result API keeps to itself
+    // finishActivity needs the request code, which the result API keeps to itself
+    @Suppress("DEPRECATION")
     fun openSignIn(url: String) {
         startActivityForResult(
             CustomTabsIntent.Builder().build().intent.setData(Uri.parse(url)),

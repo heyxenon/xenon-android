@@ -1,9 +1,11 @@
 name: checks
 
 on:
+  # Runs once per pull request; with squash merges of up-to-date branches,
+  # main gets exactly what the pull request tested.
   pull_request:
-  push:
-    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', '.github/media/**', 'LICENSE']
+  workflow_dispatch:
 
 concurrency:
   group: checks-${{ github.ref }}
@@ -15,6 +17,7 @@ permissions:
 jobs:
   ktlint:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: ktlint
@@ -27,6 +30,7 @@ jobs:
 
   android:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       # The deploy key reads core while it is private; without it the default token does.
@@ -52,12 +56,20 @@ jobs:
         with:
           gradle-version: wrapper
           build-root-directory: android
+      # The library depends only on the pinned core commit, so it is built once per commit.
+      - id: aar
+        uses: actions/cache@v4
+        with:
+          path: android/app/libs/xenon.aar
+          key: xenon-aar-arm64-${{ steps.core.outputs.sha }}
       - name: gomobile
+        if: steps.aar.outputs.cache-hit != 'true'
         run: |
           go install golang.org/x/mobile/cmd/gomobile@latest
           gomobile init
           echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
       # One ABI keeps the runner from running out of memory building all four.
-      - run: ANDROID_TARGET=android/arm64 core/libxenon/build.sh android
+      - if: steps.aar.outputs.cache-hit != 'true'
+        run: ANDROID_TARGET=android/arm64 core/libxenon/build.sh android
       - working-directory: android
         run: ./gradlew :app:lintPlayDebug :app:assemblePlayDebug

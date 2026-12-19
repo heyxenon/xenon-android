@@ -115,6 +115,11 @@ abstract class DeviceApp :
         call("leave", JSONObject().put("anyway", anyway).toString())
     }
 
+    // Deletes the account and every device of its network, so call it off the main thread. Go then says "removed".
+    fun deleteAccount() {
+        call("network.delete", "{}")
+    }
+
     private fun join() {
         xenon = startXenon(deviceSettings(), this) { error ->
             main.post { network = network.copy(error = error) }

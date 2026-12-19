@@ -39,6 +39,7 @@ import dev.xenon.devices.DevicesPage
 import dev.xenon.devices.Pairings
 import dev.xenon.devices.PeerActions
 import dev.xenon.devices.Shown
+import dev.xenon.firstrun.AiNotice
 import dev.xenon.firstrun.JoinByCode
 import dev.xenon.firstrun.JoinFailed
 import dev.xenon.firstrun.Joining
@@ -248,7 +249,7 @@ class MainActivity : DeviceActivity() {
         val remote = XenonApp.controlling ?: XenonApp.watching
         // Kept here, so closing another device's screen goes back to the page it was opened from.
         var page by rememberSaveable { mutableStateOf(Page.Chat) }
-        // The first run joins, then asks who answers, then what xenon may use.
+        // The first run joins, then asks who answers, says where what is asked goes, then asks what xenon may use.
         // Teaching xenon the person's voice shows over the rest.
         when {
             error != null -> JoinFailed(error, app::rejoin)
@@ -261,6 +262,8 @@ class MainActivity : DeviceActivity() {
 
             // A TV doesn't think, so it picks no model.
             !app.welcomed && !isTv -> ModelPage(app, back = null, onboarding = app::welcome)
+
+            !app.agreedToAi && !isTv -> AiNotice(app)
 
             !app.permissionsAsked -> PermissionsPage(
                 allowances(app),
@@ -330,6 +333,7 @@ class MainActivity : DeviceActivity() {
         DevicesPage(
             app.network,
             leave = { anyway -> leave(app, anyway) },
+            deleteAccount = { withContext(Dispatchers.IO) { app.deleteAccount() } },
             add = { code ->
                 withContext(Dispatchers.IO) {
                     app.call("devices.add", JSONObject().put("code", code).toString())

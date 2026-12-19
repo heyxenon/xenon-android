@@ -13,6 +13,7 @@
 [![checks](https://github.com/heyxenon/xenon-android/actions/workflows/checks.yml/badge.svg)](https://github.com/heyxenon/xenon-android/actions/workflows/checks.yml)
 [![licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-3366e6)](LICENSE)
 [![openssf scorecard](https://img.shields.io/ossf-scorecard/github.com/heyxenon/xenon-android)](https://scorecard.dev/viewer/?uri=github.com/heyxenon/xenon-android)
+[![openssf best practices](https://www.bestpractices.dev/projects/18391/badge)](https://www.bestpractices.dev/projects/18391)
 
 </div>
 

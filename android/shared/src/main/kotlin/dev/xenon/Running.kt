@@ -4,8 +4,10 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -33,6 +35,19 @@ class Running : Service() {
 
     override fun onBind(intent: Intent): IBinder? = null
 
+    // staying is the type the build declares for keeping xenon on: specialUse
+    // in the side build, connectedDevice in the play one. Types are from Android 10.
+    private val staying by lazy {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@lazy 0
+        val declared =
+            packageManager.getServiceInfo(ComponentName(this, Running::class.java), 0)
+                .foregroundServiceType
+        declared and (
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION or
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            ).inv()
+    }
+
     // foreground keeps the service in the foreground for type too, or no
     // longer for it: a type the app declares for it as well, such as the
     // phone's screen capture or its microphone. A start keeps the types. It
@@ -43,7 +58,7 @@ class Running : Service() {
             this,
             Notices.RUNNING,
             notice ?: notification(),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or types
+            staying or types
         )
         extra = types
     }

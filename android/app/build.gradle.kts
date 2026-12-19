@@ -23,11 +23,22 @@ android {
         buildConfig = true
     }
 
-    // Remote control (Presser) and updating itself exist only in the sideloaded build.
+    // side is the sideloaded build with everything; play keeps to Google Play's
+    // rules (src/play/kotlin/dev/xenon/Flavor.kt). Each has its own id and link
+    // scheme, so both install side by side and neither opens the other's links.
     flavorDimensions += "store"
     productFlavors {
-        create("side") { dimension = "store" }
-        create("play") { dimension = "store" }
+        create("side") {
+            dimension = "store"
+            manifestPlaceholders["scheme"] = "xenon"
+            buildConfigField("String", "SCHEME", "\"xenon\"")
+        }
+        create("play") {
+            dimension = "store"
+            applicationIdSuffix = ".play"
+            manifestPlaceholders["scheme"] = "xenon-play"
+            buildConfigField("String", "SCHEME", "\"xenon-play\"")
+        }
     }
 
     // java.time came in Android 8; desugaring brings it to 7.1 (Fire TV).
@@ -38,9 +49,10 @@ android {
 }
 
 dependencies {
-    // Built by core/libxenon/build.sh android.
+    // Built by core/libxenon/build.sh android, and android-store for play.
     // llama-server for local models: ../stage-llama.sh
-    implementation(files("libs/xenon.aar"))
+    "sideImplementation"(files("libs/xenon.aar"))
+    "playImplementation"(files("libs/xenon-store.aar"))
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation(project(":shared"))
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))

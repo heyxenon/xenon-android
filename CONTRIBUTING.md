@@ -1,6 +1,6 @@
 # Contributing
 
-Build as in the [README](README.md#build). Before a pull request, run `./gradlew :app:lintPlayDebug :app:assemblePlayDebug` in `android`. Go tests live in [xenon-core](https://github.com/heyxenon/xenon-core).
+Build as in the [README](README.md#build). Before a pull request, run `./gradlew :app:lintPlayDebug :app:assemblePlayDebug :watch:assemblePlayDebug && ./check-play.sh` in `android`. Go tests live in [xenon-core](https://github.com/heyxenon/xenon-core).
 
 ## Branches and pull requests
 

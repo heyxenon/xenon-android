@@ -152,7 +152,15 @@ fun allowances(
     )
 }
 
-private fun control(context: Context, ask: (List<Access>) -> Unit) = presserAllowance(context)
+// A Fire TV keeps other apps' accessibility services off, so xenon sees it and presses its remote instead.
+private fun control(context: Context, ask: (List<Access>) -> Unit) = XenonApp.app.fireTv?.let {
+    accesses(
+        R.drawable.icon_control,
+        R.string.permissions_tv_remote,
+        listOf(it.screen.access, it.remote.access),
+        ask
+    )
+} ?: presserAllowance(context)
     ?: accesses(
         R.drawable.icon_control,
         R.string.permissions_accessibility,

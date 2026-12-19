@@ -1,5 +1,7 @@
 package dev.xenon.chat
 
+import android.content.Intent
+import android.net.Uri
 import android.os.SystemClock
 import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -214,15 +220,54 @@ private fun ShowItem(item: FeedItem) {
 private fun Reply(text: String, stopped: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
         SelectionContainer { Answer(text) }
-        if (stopped) {
-            Text(
-                stringResource(R.string.chat_stopped),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (stopped) {
+                Text(
+                    stringResource(R.string.chat_stopped),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            ReplyMenu(text)
         }
     }
 }
+
+// ReplyMenu reports a reply as a bad answer by mail, which the person sends; selecting it copies it.
+@Composable
+private fun ReplyMenu(text: String) {
+    val context = LocalContext.current
+    var open by remember { mutableStateOf(false) }
+    val subject = stringResource(R.string.chat_report_subject)
+    // A mail link stays short.
+    val body = stringResource(R.string.chat_report_body, text.take(1500))
+    Box {
+        IconButton(onClick = { open = true }, Modifier.size(32.dp)) {
+            Icon(
+                painterResource(R.drawable.icon_more),
+                stringResource(R.string.chat_report),
+                Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        DropdownMenu(open, { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.chat_report)) }, onClick = {
+                open = false
+                val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$REPORTS"))
+                    .putExtra(Intent.EXTRA_SUBJECT, subject)
+                    .putExtra(Intent.EXTRA_TEXT, body)
+                // ponytail: no mail app means no report; add a share sheet if people lack one.
+                runCatching { context.startActivity(mail) }
+            })
+        }
+    }
+}
+
+// Where reports of bad answers go.
+private const val REPORTS = "contact.us@heyxenon.com"
 
 @Composable
 fun Answer(text: String) {

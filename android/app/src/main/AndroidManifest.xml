@@ -75,6 +75,18 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+        <!-- Shows received files in the Files app; only the system's file picker may read it. -->
+        <provider
+            android:name=".sharing.ReceivedFiles"
+            android:authorities="${applicationId}.received"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+
         <activity
             android:name=".tools.ring.RingingActivity"
             android:excludeFromRecents="true"

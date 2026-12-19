@@ -75,6 +75,14 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+        <!-- Sees a Fire TV's screen in a task of its own, so the TV goes back to what it showed. -->
+        <activity
+            android:name=".tools.tv.TvCapture"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <activity
             android:name=".tools.ring.RingingActivity"
             android:excludeFromRecents="true"

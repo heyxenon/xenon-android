@@ -40,6 +40,7 @@ import dev.xenon.sharing.Shared
 import dev.xenon.sharing.Shots
 import dev.xenon.tools.Tools
 import dev.xenon.tools.TvTools
+import dev.xenon.tools.tv.FireTv
 import dev.xenon.voice.Voice
 import dev.xenon.watch.Player
 import java.util.concurrent.Executors
@@ -75,7 +76,12 @@ class XenonApp : DeviceApp() {
 
     // Some tools read the app's context as they're made, which it has only
     // once the app starts.
-    override val tools by lazy { if (isTv) TvTools(this, gate) else Tools(this, gate, ::yesOrNo) }
+    override val tools by lazy {
+        if (isTv) TvTools(this, gate, fireTv) else Tools(this, gate, ::yesOrNo)
+    }
+
+    // fireTv is a Fire TV's screen and remote, or null on other devices.
+    val fireTv by lazy { if (FireTv.on(this)) FireTv(this) else null }
 
     // question is what Go asks the person now, shown over xenon's screen.
     var question by mutableStateOf<Question?>(null)

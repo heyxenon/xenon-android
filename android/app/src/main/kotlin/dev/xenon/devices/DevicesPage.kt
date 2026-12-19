@@ -44,6 +44,7 @@ import dev.xenon.shared.R
 fun DevicesPage(
     network: Network,
     leave: suspend (anyway: Boolean) -> Unit,
+    deleteAccount: suspend () -> Unit,
     add: suspend (code: String) -> Unit,
     back: (() -> Unit)?,
     peerActions: @Composable (Peer) -> Unit,
@@ -77,6 +78,7 @@ fun DevicesPage(
             item { AddDevice(add) }
             item { pairings() }
             item { LeaveNetwork(alone = peers.isEmpty(), leave) }
+            item { DeleteAccount(deleteAccount) }
         }
     }
 }
@@ -200,6 +202,57 @@ private fun LeaveNetwork(alone: Boolean, leave: suspend (anyway: Boolean) -> Uni
             },
             dismissButton = {
                 TextButton(onClick = { refused = null }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
+        )
+    }
+}
+
+// Asks first, as it takes every device off the network and deletes its chats.
+@Composable
+private fun DeleteAccount(delete: suspend () -> Unit) {
+    var asking by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    ListItem(
+        headlineContent = {
+            Text(
+                stringResource(if (deleting) R.string.leave_deleting else R.string.leave_delete),
+                color = MaterialTheme.colorScheme.error
+            )
+        },
+        supportingContent = failed?.let { { Text(it, color = MaterialTheme.colorScheme.error) } },
+        modifier = Modifier.clickable(enabled = !deleting, role = Role.Button) { asking = true }
+    )
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(R.string.leave_delete_ask)) },
+            text = { Text(stringResource(R.string.leave_delete_about)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    asking = false
+                    deleting = true
+                    failed = null
+                    scope.tryTo(context, {
+                        failed = it
+                        deleting = false
+                    }) {
+                        delete()
+                        deleting = false
+                    }
+                }) {
+                    Text(
+                        stringResource(R.string.common_delete),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { asking = false }) {
                     Text(stringResource(R.string.common_cancel))
                 }
             }

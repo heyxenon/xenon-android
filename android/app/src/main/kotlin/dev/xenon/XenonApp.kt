@@ -124,6 +124,8 @@ class XenonApp : DeviceApp() {
         private set
     var permissionsAsked by mutableStateOf(false)
         private set
+    var agreedToAi by mutableStateOf(false)
+        private set
 
     fun welcome() {
         start.edit().putBoolean("welcomed", true).apply()
@@ -135,12 +137,18 @@ class XenonApp : DeviceApp() {
         permissionsAsked = true
     }
 
+    fun agreeToAi() {
+        start.edit().putBoolean("ai", true).apply()
+        agreedToAi = true
+    }
+
     override fun onCreate() {
         app = this
         // before joining, as Go may ask for it once on the network
         bluetooth = Radio(this, MainActivity::class.java, keys)
         welcomed = start.getBoolean("welcomed", false)
         permissionsAsked = start.getBoolean("permissions", false)
+        agreedToAi = start.getBoolean("ai", false)
         model = pickedModel()
         thinkingOn = getSharedPreferences(PICKED, MODE_PRIVATE).getString("think_on", null)
         super.onCreate()

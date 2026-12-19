@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.xenon.Page
@@ -286,6 +287,13 @@ fun ChatInput(
                 talk = voice?.let { { MicButton(it) } }
             )
         }
+        Text(
+            stringResource(R.string.chat_from_ai),
+            Modifier.fillMaxWidth().padding(top = Space.xs),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }
 

@@ -73,6 +73,15 @@ fun Home(app: WatchApp, offline: Boolean, wifi: () -> Unit, devices: () -> Unit)
     val name = app.network.name
     val code = app.network.code
     when {
+        name != null && !app.agreedToAi -> Note(
+            stringResource(R.string.start_ai_title),
+            action = stringResource(R.string.start_ai_agree),
+            act = app::agreeToAi
+        ) {
+            Hint(stringResource(R.string.start_ai_answerer))
+            Hint(stringResource(R.string.start_ai_wrong))
+        }
+
         name != null -> Joined(app, offline, wifi, devices)
 
         error != null -> Note(

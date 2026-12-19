@@ -56,6 +56,8 @@ dependencies {
     implementation("androidx.window:window:1.5.1")
     implementation("com.google.android.gms:play-services-auth-blockstore:16.4.0")
     implementation("com.google.android.gms:play-services-location:21.4.0")
+    // Reads the Fire TV remote's pairing PIN on the device, with no Play services, which Fire OS lacks.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     testImplementation("junit:junit:4.13.2")
     // The sideloaded build checks for updates once a day.
     "sideImplementation"("androidx.work:work-runtime:2.12.0")

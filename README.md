@@ -3,7 +3,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/media/header-dark.svg">
-  <img src=".github/media/header-light.svg" width="760" alt="xenon">
+  <img src=".github/media/header-light.svg" width="414" alt="xenon">
 </picture>
 
 # xenon for Android

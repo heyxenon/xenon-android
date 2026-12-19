@@ -44,6 +44,7 @@ import dev.xenon.firstrun.JoinFailed
 import dev.xenon.firstrun.Joining
 import dev.xenon.firstrun.SignIn
 import dev.xenon.general.GeneralPage
+import dev.xenon.general.LicencesPage
 import dev.xenon.model.ModelPage
 import dev.xenon.permissions.Allowance
 import dev.xenon.permissions.PermissionsPage
@@ -271,7 +272,13 @@ class MainActivity : DeviceActivity() {
 
             remote != null -> WatchView(remote, ::call, Modifier.fillMaxSize())
 
-            isTv -> Shown(app) { Devices(app, back = null) }
+            isTv -> Shown(app) {
+                if (page == Page.Licences) {
+                    LicencesPage { page = Page.Chat }
+                } else {
+                    Devices(app, back = null) { page = Page.Licences }
+                }
+            }
 
             else -> Shown(app) { Joined(app, page) { page = it } }
         }
@@ -311,12 +318,15 @@ class MainActivity : DeviceActivity() {
                 openPermissions = { open(Page.Permissions) }
             )
 
-            Page.General -> GeneralPage(toChat)
+            Page.General -> GeneralPage(toChat) { open(Page.Licences) }
+
+            Page.Licences -> LicencesPage { open(Page.General) }
         }
     }
 
+    // A TV has no General page, so its Devices page opens the licences.
     @Composable
-    private fun Devices(app: XenonApp, back: (() -> Unit)?) {
+    private fun Devices(app: XenonApp, back: (() -> Unit)?, licences: (() -> Unit)? = null) {
         DevicesPage(
             app.network,
             leave = { anyway -> leave(app, anyway) },
@@ -328,7 +338,8 @@ class MainActivity : DeviceActivity() {
             back = back,
             peerActions = { peer -> PeerActions(peer, ::call) },
             remove = { peer -> call("devices.remove", JSONObject().put("device", peer.name)) {} },
-            pairings = { if (!isTv) Pairings() }
+            pairings = { if (!isTv) Pairings() },
+            licences = licences
         )
     }
 
@@ -367,7 +378,7 @@ class MainActivity : DeviceActivity() {
     }
 }
 
-enum class Page { Chat, Model, Devices, Permissions, Plugins, General }
+enum class Page { Chat, Model, Devices, Permissions, Plugins, General, Licences }
 
 // toCorner puts the watch in a small picture; Android 7 TVs have no picture in picture.
 fun Activity.toCorner() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&

@@ -38,6 +38,8 @@ import dev.xenon.design.PageScaffold
 import dev.xenon.design.Said
 import dev.xenon.design.XenonTheme
 import dev.xenon.design.tryTo
+import dev.xenon.model.ChoiceMark
+import dev.xenon.model.ChoiceRow
 import dev.xenon.shared.R
 
 @Composable
@@ -48,7 +50,8 @@ fun DevicesPage(
     back: (() -> Unit)?,
     peerActions: @Composable (Peer) -> Unit,
     remove: (Peer) -> Unit,
-    pairings: @Composable () -> Unit
+    pairings: @Composable () -> Unit,
+    licences: (() -> Unit)? = null
 ) {
     val peers = network.peers.sortedByDescending { it.online }
     PageScaffold(stringResource(R.string.devices_title), back) { padding ->
@@ -77,6 +80,17 @@ fun DevicesPage(
             item { AddDevice(add) }
             item { pairings() }
             item { LeaveNetwork(alone = peers.isEmpty(), leave) }
+            if (licences != null) {
+                item {
+                    ChoiceRow(
+                        stringResource(R.string.general_licences),
+                        null,
+                        ChoiceMark.None,
+                        icon = R.drawable.icon_document,
+                        onClick = licences
+                    )
+                }
+            }
         }
     }
 }

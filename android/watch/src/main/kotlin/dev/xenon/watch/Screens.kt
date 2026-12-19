@@ -57,6 +57,7 @@ import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
+import dev.xenon.Licences
 import dev.xenon.Peer
 import dev.xenon.design.Look
 import dev.xenon.design.Look.Space
@@ -68,12 +69,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun Home(app: WatchApp, offline: Boolean, wifi: () -> Unit, devices: () -> Unit) {
+fun Home(
+    app: WatchApp,
+    offline: Boolean,
+    wifi: () -> Unit,
+    devices: () -> Unit,
+    licences: () -> Unit
+) {
     val error = app.network.error
     val name = app.network.name
     val code = app.network.code
     when {
-        name != null -> Joined(app, offline, wifi, devices)
+        name != null -> Joined(app, offline, wifi, devices, licences)
 
         error != null -> Note(
             stringResource(R.string.join_couldnt),
@@ -114,7 +121,13 @@ private fun AddByCode(removed: Boolean, code: String) {
 }
 
 @Composable
-private fun Joined(app: WatchApp, offline: Boolean, wifi: () -> Unit, devices: () -> Unit) {
+private fun Joined(
+    app: WatchApp,
+    offline: Boolean,
+    wifi: () -> Unit,
+    devices: () -> Unit,
+    licences: () -> Unit
+) {
     val state = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     val peers = app.network.peers
@@ -218,6 +231,14 @@ private fun Joined(app: WatchApp, offline: Boolean, wifi: () -> Unit, devices: (
                         Text(stringResource(R.string.watch_wifi))
                     }
                 }
+            }
+            item {
+                Button(
+                    licences,
+                    Modifier.fillMaxWidth().transformedHeight(this, spec),
+                    transformation = SurfaceTransformation(spec),
+                    colors = ButtonDefaults.filledTonalButtonColors()
+                ) { Text(stringResource(R.string.general_licences)) }
             }
             item { Version(Modifier.transformedHeight(this, spec)) }
         }
@@ -352,6 +373,45 @@ fun Devices(app: WatchApp) {
                     Modifier.transformedHeight(this, spec),
                     SurfaceTransformation(spec)
                 ) { app.answerWith(peers[i].name) }
+            }
+        }
+    }
+}
+
+// LicencesAndSource is xenon's copyright and licence, the links to the licence
+// and to this release's source, which a watch shows as text, and the
+// third-party notices.
+@Composable
+fun LicencesAndSource() {
+    val context = LocalContext.current
+    val licences = remember { Licences(context) }
+    val state = rememberTransformingLazyColumnState()
+    val spec = rememberTransformationSpec()
+    val lines = listOf(
+        stringResource(R.string.general_copyright),
+        stringResource(R.string.general_no_warranty),
+        stringResource(R.string.general_agpl) + "\n" + Licences.AGPL,
+        stringResource(R.string.general_source) + "\n" + licences.source
+    )
+    ScreenScaffold(state) { padding ->
+        TransformingLazyColumn(state = state, contentPadding = padding) {
+            item {
+                ListHeader(
+                    Modifier.transformedHeight(this, spec),
+                    transformation = SurfaceTransformation(spec)
+                ) {
+                    Text(stringResource(R.string.general_licences))
+                }
+            }
+            items(lines.size) { i -> Hint(lines[i], Modifier.transformedHeight(this, spec)) }
+            items(licences.paragraphs.size) { i ->
+                Text(
+                    licences.paragraphs[i],
+                    Modifier.fillMaxWidth()
+                        .transformedHeight(this, spec)
+                        .padding(vertical = Space.xs),
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
     }

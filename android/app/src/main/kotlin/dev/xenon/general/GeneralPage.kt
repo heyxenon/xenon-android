@@ -13,12 +13,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import dev.xenon.BuildConfig
 import dev.xenon.design.PageScaffold
+import dev.xenon.model.ChoiceMark
+import dev.xenon.model.ChoiceRow
 import dev.xenon.model.Group
 import dev.xenon.shared.R
 
 // GeneralPage is a column of cards about xenon itself; the sideloaded build adds its update rows under the version.
 @Composable
-fun GeneralPage(back: () -> Unit) {
+fun GeneralPage(back: () -> Unit, licences: () -> Unit) {
     PageScaffold(stringResource(R.string.general_title), back) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
             Group(null) {
@@ -29,6 +31,15 @@ fun GeneralPage(back: () -> Unit) {
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                 )
                 Update.Rows()
+            }
+            Group(null) {
+                ChoiceRow(
+                    stringResource(R.string.general_licences),
+                    null,
+                    ChoiceMark.None,
+                    icon = R.drawable.icon_document,
+                    onClick = licences
+                )
             }
         }
     }

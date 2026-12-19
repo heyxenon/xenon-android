@@ -42,8 +42,17 @@ class MainActivity : DeviceActivity() {
                 AppScaffold {
                     val nav = rememberSwipeDismissableNavController()
                     SwipeDismissableNavHost(nav, startDestination = HOME) {
-                        composable(HOME) { Home(app, offline, ::wifi) { nav.navigate(DEVICES) } }
+                        composable(HOME) {
+                            Home(
+                                app,
+                                offline,
+                                ::wifi,
+                                devices = { nav.navigate(DEVICES) },
+                                licences = { nav.navigate(LICENCES) }
+                            )
+                        }
                         composable(DEVICES) { Devices(app) }
+                        composable(LICENCES) { LicencesAndSource() }
                     }
                 }
             }
@@ -74,6 +83,7 @@ class MainActivity : DeviceActivity() {
     private companion object {
         const val HOME = "home"
         const val DEVICES = "devices"
+        const val LICENCES = "licences"
         const val OFFLINE_MS = 5_000L
     }
 }

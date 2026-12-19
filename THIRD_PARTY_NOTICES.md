@@ -11,3 +11,10 @@ The Go library, words, icons, font and local-model builds come from [xenon-core]
 | Tink for Android | Apache-2.0 |
 | AndroidX WorkManager (sideloaded build) | Apache-2.0 |
 | Google Play services (auth-blockstore, location) | Google's Play services terms, not open source |
+| ML Kit text recognition | Google's [ML Kit terms](https://developers.google.com/ml-kit/terms), not open source |
+
+## Built and shipped with the app
+
+| What | Where it comes from | Licence |
+|---|---|---|
+| WebRTC audio processing (webrtc-audio-processing 2.1), with the Abseil it links in | `android/build-echo.sh`, the echo canceller voice uses | BSD-3-Clause; Abseil Apache-2.0 |

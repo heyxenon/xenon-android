@@ -1,10 +1,10 @@
 name: checks
 
 on:
-  # Runs once per pull request; with squash merges of up-to-date branches,
-  # main gets exactly what the pull request tested.
+  # Every pull request runs, docs too, since main requires these checks.
   pull_request:
-    paths-ignore: ['**.md', 'docs/**', '.github/media/**', 'LICENSE']
+  push:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: ktlint
         env:
           KTLINT_VERSION: 2.0.0
@@ -30,35 +30,35 @@ jobs:
 
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # core is private, so CI reads it with a read-only deploy key.
       - id: core
         run: echo "sha=$(git rev-parse HEAD:core)" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: heyxenon/xenon-core
           ref: ${{ steps.core.outputs.sha }}
           path: core
           ssh-key: ${{ secrets.CORE_DEPLOY_KEY }}
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: 21
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: core/libxenon/go.mod
           cache-dependency-path: |
             core/libxenon/go.sum
             core/common/generate/go.sum
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with:
           gradle-version: wrapper
           build-root-directory: android
       # The library depends only on the pinned core commit, so it is built once per commit.
       - id: aar
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: android/app/libs/xenon.aar
           key: xenon-aar-arm64-${{ steps.core.outputs.sha }}
@@ -72,4 +72,4 @@ jobs:
       - if: steps.aar.outputs.cache-hit != 'true'
         run: ANDROID_TARGET=android/arm64 core/libxenon/build.sh android
       - working-directory: android
-        run: ./gradlew :app:lintPlayDebug :app:assemblePlayDebug
+        run: ./gradlew :app:lintPlayDebug :app:assemblePlayDebug :app:testSideDebugUnitTest

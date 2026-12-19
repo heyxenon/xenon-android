@@ -2,6 +2,7 @@ package dev.xenon.tools
 
 import android.content.Context
 import dev.xenon.access.Gate
+import dev.xenon.plugins.PluginNotice
 import dev.xenon.tools.apps.ListApps
 import dev.xenon.tools.apps.OpenApp
 import dev.xenon.tools.calendar.AddEvent
@@ -30,11 +31,12 @@ import dev.xenon.tools.screen.touch.Pinch
 import dev.xenon.tools.screen.touch.Swipe
 import dev.xenon.tools.screen.touch.Tap
 import dev.xenon.tools.screen.touch.TapAt
+import org.json.JSONObject
 
 // Tools are the tools this app offers, one per line in alphabetical order.
 // asks shows Go's yes or no question to the person and waits for the answer.
 class Tools(
-    context: Context,
+    private val context: Context,
     gate: Gate,
     private val asks: (question: String, yes: String) -> Boolean
 ) : AppTools(gate) {
@@ -77,4 +79,6 @@ class Tools(
     )
 
     override fun ask(question: String, yes: String) = asks(question, yes)
+
+    override fun notify(notice: JSONObject) = PluginNotice.show(context, notice)
 }

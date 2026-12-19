@@ -1,39 +1,36 @@
+<!-- v0.1.0 is a prerelease, so /releases/latest/ 404s; switch the links to /releases/latest/ after the first full release. -->
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/media/mark.svg">
-  <img src=".github/media/mark-light.svg" width="96" alt="xenon">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/media/header-dark.svg">
+  <img src=".github/media/header-light.svg" width="414" alt="xenon">
 </picture>
 
 # xenon for Android
 
-**[xenon](https://github.com/heyxenon/heyxenon) on Android phone, TV and Wear OS.**
+**[xenon](https://github.com/heyxenon/heyxenon) on Android phones, Fire TV, Android TV and Wear OS.**
 
 [![checks](https://github.com/heyxenon/xenon-android/actions/workflows/checks.yml/badge.svg)](https://github.com/heyxenon/xenon-android/actions/workflows/checks.yml)
 [![licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-3366e6)](LICENSE)
+[![openssf scorecard](https://img.shields.io/ossf-scorecard/github.com/heyxenon/xenon-android)](https://scorecard.dev/viewer/?uri=github.com/heyxenon/xenon-android)
 
 </div>
 
-<br>
+On the phone, xenon reads the screen and acts through accessibility, reads and answers notifications, sets timers, alarms, reminders and events, rings when lost, runs plugins in the background, and can act as a Bluetooth keyboard for an iPhone. On the watch you ask by voice and the device that answers chats does the work; the watch itself sets timers and alarms and reads heart rate and steps. On a TV it opens apps, reads the screen and presses remote buttons; TV support is not yet checked on the current build.
 
-Runs on phones, Android TV, Fire TV and Wear OS watches. It reads the screen and acts through accessibility, answers notifications, runs plugins in the background and talks to your other devices over your own private network.
+## See it
 
-<table>
-  <tr>
-    <td align="center" width="33%"><img src=".github/media/calculator.gif" width="240" alt="xenon opens the calculator and works out 128 times 3"></td>
-    <td align="center" width="33%"><img src=".github/media/timer.gif" width="240" alt="xenon sets a two-minute timer"></td>
-    <td align="center" width="33%"><img src=".github/media/plugin.gif" width="240" alt="xenon writes a plugin that reminds you to charge"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>"Open the calculator and work out 128 times 3"</sub></td>
-    <td align="center"><sub>"Set a timer for 2 minutes"</sub></td>
-    <td align="center"><sub>"When my battery drops below 20%, remind me to charge"</sub></td>
-  </tr>
-</table>
+<table><tr><td align="center"><a href=".github/media/calculator.mp4"><img src=".github/media/calculator.gif" width="240" alt="xenon opens the calculator and works out 128 times 37"></a><br><sub>"Open the calculator and work out 128 times 37"</sub></td><td align="center"><a href=".github/media/timer.mp4"><img src=".github/media/timer.gif" width="240" alt="xenon sets a two-minute timer"></a><br><sub>"Set a timer for 2 minutes"</sub></td><td align="center"><a href=".github/media/plugin.mp4"><img src=".github/media/plugin.gif" width="240" alt="xenon writes a plugin that reminds you to charge"></a><br><sub>"When my battery drops below 20%, remind me to charge"</sub></td></tr></table>
 
-## Get it
+## What it runs on
 
-Signed APKs are on the [releases page](https://github.com/heyxenon/xenon-android/releases) and at [heyxenon.com/download](https://heyxenon.com/download/).
+| Device | Needs | Download |
+|---|---|---|
+| Android phone | Android 7.1 (API 25) | [xenon.apk](https://github.com/heyxenon/xenon-android/releases/download/v0.1.0/xenon.apk) |
+| Fire TV, Android TV | Android 7.1 (API 25) | [xenon-tv.apk](https://github.com/heyxenon/xenon-android/releases/download/v0.1.0/xenon-tv.apk) |
+| Wear OS watch | Wear OS 3 (API 30) | [xenon-watch.apk](https://github.com/heyxenon/xenon-android/releases/download/v0.1.0/xenon-watch.apk) |
+
+There is no store listing yet. All builds are on the [releases page](https://github.com/heyxenon/xenon-android/releases) and at [heyxenon.com/download](https://heyxenon.com/download/). The APKs update themselves from a signed list.
 
 ## Build
 
@@ -50,7 +47,7 @@ core/libxenon/build.sh android
 cd android && ./gradlew assembleSideDebug
 ```
 
-There are two flavours: `side`, for outside Google Play, with remote control of the phone, and `play`. The phone needs Android 7.1 (API 25), the watch Wear OS 3. For models on the phone itself, run `android/stage-llama.sh` before Gradle (needs Docker).
+There are two flavours: `side`, for outside Google Play, with remote control of the phone, and `play`. For models on the phone itself, run `android/stage-llama.sh` before Gradle (needs Docker).
 
 ## The code
 
@@ -63,11 +60,9 @@ There are two flavours: `side`, for outside Google Play, with remote control of 
 
 The look, icons, words, logo and font are generated from `core/common/` during the build. Edit them there.
 
-Part of [xenon](https://github.com/heyxenon/heyxenon), with [core](https://github.com/heyxenon/xenon-core), [Apple](https://github.com/heyxenon/xenon-apple) and [desktop](https://github.com/heyxenon/xenon-desktop).
-
 ## Contributing
 
-Pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately, as in [SECURITY.md](SECURITY.md).
+Pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Before one, run `./gradlew :app:lintPlayDebug :app:assemblePlayDebug` in `android`. Report vulnerabilities privately, as in [SECURITY.md](https://github.com/heyxenon/.github/blob/main/SECURITY.md).
 
 ## Licence
 

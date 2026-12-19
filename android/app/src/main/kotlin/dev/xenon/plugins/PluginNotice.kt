@@ -16,10 +16,11 @@ import dev.xenon.noticeIn
 import dev.xenon.openXenon
 import dev.xenon.said
 import dev.xenon.shared.R
+import dev.xenon.showsIn
 import org.json.JSONArray
 import org.json.JSONObject
 
-// PluginNotice shows the notices Go's event "notify" carries, with their
+// PluginNotice shows the notices Go asks for with "notify", with their
 // buttons and reply box, and tells Go the person's answer.
 object PluginNotice {
     private const val CHANNEL = "plugins"
@@ -30,8 +31,8 @@ object PluginNotice {
 
     // Each notice is told apart by its id as the tag, so many can show at once.
     // Its words may be Go's, and a button goes back to Go as Go wrote it.
-    fun show(context: Context, body: String) {
-        val notice = JSONObject(body)
+    // It reports false when Android wouldn't show it, so Go can say why.
+    fun show(context: Context, notice: JSONObject): Boolean {
         val id = notice.getString("id")
         val plugin = notice.optString("plugin")
         val notices = context.getSystemService(NotificationManager::class.java)
@@ -69,7 +70,9 @@ object PluginNotice {
                 )
             )
         }
+        if (!context.showsIn(CHANNEL)) return false
         notices.notify(id, Notices.PLUGIN, shown.build())
+        return true
     }
 
     // Mutable, as Android adds the typed text to it.

@@ -24,8 +24,8 @@ abstract class AppTools(private val gate: Gate) {
 
     // answer runs the call in a "tool" event and returns what goes back in
     // call("result"): the tool's result, or why it failed. Go also asks for
-    // the state of accesses as "granted", and the person a yes or no question
-    // as "ask"; neither is one of the tools.
+    // the state of accesses as "granted", the person a yes or no question as
+    // "ask", and a notice shown as "notify"; none is one of the tools.
     fun answer(event: String): String {
         val call = JSONObject(event)
         val name = call.getString("name")
@@ -42,6 +42,8 @@ abstract class AppTools(private val gate: Gate) {
                         args.getJSONObject("yes").toString()
                     )
                 )
+
+                "notify" -> JSONObject().put("posted", notify(args))
 
                 else -> run(name, args)
             }
@@ -74,4 +76,9 @@ abstract class AppTools(private val gate: Gate) {
     // yes; only an app with a screen to ask on can.
     protected open fun ask(question: String, yes: String): Boolean =
         error("xenon can't ask the person on this device.")
+
+    // notify shows Go's notice and reports whether Android shows it; only an
+    // app that posts notices can.
+    protected open fun notify(notice: JSONObject): Boolean =
+        error("xenon can't show notices on this device.")
 }

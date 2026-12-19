@@ -4,9 +4,11 @@ import android.app.UiModeManager
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
+import android.os.Environment
 import bind.Bind
 import bind.Host
 import bind.Xenon
+import java.io.File
 import java.net.NetworkInterface
 import java.time.ZoneId
 import java.util.Locale
@@ -58,6 +60,7 @@ val Context.isTv get() = getSystemService(UiModeManager::class.java).currentMode
 // joinSettings is what every app tells Xenon about this device.
 fun Context.joinSettings(kind: String, platform: String): JSONObject = JSONObject()
     .put("dir", filesDir.resolve("network").path)
+    .put("files", receivedFolder().path)
     .put("hostname", Build.MODEL.lowercase().replace(' ', '-'))
     .put("label", Build.MODEL)
     .put("kind", kind)
@@ -66,6 +69,16 @@ fun Context.joinSettings(kind: String, platform: String): JSONObject = JSONObjec
     .put("version", packageManager.getPackageInfo(packageName, 0).versionName ?: "")
     .put("language", Locale.getDefault().toLanguageTag())
     .put("source", installSource())
+
+// receivedFolder is where files sent here arrive: Download/xenon, which the
+// Files app shows and leaving the network never deletes. Android 11 and later
+// let an app add files there without a permission; before, it gets its own.
+private fun Context.receivedFolder(): File = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+    @Suppress("DEPRECATION") // Go writes by path, and MediaStore records the files
+    File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "xenon")
+} else {
+    getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir.resolve("received")
+}
 
 // "store" when Google Play installed the app, else "sideload".
 private fun Context.installSource(): String = runCatching {

@@ -24,3 +24,13 @@ fun Context.noticeIn(channel: String, name: String, importance: Int): Notificati
     )
     return NotificationCompat.Builder(this, channel)
 }
+
+// showsIn reports whether a notice in channel would show: xenon's
+// notifications are on, which Android 13 and later ask for, and the channel
+// isn't blocked.
+fun Context.showsIn(channel: String): Boolean {
+    val notices = NotificationManagerCompat.from(this)
+    return notices.areNotificationsEnabled() &&
+        notices.getNotificationChannelCompat(channel)?.importance !=
+        NotificationManagerCompat.IMPORTANCE_NONE
+}

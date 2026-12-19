@@ -1,6 +1,5 @@
 package dev.xenon.accessibility
 
-import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import dev.xenon.permissions.Allowance
 
@@ -12,12 +11,8 @@ class Presser private constructor() {
 
     companion object {
         val current: Presser? = null
-
-        fun on(service: AccessibilityService) = Unit
-
-        fun off() = Unit
     }
 }
 
-// The Play build has no remote control, so its Accessibility row is the tools' own.
+// The play build has no Accessibility service, so it has no Accessibility row.
 fun presserAllowance(context: Context): Allowance? = null

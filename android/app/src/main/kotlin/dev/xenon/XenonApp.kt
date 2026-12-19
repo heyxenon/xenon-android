@@ -1,6 +1,5 @@
 package dev.xenon
 
-import android.accessibilityservice.AccessibilityService
 import android.app.Activity
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -20,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import bind.Xenon
 import dev.xenon.access.Gate
 import dev.xenon.accessibility.Presser
 import dev.xenon.chat.Chats
@@ -38,7 +38,6 @@ import dev.xenon.shared.R
 import dev.xenon.sharing.Encoding
 import dev.xenon.sharing.Share
 import dev.xenon.sharing.Shared
-import dev.xenon.sharing.Shots
 import dev.xenon.tools.Tools
 import dev.xenon.tools.TvTools
 import dev.xenon.voice.Voice
@@ -462,14 +461,10 @@ class XenonApp : DeviceApp() {
         sharing = Share(this, projection, xenon, want)
     }
 
-    /**
-     * shareShots captures this phone's screen from Presser's screenshots, about
-     * 3 a second, when Android's capture question can't be answered.
-     */
-    fun shareShots(presser: AccessibilityService) {
+    /** shareFrom captures this phone's screen with what start makes, such as Presser's screenshots when Android's capture question can't be answered. */
+    fun shareFrom(start: (Xenon, Encoding, stopped: () -> Unit) -> Shared) {
         val want = wanted ?: return
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return refuse()
-        sharing = Shots(presser, xenon, want, ::unshared)
+        sharing = start(xenon, want, ::unshared)
     }
 
     /** refuse ends the watches waiting for a picture, as the person said no to capturing. */
@@ -494,6 +489,10 @@ class XenonApp : DeviceApp() {
     fun stopControl() {
         callAsync { runCatching { xenon.call("stopControl", "{}") } }
     }
+
+    /** stopTyping ends by's control of device, which this phone types on as its Bluetooth keyboard. */
+    fun stopTyping(device: String, by: String) =
+        if (by == network.name) release(device) else stopControl()
 
     // unshare stops capturing this phone's screen.
     private fun unshare() {

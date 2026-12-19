@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:name="android.hardware.type.watch" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -17,10 +17,5 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <!-- Running also holds the mic while the watch talks: Android 14 gives it only to a service in the foreground for it. -->
-        <service
-            android:name="dev.xenon.Running"
-            android:foregroundServiceType="specialUse|microphone"
-            tools:replace="android:foregroundServiceType" />
     </application>
 </manifest>

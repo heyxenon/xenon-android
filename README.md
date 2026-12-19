@@ -47,7 +47,7 @@ core/libxenon/build.sh android
 cd android && ./gradlew assembleSideDebug
 ```
 
-There are two flavours: `side`, for outside Google Play, with remote control of the phone, and `play`. For models on the phone itself, run `android/stage-llama.sh` before Gradle (needs Docker).
+There are two flavours. `side`, for outside Google Play, has everything: remote control of the phone, the tools that read and press on its screen, notices, all files and place plugins. `play`, for Google Play, leaves those out ([`Flavor.kt`](android/app/src/play/kotlin/dev/xenon/Flavor.kt)); build its library with `core/libxenon/build.sh android-store`, then `./gradlew assemblePlayDebug`, and `android/check-play.sh` checks it has nothing Play forbids. Each has its own app id (`dev.xenon`, `dev.xenon.play`) and signing key, so one never updates into the other: to move between them, uninstall one and install the other. For models on the phone itself, run `android/stage-llama.sh` before Gradle (needs Docker).
 
 ## The code
 

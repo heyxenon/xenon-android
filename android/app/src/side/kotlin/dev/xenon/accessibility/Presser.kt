@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.xenon.XenonApp
+import dev.xenon.sharing.Shots
 import dev.xenon.sharing.realSize
 import dev.xenon.tools.screen.keys.typeInto
 import kotlin.math.abs
@@ -217,7 +218,8 @@ class Presser private constructor(private val service: AccessibilityService) {
         ) {
             service.performGlobalAction(GLOBAL_ACTION_BACK)
         }
-        XenonApp.app.shareShots(service)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return XenonApp.app.refuse()
+        XenonApp.app.shareFrom { xenon, want, stopped -> Shots(service, xenon, want, stopped) }
     }
 
     // release lifts every finger and drops the wheel: control ended.

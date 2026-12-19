@@ -8,7 +8,7 @@ import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import dev.xenon.devices.failure
-import dev.xenon.permissions.locationAlways
+import dev.xenon.permissions.locationNeeds
 import dev.xenon.tools.Tool
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -16,10 +16,11 @@ import java.util.concurrent.TimeoutException
 import org.json.JSONObject
 
 // WhereAmI takes the phone's location now, with its place name when the geocoder knows it.
-// It needs location all the time, as it mostly runs with xenon in the background.
+// The side build asks for location all the time, as it mostly runs with xenon
+// in the background; the play build's works while xenon is in use.
 class WhereAmI(private val context: Context) : Tool {
     override val name = "where_am_i"
-    override val needs = locationAlways()
+    override val needs = locationNeeds()
 
     // The location and its place name share one deadline, so the model waits 15 seconds at most.
     override fun run(args: JSONObject): JSONObject {

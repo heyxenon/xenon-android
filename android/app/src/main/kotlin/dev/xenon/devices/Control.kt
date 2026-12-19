@@ -85,7 +85,17 @@ private fun Pairing(row: XenonApp.ControlRow, buddy: Boolean) {
                     }
             )
         },
-        supportingContent = busy?.let { { Text(it) } }
+        supportingContent = busy?.let { { Text(it) } },
+        // This phone typing on row.device as its Bluetooth keyboard can always be stopped here.
+        trailingContent = if (!buddy && row.busy.isNotEmpty()) {
+            {
+                TextButton(onClick = { XenonApp.app.stopTyping(row.device, row.busy) }) {
+                    Text(stringResource(R.string.common_stop))
+                }
+            }
+        } else {
+            null
+        }
     )
 }
 

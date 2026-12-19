@@ -6,7 +6,8 @@ import dev.xenon.tools.screen.ScreenAccess
 import dev.xenon.tools.screen.ScreenService
 import org.json.JSONObject
 
-class OpenApp(private val context: Context) : Tool {
+// OpenAppOnScreen opens an app and returns the screen it shows.
+class OpenAppOnScreen(private val context: Context) : Tool {
     override val name = "open_app"
 
     // Screen control also lets xenon open an app from the background.

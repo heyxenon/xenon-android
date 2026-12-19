@@ -17,7 +17,8 @@ fun presserAllowance(context: Context): Allowance {
     return Allowance(
         R.drawable.icon_control,
         R.string.permissions_accessibility,
-        { Presser.current != null }
+        { Presser.current != null },
+        about = R.string.presser_advanced_protection
     ) {
         val screen = if (restricted) {
             Intent(

@@ -22,9 +22,10 @@ import com.google.android.gms.location.GeofencingEvent
 import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
 import dev.xenon.XenonApp
+import dev.xenon.flavorHears
 import org.json.JSONObject
 
-// Heard tells the plugins of the power, the screen, Bluetooth, places and motion; NoticeListener tells of notices and Do Not Disturb.
+// Heard tells the plugins of the power, the screen, Bluetooth, places and motion; in the side build NoticeListener tells of notices and Do Not Disturb.
 class Heard(private val context: Context, private val plugins: Plugins) {
     // The circles armed in this process, by plugin name. A new process, as after a restart, arms them all again.
     private val armed = mutableMapOf<String, When>()
@@ -214,7 +215,7 @@ class Heard(private val context: Context, private val plugins: Plugins) {
         }
     }
 
-    // Signaled hears another app's dev.xenon.SIGNAL, as automation apps such as
+    // Signaled hears another app's <application id>.SIGNAL, as automation apps such as
     // Tasker send; it is exported so they can, which lets any app send one.
     class Signaled : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -240,10 +241,10 @@ class Heard(private val context: Context, private val plugins: Plugins) {
 fun Context.motionSensor(): Sensor? =
     getSystemService(SensorManager::class.java).getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)
 
-// hears is what Heard and NoticeListener tell plugins of on this device, which Go is told as it joins.
+// hears is what Heard and, in the side build, NoticeListener tell plugins of
+// on this device, which Go is told as it joins.
 fun Context.hears(): List<String> {
-    val always =
-        listOf("notice", "notice_removed", "power", "screen", "place", "bluetooth", "focus")
+    val always = listOf("power", "screen", "bluetooth") + flavorHears
     return if (motionSensor() != null) always + "motion" else always
 }
 

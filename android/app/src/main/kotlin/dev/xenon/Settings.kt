@@ -26,6 +26,7 @@ fun settings(context: Context, tools: AppTools, model: Model?, thinkOn: String?)
         .put("libs", context.applicationInfo.nativeLibraryDir) // llama-server for local models
         .put("hears", JSONArray(context.hears()))
         .put("noticeReply", true) // a notice here can take a typed reply
+        .put("scheme", BuildConfig.SCHEME) // the sign-in page's way back to this build
 
 // who is who answers, as Go's model call and settings take it: {} when nothing does.
 fun who(model: Model?, thinkOn: String?): JSONObject {

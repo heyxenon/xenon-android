@@ -162,7 +162,7 @@ fun NothingYet(modifier: Modifier) {
 }
 
 // key tells items apart, so an opened Work stays open as items come after it.
-private sealed interface FeedItem {
+internal sealed interface FeedItem {
     val key: String
 
     data class Asked(override val key: String, val text: String) : FeedItem
@@ -192,13 +192,30 @@ private fun feedItems(history: List<Entry>, steps: List<Part>): List<FeedItem> {
     return items
 }
 
-private fun MutableList<FeedItem>.addPart(key: String, part: Part) {
+internal fun MutableList<FeedItem>.addPart(key: String, part: Part) {
+    if (part is Part.Call) replyWasThought()
     val last = lastOrNull()
     when {
         part is Part.Text -> if (part.text.isNotBlank()) add(FeedItem.Reply(key, part.text.trim()))
         last is FeedItem.Work -> set(lastIndex, last.copy(parts = last.parts + part))
         else -> add(FeedItem.Work(key, listOf(part)))
     }
+}
+
+// Text written before a tool call is the model at work, not its reply: it folds into the turn's steps.
+private fun MutableList<FeedItem>.replyWasThought() {
+    val turn = subList(indexOfLast { it is FeedItem.Asked } + 1, size)
+    if (turn.none { it is FeedItem.Reply }) return
+    val key = turn.first().key
+    val parts = turn.flatMap {
+        when (it) {
+            is FeedItem.Reply -> listOf(Part.Thought(it.text))
+            is FeedItem.Work -> it.parts
+            is FeedItem.Asked -> emptyList()
+        }
+    }
+    turn.clear()
+    add(FeedItem.Work(key, parts))
 }
 
 @Composable

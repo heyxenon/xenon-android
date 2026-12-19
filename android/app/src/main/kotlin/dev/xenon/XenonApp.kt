@@ -32,7 +32,6 @@ import dev.xenon.model.Endpoints
 import dev.xenon.model.Sources
 import dev.xenon.plugins.Due
 import dev.xenon.plugins.Heard
-import dev.xenon.plugins.PluginNotice
 import dev.xenon.plugins.Plugins
 import dev.xenon.shared.R
 import dev.xenon.sharing.Encoding
@@ -249,7 +248,6 @@ class XenonApp : DeviceApp() {
         if (topic in Voice.TOPICS) return voice.event(topic, JSONObject(body))
         if (topic == "plugins") return plugins.onEvent(body)
         if (topic == "plugins.next") return Due.set(this, body)
-        if (topic == "notify") return PluginNotice.show(this, body)
         if (topic == "account") {
             accounts.onEvent(body)
             val account = JSONObject(body)

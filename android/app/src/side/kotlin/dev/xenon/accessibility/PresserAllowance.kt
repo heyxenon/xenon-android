@@ -6,18 +6,29 @@ import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import dev.xenon.access.Access
+import dev.xenon.fireTv
 import dev.xenon.permissions.Allowance
 import dev.xenon.shared.R
 
 // One Accessibility service reads and taps for the tools and presses for
 // the other devices, so it's one row. Android 13 blocks it for apps
 // installed from a file until App info allows it, so the row opens App info.
-fun presserAllowance(context: Context): Allowance {
+// A Fire TV keeps other apps' accessibility services off, so xenon sees it and
+// presses its remote instead.
+fun presserAllowance(context: Context, ask: (List<Access>) -> Unit): Allowance {
+    fireTv?.let { tv ->
+        val accesses = listOf(tv.screen.access, tv.remote.access)
+        return Allowance(R.drawable.icon_control, R.string.permissions_tv_remote, { c ->
+            accesses.all { it.granted(c) }
+        }) { ask(accesses) }
+    }
     val restricted = context.installedFromFile()
     return Allowance(
         R.drawable.icon_control,
         R.string.permissions_accessibility,
-        { Presser.current != null }
+        { Presser.current != null },
+        about = R.string.presser_advanced_protection
     ) {
         val screen = if (restricted) {
             Intent(

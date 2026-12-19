@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- connectedDevice needs one of its permissions, such as changing the network. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+
+    <application>
+        <!-- Running keeps this phone on the person's network for their other
+             devices, captures the screen while the person shares it, and holds
+             the mic while xenon listens. -->
+        <service android:name="dev.xenon.Running" android:foregroundServiceType="connectedDevice|mediaProjection|microphone" />
+    </application>
+</manifest>

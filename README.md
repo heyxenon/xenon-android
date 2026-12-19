@@ -39,6 +39,8 @@ On the phone, xenon reads the screen and acts through accessibility, reads and a
 | Fire TV, Android TV | Android 7.1 (API 25) | [xenon-tv.apk](https://github.com/heyxenon/xenon-android/releases/download/v0.1.0/xenon-tv.apk) |
 | Wear OS watch | Wear OS 3 (API 30) | [xenon-watch.apk](https://github.com/heyxenon/xenon-android/releases/download/v0.1.0/xenon-watch.apk) |
 
+From v0.2.0 on, every download has a signature file beside it. To check one, see [Verify a download](https://github.com/heyxenon/heyxenon/blob/main/docs/RELEASING.md#verify-a-download).
+
 There is no store listing yet. All builds are on the [releases page](https://github.com/heyxenon/xenon-android/releases) and at [heyxenon.com/download](https://heyxenon.com/download/). The APKs update themselves from a signed list.
 
 ## Build

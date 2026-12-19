@@ -44,9 +44,6 @@ class Gate(
     fun require(needs: List<Access>) {
         val lacking = needs.filterNot { it.granted(context) }
         if (lacking.isEmpty()) return
-        lacking.filterIsInstance<InFront>().firstOrNull()?.let {
-            error(context.getString(it.askToOpen))
-        }
         error(JSONObject().put("needs", JSONArray(lacking.map(::name).distinct())).toString())
     }
 

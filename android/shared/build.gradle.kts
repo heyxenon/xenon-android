@@ -28,12 +28,18 @@ dependencies {
     implementation("com.google.crypto.tink:tink-android:1.24.0")
 }
 
-// core/common/generate writes the look, icons, words, logo and font from core/common/ before each build; they
-// aren't checked in. Gradle skips it when nothing it reads has changed.
+// core/common/generate writes the look, icons, words, logo, font and licence notices from core/ before each
+// build; they aren't checked in. Gradle skips it when nothing it reads has changed.
 val generate = tasks.register<Exec>("generate") {
     workingDir = file("../../core/common/generate")
     commandLine("go", "run", ".")
     inputs.dir("../../core/common")
+    inputs.files(
+        "../../core/LICENSE",
+        "../../core/THIRD_PARTY_NOTICES.md",
+        "../../THIRD_PARTY_NOTICES.md",
+        "../../.release-please-manifest.json"
+    )
     outputs.files(
         "src/main/kotlin/dev/xenon/design/Look.kt",
         "src/main/kotlin/dev/xenon/design/Words.kt"
@@ -46,6 +52,7 @@ val generate = tasks.register<Exec>("generate") {
         "src/main/res/values/ic_launcher_background.xml"
     )
     outputs.files("src/main/res/font/inter.ttf", "src/main/res/raw/inter_ofl.txt")
+    outputs.files("src/main/assets/LICENSE.txt", "src/main/assets/NOTICES.txt")
     outputs.files(
         fileTree("src/main/res") { include("values*/words.xml") },
         "src/main/res/xml/locales_config.xml"

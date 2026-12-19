@@ -9,7 +9,7 @@ The apps use [libxenon](../core/libxenon/README.md) as `app/libs/xenon.aar`. Bui
 ./gradlew assembleDebug
 ```
 
-Gradle generates the look, icons, words, logo and font from [`core/common/`](../core/common/README.md) on its own. For local models, `stage-llama.sh` copies `llama-server` into `app/src/main/jniLibs`; see [`core/llama`](../core/llama/README.md). It also builds the echo canceller voice uses, WebRTC's, with `build-echo.sh` (the NDK and [uv](https://docs.astral.sh/uv/), for meson).
+Gradle generates the look, icons, words, logo, font and licence notices from [`core/common/`](../core/common/README.md) on its own. For local models, `stage-llama.sh` copies `llama-server` into `app/src/main/jniLibs`; see [`core/llama`](../core/llama/README.md). It also builds the echo canceller voice uses, WebRTC's, with `build-echo.sh` (the NDK and [uv](https://docs.astral.sh/uv/), for meson).
 
 The same app runs on Android TV and Fire TV. There it joins your network with a code typed on another device, shows your devices, and offers the TV's tools (`tools/TvTools.kt`), such as pressing the remote's buttons.
 

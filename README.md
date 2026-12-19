@@ -22,6 +22,14 @@ On the phone, xenon reads the screen and acts through accessibility, reads and a
 
 <table><tr><td align="center"><a href=".github/media/calculator.mp4"><img src=".github/media/calculator.gif" width="240" alt="xenon opens the calculator and works out 128 times 37"></a><br><sub>"Open the calculator and work out 128 times 37"</sub></td><td align="center"><a href=".github/media/timer.mp4"><img src=".github/media/timer.gif" width="240" alt="xenon sets a two-minute timer"></a><br><sub>"Set a timer for 2 minutes"</sub></td><td align="center"><a href=".github/media/plugin.mp4"><img src=".github/media/plugin.gif" width="240" alt="xenon writes a plugin that reminds you to charge"></a><br><sub>"When my battery drops below 20%, remind me to charge"</sub></td></tr></table>
 
+<div align="center">
+
+<a href=".github/media/phone-to-tv-youtube.mp4"><img src=".github/media/phone-to-tv-youtube.gif" width="720" alt="Asked on an Android phone, xenon opens YouTube on a Fire TV, searches for lo-fi and plays a result"></a>
+
+<sub>From the phone to a Fire TV (sped up): "Open YouTube on the TV and search for lo-fi, then play the first result"</sub>
+
+</div>
+
 ## What it runs on
 
 | Device | Needs | Download |

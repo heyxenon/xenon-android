@@ -12,6 +12,7 @@ import android.media.RingtoneManager
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import dev.xenon.FULL_SCREEN_RING
 import dev.xenon.Notices
 import dev.xenon.XenonApp
 import dev.xenon.shared.R
@@ -89,8 +90,9 @@ object Ringer {
         player = sound
     }
 
-    // notify posts an alarm notice whose full-screen intent opens the ringing
-    // screen over the lock screen; its Stop button and swiping it away stop.
+    // notify posts an alarm notice whose full-screen intent, where the build
+    // has one, opens the ringing screen over the lock screen; its Stop button
+    // and swiping it away stop.
     private fun notify(context: Context, title: String) {
         val notices = context.getSystemService(NotificationManager::class.java)
         val channel =
@@ -116,16 +118,16 @@ object Ringer {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setFullScreenIntent(screen, true)
             .setContentIntent(screen)
             .setDeleteIntent(stop)
             .addAction(
                 NotificationCompat.Action.Builder(0, context.getString(R.string.common_stop), stop)
                     .build()
             )
-            .build()
-        notices.notify(Notices.RINGING, notice)
+        if (FULL_SCREEN_RING) notice.setFullScreenIntent(screen, true)
+        notices.notify(Notices.RINGING, notice.build())
     }
 
     // Stop stops the ringing from the notice.

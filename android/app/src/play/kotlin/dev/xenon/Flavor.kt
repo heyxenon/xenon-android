@@ -27,9 +27,6 @@ val startsScreens: Access = InFront()
 // Location all the time is asked for only once a place plugin needs it.
 const val BACKGROUND_LOCATION = false
 
-// The play build rings as a heads-up notice, without the full-screen ringing screen.
-const val FULL_SCREEN_RING = false
-
 // The play build sends no usage counts, so it has no switch for them.
 const val SHARES_USAGE = false
 

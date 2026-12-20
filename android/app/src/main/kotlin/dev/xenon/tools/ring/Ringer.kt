@@ -12,7 +12,6 @@ import android.media.RingtoneManager
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import dev.xenon.FULL_SCREEN_RING
 import dev.xenon.Notices
 import dev.xenon.XenonApp
 import dev.xenon.shared.R
@@ -118,7 +117,7 @@ object Ringer {
             .setContentTitle(title)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .apply { if (FULL_SCREEN_RING) setFullScreenIntent(screen, true) }
+            .setFullScreenIntent(screen, true)
             .setContentIntent(screen)
             .setDeleteIntent(stop)
             .addAction(

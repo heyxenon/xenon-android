@@ -327,10 +327,17 @@ private suspend fun use(app: XenonApp, source: Source) {
     }
 }
 
+// hereInstead is this device's own model, to use while the borrowed one in use is offline.
+fun hereInstead(app: XenonApp): Source? {
+    val list = app.sources.list
+    if (list.none { it.inUse && it.kind == "device" && it.state == "offline" }) return null
+    return list.find { it.kind == "local" && !it.notDownloaded }
+}
+
 // choose has source answer with the model Go says it used last, else the
 // first its provider lists, and Go's saved key; with no model listed yet,
 // nothing changes.
-private suspend fun choose(app: XenonApp, source: Source) {
+suspend fun choose(app: XenonApp, source: Source) {
     if (app.providers.isEmpty()) app.loadModels()
     val name = source.model.ifEmpty { app.firstModelOf(source.provider) ?: return }
     app.useModel(Model(source.provider, name, "", source.device.ifEmpty { source.name }))

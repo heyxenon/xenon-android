@@ -4,7 +4,7 @@
 # ./gradlew :app:assemblePlayDebug :watch:assemblePlayDebug. It reads each
 # merged manifest, and the APK's code for an accessibility service, and that
 # the APK has native libraries for ABIS (default arm64-v8a, which CI builds;
-# for a release, ABIS="arm64-v8a armeabi-v7a x86_64" for the app; the watch needs arm64-v8a).
+# for a release, ABIS="arm64-v8aarmeabi-v7a" for the app; the watch needs arm64-v8a).
 set -eu
 cd "$(dirname "$0")"
 forbidden='MANAGE_EXTERNAL_STORAGE|READ_EXTERNAL_STORAGE|QUERY_ALL_PACKAGES|BIND_ACCESSIBILITY_SERVICE|REQUEST_INSTALL_PACKAGES|UPDATE_PACKAGES_WITHOUT_USER_ACTION|REQUEST_IGNORE_BATTERY_OPTIMIZATIONS|USE_EXACT_ALARM|specialUse|SPECIAL_USE|FOREGROUND_SERVICE_CAMERA'

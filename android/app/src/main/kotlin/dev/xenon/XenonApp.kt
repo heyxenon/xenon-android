@@ -157,7 +157,8 @@ class XenonApp : DeviceApp() {
 
     // deviceSettings also tells what this phone can do for control as it
     // joins: be a Bluetooth keyboard and touchscreen from Android 9, ring an
-    // iPhone's xenon through the doorbell, and press on itself while Presser is on.
+    // iPhone's xenon through the doorbell, listen for other devices' doorbells,
+    // and press on itself while Presser is on.
     override fun deviceSettings(): JSONObject {
         val buddy =
             packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) &&

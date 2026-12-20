@@ -6,7 +6,9 @@ The Go library, words, icons, font and local-model builds come from [xenon-core]
 
 | Package | Licence |
 |---|---|
-| AndroidX (Compose, Activity, Core, Browser, Window, Wear Compose, Lifecycle, SplashScreen) | Apache-2.0 |
+| AndroidX (Compose, Activity, Core, Browser, Fragment, Window, Wear Compose, Lifecycle, SplashScreen) | Apache-2.0 |
+| Kotlin standard library | Apache-2.0 |
+| desugar_jdk_libs | GPL-2.0 with the Classpath Exception |
 | multiplatform-markdown-renderer-m3, JetBrains markdown | Apache-2.0 |
 | Tink for Android | Apache-2.0 |
 | AndroidX WorkManager (sideloaded build) | Apache-2.0 |

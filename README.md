@@ -18,6 +18,8 @@
 
 This is the xenon app for Android: phones and tablets, TVs (Android TV, Google TV and Fire TV) and Wear OS watches. New to xenon? Start with the [overview](https://github.com/heyxenon/heyxenon).
 
+The iPhone, iPad, Apple Watch and Mac app is in [xenon-apple](https://github.com/heyxenon/xenon-apple); Linux and Windows are in [xenon-desktop](https://github.com/heyxenon/xenon-desktop). The shared Go code and its tests are in [xenon-core](https://github.com/heyxenon/xenon-core).
+
 ## What it does here
 
 - **On a phone**, xenon uses your apps the way you would: it reads the screen, taps, types and swipes. It reads and answers notifications, sets timers, alarms and reminders, rings when the phone is lost, runs plugins, and can be another device's Bluetooth keyboard, such as your iPhone's.
@@ -44,17 +46,21 @@ This is the xenon app for Android: phones and tablets, TVs (Android TV, Google T
 
 Or pick your devices at [heyxenon.com/download](https://heyxenon.com/download/).
 
+Every file on a release page has a `.sigstore.json` signature beside it. [How to check it](https://github.com/heyxenon/heyxenon/blob/main/docs/RELEASING.md#verify-a-download).
+
 A phone joins your network when you sign in. A TV or watch shows a six-digit join code instead, and you type it on a device that's already in.
 
-The direct download checks for its own updates, except on a Wear OS watch (on a TV, that isn't confirmed yet). When an update is ready, you press Restart to update. On Android 12 and later, once xenon has updated itself one time, later updates install by themselves while xenon isn't open.
+The direct download checks for its own updates, except on a Wear OS watch. When an update is ready, you press Restart on the General page to update. A TV has no General page, so no Restart button; whether it updates on its own isn't confirmed yet. On Android 12 and later, once xenon has updated itself one time, later updates install by themselves while xenon isn't open.
 
 The **Google Play build** is coming. It's a separate app, so it never updates into the direct download, or back. Its one big difference: it never reads or taps the screen of the device it's installed on. You can still show that screen to your other devices, and it still works on them as usual ([what changes](https://github.com/heyxenon/heyxenon/blob/main/docs/platforms.md#store-builds-coming)).
+
+So far, the `play` build in this repo leaves out only remote control and updating itself. The other limits marked ⊘ below are planned for the Google Play build, not built yet. The watch has no Google Play build yet.
 
 ## What works here
 
 ✓ works · S needs a setup or permission from you first · F only while xenon is open · B needs another device of yours · ⊘ left out of store builds · — not built yet (not an OS limit) · ? not confirmed yet
 
-Which permission each S needs is in [permissions](https://github.com/heyxenon/heyxenon/blob/main/docs/platforms.md#permissions).
+Which permission each S needs is in [permissions](https://github.com/heyxenon/heyxenon/blob/main/docs/platforms.md#permissions). Fire TV and Wear OS haven't been tried on 0.2.0 yet.
 
 | Feature | Phone | Phone, Google Play (coming) | TV | TV, Google Play (coming) | Wear OS |
 |---|:-:|:-:|:-:|:-:|:-:|
@@ -74,7 +80,7 @@ Which permission each S needs is in [permissions](https://github.com/heyxenon/he
 | See a screen | ✓ | ✓ | ?¹¹ | ?¹¹ | — |
 | Take control | ✓ | ✓ | ?¹¹ | ?¹¹ | — |
 | Be a Bluetooth keyboard | S¹² | S¹² | ? | ? | ? |
-| Ring an iPhone's doorbell | S | S | ? | ? | ? |
+| Wake xenon on a nearby iPhone (Bluetooth doorbell) | ?²⁰ | ?²⁰ | ? | ? | ? |
 | Read and answer notifications | S | ⊘ | — | — | — |
 | Post a notification | S | S | — | — | — |
 | Plugins | ✓ | ⊘¹³ | ?¹⁴ | ⊘ | — |
@@ -103,13 +109,14 @@ Which permission each S needs is in [permissions](https://github.com/heyxenon/he
 10. Android asks each time. xenon can't answer for you here: you open xenon and allow.
 11. From the TV's Devices page. Not yet tried with a TV remote.
 12. Android 9 and later, with the Nearby devices permission.
-13. It can't write plugins or run program plugins.
+13. It can't write plugins, or run plugins that are small programs; plugins that are a prompt still run.
 14. Written to run on a TV, but not confirmed yet. The TV has no Plugins page of its own; its plugins show up on your other devices' Plugins pages.
 15. Probably only while xenon is in use; not confirmed yet.
 16. The buttons need Accessibility on Android TV and Google TV, and the screen capture above on Fire TV. The volume needs nothing.
 17. The buttons are left out; the volume stays.
 18. All-files access. Without it, only files in xenon's own folder.
 19. Only files in xenon's own folder.
+20. Not tried on a real device yet. Needs the Nearby devices permission.
 
 The Google Play build for Wear OS (coming) keeps to the store rules too: your other devices can't open apps on the watch, and it doesn't start by itself after a restart.
 
@@ -142,7 +149,7 @@ core/libxenon/build.sh android
 cd android && ./gradlew assembleSideDebug
 ```
 
-`side` is the direct download. For voice and a model on the phone, run `android/stage-llama.sh` before Gradle; it needs Docker, and uv for the echo canceller. The Google Play build is coming, with its own build steps.
+`side` is the direct download. For voice and a model on the phone, run `android/stage-llama.sh` before Gradle. It adds the model runner, the speech libraries and the echo canceller, for 64-bit Arm phones only, and needs Docker, the NDK and uv. The Google Play build is coming, with its own build steps.
 
 ## The code
 
@@ -157,7 +164,7 @@ The app's text, icons and look are written in from `core/common/` during the bui
 
 ## Contributing
 
-Pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Please report vulnerabilities privately, as in [SECURITY.md](https://github.com/heyxenon/.github/blob/main/SECURITY.md).
+Pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Report a bug or an idea in this repo's [issues](https://github.com/heyxenon/xenon-android/issues/new/choose); a problem that isn't only about Android goes to the [xenon tracker](https://github.com/heyxenon/heyxenon/issues/new/choose). Please report vulnerabilities privately, as in [SECURITY.md](SECURITY.md).
 
 ## Licence
 

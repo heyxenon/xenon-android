@@ -1,9 +1,8 @@
 package dev.xenon.chat
 
-import android.content.Intent
-import android.net.Uri
 import android.os.SystemClock
 import android.text.format.DateUtils
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -26,6 +26,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,11 +37,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -64,9 +67,13 @@ import dev.xenon.design.Look.Space
 import dev.xenon.design.Mark
 import dev.xenon.design.landsTheSplash
 import dev.xenon.design.said
+import dev.xenon.design.tryTo
 import dev.xenon.shared.R
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
+import org.json.JSONObject
 
 @Composable
 fun Feed(chats: Chats, unqueue: (Queued) -> Unit, modifier: Modifier) {
@@ -253,14 +260,11 @@ private fun Reply(text: String, stopped: Boolean) {
     }
 }
 
-// ReplyMenu reports a reply as a bad answer by mail, which the person sends; selecting it copies it.
+// ReplyMenu offers to report a reply as a bad answer, inside xenon.
 @Composable
 private fun ReplyMenu(text: String) {
-    val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
-    val subject = stringResource(R.string.chat_report_subject)
-    // A mail link stays short.
-    val body = stringResource(R.string.chat_report_body, text.take(1500))
+    var reporting by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }, Modifier.size(32.dp)) {
             Icon(
@@ -273,18 +277,67 @@ private fun ReplyMenu(text: String) {
         DropdownMenu(open, { open = false }) {
             DropdownMenuItem(text = { Text(stringResource(R.string.chat_report)) }, onClick = {
                 open = false
-                val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$REPORTS"))
-                    .putExtra(Intent.EXTRA_SUBJECT, subject)
-                    .putExtra(Intent.EXTRA_TEXT, body)
-                // ponytail: no mail app means no report; add a share sheet if people lack one.
-                runCatching { context.startActivity(mail) }
+                reporting = true
             })
         }
     }
+    if (reporting) Report(text) { reporting = false }
 }
 
-// Where reports of bad answers go.
-private const val REPORTS = "contact.us@heyxenon.com"
+// Report sends xenon the answer and the person's note, only once they press Send.
+@Composable
+private fun Report(answer: String, close: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var note by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf<String?>(null) }
+    val resources = LocalResources.current
+    val sent = stringResource(R.string.chat_report_sent)
+    // The account the report goes from, so the person knows it isn't anonymous.
+    val email = XenonApp.app.network.email
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(stringResource(R.string.chat_report)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                Text(stringResource(R.string.chat_report_about))
+                if (email.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.chat_report_from, email),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                OutlinedTextField(
+                    note,
+                    { note = it },
+                    Modifier.fillMaxWidth(),
+                    placeholder = { Text(stringResource(R.string.chat_report_note)) },
+                    minLines = 3
+                )
+                failed?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !sending, onClick = {
+                sending = true
+                failed = null
+                scope.tryTo(context, {
+                    failed = resources.getString(R.string.chat_report_failed, it)
+                    sending = false
+                }) {
+                    val report = JSONObject().put("answer", answer).put("note", note.trim())
+                    withContext(Dispatchers.IO) { XenonApp.app.call("report", report.toString()) }
+                    Toast.makeText(context, sent, Toast.LENGTH_SHORT).show()
+                    close()
+                }
+            }) { Text(stringResource(R.string.common_send)) }
+        },
+        dismissButton = {
+            TextButton(onClick = close) { Text(stringResource(R.string.common_cancel)) }
+        }
+    )
+}
 
 @Composable
 fun Answer(text: String) {

@@ -16,6 +16,9 @@ android {
         // Release builds pass -Pbuild=<the release commit's time in minutes>.
         versionCode = providers.gradleProperty("build").orNull?.toInt() ?: 1
         versionName = "0.2.1" // x-release-please-version
+        // 64-bit Arm phones and TVs, 32-bit Arm for older Fire TVs, x86_64 for emulators and Intel
+        // devices. The library's own ABIs come from ANDROID_TARGET in core/libxenon/build.sh.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
     buildFeatures {

@@ -40,6 +40,8 @@ data class Plugin(
     val tools: List<String>,
     val code: String,
     val prompt: String,
+    // what the review before On stands for, which turning it on sends back
+    val review: String,
     val on: Boolean,
     val ran: Instant?,
     val problem: String,
@@ -56,6 +58,7 @@ data class Plugin(
         json.tools(),
         json.optString("code"),
         json.optString("prompt"),
+        json.optString("review"),
         json.optBoolean("on"),
         json.optString("ran").ifEmpty { null }?.let { OffsetDateTime.parse(it).toInstant() },
         json.optString("problem"),
@@ -139,11 +142,9 @@ class Plugins(
     // Each change comes back as Go's event "plugins", from whichever device it was on, and the page loads again then.
     suspend fun pause(on: Boolean) = change("plugins.pause", JSONObject().put("on", on))
 
-    // reviewed is the code or prompt the person saw before On.
-    suspend fun setOn(at: DevicePlugins, plugin: Plugin, on: Boolean) = change(
-        "plugin.on",
-        named(at, plugin).put("on", on).put("reviewed", plugin.code + plugin.prompt)
-    )
+    // reviewed stands for what the person saw before On.
+    suspend fun setOn(at: DevicePlugins, plugin: Plugin, on: Boolean) =
+        change("plugin.on", named(at, plugin).put("on", on).put("reviewed", plugin.review))
 
     suspend fun run(at: DevicePlugins, plugin: Plugin) = change("plugin.run", named(at, plugin))
 

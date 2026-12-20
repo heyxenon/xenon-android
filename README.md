@@ -52,7 +52,7 @@ A phone joins your network when you sign in. A TV or watch shows a six-digit joi
 
 The direct download checks for its own updates, except on a Wear OS watch. When an update is ready, you press Restart on the General page to update. A TV has no General page, so no Restart button; whether it updates on its own isn't confirmed yet. On Android 12 and later, once xenon has updated itself one time, later updates install by themselves while xenon isn't open.
 
-The **Google Play build** is coming. It's a separate app, so it never updates into the direct download, or back. Its one big difference: it never reads or taps the screen of the device it's installed on. You can still show that screen to your other devices, and it still works on them as usual ([what changes](https://github.com/heyxenon/heyxenon/blob/main/docs/platforms.md#store-builds-coming)).
+The **Google Play build** is coming. It's a separate app, so it never updates into the direct download, or back. The main difference: it doesn't read or tap the screen of the device it's installed on. You can still show that screen to your other devices, and it still works on them as usual ([what changes](https://github.com/heyxenon/heyxenon/blob/main/docs/platforms.md#store-builds-coming)).
 
 So far, the `play` build in this repo leaves out only remote control and updating itself. The other limits marked ⊘ below are planned for the Google Play build, not built yet. The watch has no Google Play build yet.
 

@@ -73,6 +73,7 @@ Which permission each S needs is in [permissions](https://github.com/heyxenon/he
 | Natural voice | ✓¹ | ✓¹ | — | — | — |
 | Model on this device | ✓¹ | ✓¹ | — | — | — |
 | Another device answers | ✓ | ✓ | — | — | B |
+| Use another device's model, or lend this one | ? | ? | — | — | — |
 | Use apps | S³ | ⊘ | S⁴ | ⊘ | — |
 | Open an app | S | F⁵ | S⁶ | ⊘ | F |
 | Be controlled by your other devices | S | ⊘⁷ | ?⁸ | ⊘ | — |

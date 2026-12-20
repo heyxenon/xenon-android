@@ -1,7 +1,7 @@
 package dev.xenon.accessibility
 
-import android.accessibilityservice.AccessibilityService
 import android.content.Context
+import dev.xenon.access.Access
 import dev.xenon.permissions.Allowance
 
 // Play allows Accessibility mainly for tools that help people with disabilities, so the Play build has no remote control.
@@ -12,12 +12,8 @@ class Presser private constructor() {
 
     companion object {
         val current: Presser? = null
-
-        fun on(service: AccessibilityService) = Unit
-
-        fun off() = Unit
     }
 }
 
-// The Play build has no remote control, so its Accessibility row is the tools' own.
-fun presserAllowance(context: Context): Allowance? = null
+// The play build has no Accessibility service, so it has no Accessibility row.
+fun presserAllowance(context: Context, ask: (List<Access>) -> Unit): Allowance? = null

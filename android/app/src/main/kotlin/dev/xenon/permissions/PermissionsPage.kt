@@ -36,6 +36,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import dev.xenon.BACKGROUND_LOCATION
+import dev.xenon.SHARES_USAGE
 import dev.xenon.XenonApp
 import dev.xenon.access.Access
 import dev.xenon.access.Permission
@@ -45,15 +47,14 @@ import dev.xenon.design.Look.Space
 import dev.xenon.design.PageScaffold
 import dev.xenon.design.XenonTheme
 import dev.xenon.design.focusRing
+import dev.xenon.filesAccess
 import dev.xenon.isTv
 import dev.xenon.plugins.allowAppSignals
 import dev.xenon.plugins.appSignalsOn
 import dev.xenon.shared.R
 import dev.xenon.tools.calendar.CalendarAccess
-import dev.xenon.tools.files.filesAccess
 import dev.xenon.tools.notices.NoticeListener
 import dev.xenon.tools.ring.ringNeeds
-import dev.xenon.tools.screen.ScreenAccess
 import org.json.JSONObject
 
 // Allowance is one row: on says whether it's allowed now, and turnOn asks for it.
@@ -86,7 +87,7 @@ fun allowances(
     ask: (List<Access>) -> Unit,
     chooseAssistant: () -> Unit
 ) = if (context.isTv) {
-    listOfNotNull(control(context, ask))
+    listOfNotNull(presserAllowance(context, ask))
 } else {
     listOfNotNull(
         Allowance(
@@ -95,7 +96,7 @@ fun allowances(
             ::isAssistant,
             turnOn = chooseAssistant
         ),
-        control(context, ask),
+        presserAllowance(context, ask),
         accesses(
             R.drawable.icon_notifications,
             R.string.permissions_notifications,
@@ -112,7 +113,7 @@ fun allowances(
         accesses(
             R.drawable.icon_permissions,
             R.string.permissions_files,
-            listOf(filesAccess(context)),
+            listOfNotNull(filesAccess(context)),
             ask
         ),
         accesses(
@@ -122,7 +123,7 @@ fun allowances(
             ask
         ),
         accesses(R.drawable.icon_phone, R.string.permissions_ring, ringNeeds(context), ask),
-        locationAllowance(context, ask),
+        locationAllowance(context, app, ask),
         accesses(
             R.drawable.icon_devices,
             R.string.permissions_nearby_devices,
@@ -142,31 +143,19 @@ fun allowances(
             turnOff = { context.allowAppSignals(false) },
             about = R.string.permissions_app_signals_about
         ) { context.allowAppSignals(true) },
-        Allowance(
-            R.drawable.icon_permissions,
-            R.string.permissions_share_usage,
-            { app.sharesUsage() },
-            turnOff = { app.shareUsage(false) },
-            about = R.string.permissions_share_usage_about
-        ) { app.shareUsage(true) }
+        if (SHARES_USAGE) {
+            Allowance(
+                R.drawable.icon_permissions,
+                R.string.permissions_share_usage,
+                { app.sharesUsage() },
+                turnOff = { app.shareUsage(false) },
+                about = R.string.permissions_share_usage_about
+            ) { app.shareUsage(true) }
+        } else {
+            null
+        }
     )
 }
-
-// A Fire TV keeps other apps' accessibility services off, so xenon sees it and presses its remote instead.
-private fun control(context: Context, ask: (List<Access>) -> Unit) = XenonApp.app.fireTv?.let {
-    accesses(
-        R.drawable.icon_control,
-        R.string.permissions_tv_remote,
-        listOf(it.screen.access, it.remote.access),
-        ask
-    )
-} ?: presserAllowance(context)
-    ?: accesses(
-        R.drawable.icon_control,
-        R.string.permissions_accessibility,
-        listOf(ScreenAccess),
-        ask
-    )
 
 // Go keeps the choice, so every start of xenon on this phone hears it.
 private fun XenonApp.sharesUsage() =
@@ -176,23 +165,37 @@ private fun XenonApp.shareUsage(on: Boolean) {
     runCatching { call("usage.share", JSONObject().put("on", on).toString()) }
 }
 
-// Android 11 and later ask for location all the time on its own, after location in use, so each tap asks for the next.
-private fun locationAllowance(context: Context, ask: (List<Access>) -> Unit): Allowance {
-    val always = locationAlways()
-    val inUse = always.filter { it.name != Manifest.permission.ACCESS_BACKGROUND_LOCATION }
+// Location in use comes first, then location all the time after the person
+// reads why, as Android 11 and later ask for it on its own. The play build
+// asks for all the time only once a place plugin here waits for it.
+private fun locationAllowance(
+    context: Context,
+    app: XenonApp,
+    ask: (List<Access>) -> Unit
+): Allowance {
+    val always = BACKGROUND_LOCATION || app.wantsPlaces
+    val needs = locationNeeds(always)
+    val inUse = locationNeeds(always = false)
     return Allowance(
         R.drawable.icon_permissions,
-        R.string.permissions_location_always,
-        { always.all { access -> access.granted(it) } }
+        if (always) R.string.permissions_location_always else R.string.permissions_location,
+        { needs.all { access -> access.granted(it) } }
     ) {
-        val first =
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !inUse.all { it.granted(context) }
-        ask(if (first) inUse else always)
+        if (!inUse.all { it.granted(context) }) return@Allowance ask(inUse)
+        context.startActivity(
+            Disclosure.asking(
+                context,
+                R.string.permissions_location_always_disclosure,
+                listOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+            )
+        )
     }
 }
 
-// Place plugins need location while xenon is in the background, a permission of its own from Android 10.
-fun locationAlways() = listOfNotNull(
+// locationNeeds is location in use, and all the time too when always: place
+// plugins need it while xenon is in the background, a permission of its own
+// from Android 10.
+fun locationNeeds(always: Boolean = BACKGROUND_LOCATION) = listOfNotNull(
     Permission(
         Manifest.permission.ACCESS_FINE_LOCATION,
         R.string.access_your_location,
@@ -203,7 +206,7 @@ fun locationAlways() = listOfNotNull(
         R.string.access_your_location,
         R.string.access_needs_location
     ),
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+    if (always && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         Permission(
             Manifest.permission.ACCESS_BACKGROUND_LOCATION,
             R.string.access_your_location_always,

@@ -1,6 +1,5 @@
 package dev.xenon.sharing
 
-import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -16,14 +15,10 @@ import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.os.SystemClock
 import android.util.Log
 import android.util.Size
 import android.view.Display
 import android.view.Surface
-import androidx.annotation.RequiresApi
 import bind.Xenon
 import dev.xenon.XenonApp
 import dev.xenon.callAsync
@@ -46,9 +41,6 @@ private val LONGEST_PX = listOf(2560, 1920, 1280, 960, 640)
 // the encoder's wait for a frame: short, so stop is noticed soon
 private const val OUTPUT_WAIT_US = 100_000L
 
-// Android takes an Accessibility screenshot at most every 333 ms
-private const val SHOT_EVERY_MS = 340L
-
 /** captureIntent is Android's own question whether to let this app capture the screen. */
 fun Context.captureIntent(): Intent {
     val projector = getSystemService(MediaProjectionManager::class.java)
@@ -65,7 +57,7 @@ data class Encoding(val bitrate: Int, val size: Int) {
     constructor(json: JSONObject) : this(json.getInt("bitrate"), json.optInt("size"))
 }
 
-/** Shared is this phone's screen while it is captured: from Android's capture (Share) or Presser's screenshots (Shots). */
+/** Shared is this phone's screen while it is captured: from Android's capture (Share), or in the side build Presser's screenshots (Shots). */
 interface Shared {
     /** encode starts the encoder, retunes it, or stops it with null. */
     fun encode(want: Encoding?)
@@ -168,7 +160,7 @@ class Share(
 
 // Encoder sends Go what display shows, or what is drawn on it without one, as
 // H.264 in Annex B, from a thread of its own until stop.
-private class Encoder(
+internal class Encoder(
     private val display: VirtualDisplay?,
     width: Int,
     height: Int,
@@ -288,7 +280,7 @@ private fun format(width: Int, height: Int, bitrate: Int) =
 
 // sharedSize is the screen as it is turned now, scaled to the largest step
 // that fits both the screen and wanted, the largest picture a watcher shows.
-private fun Context.sharedSize(wanted: Int): Size {
+internal fun Context.sharedSize(wanted: Int): Size {
     val (width, height) = realSize()
     val longest = maxOf(width, height)
     val fits = if (wanted > 0) minOf(longest, wanted) else longest
@@ -300,79 +292,6 @@ private fun Context.sharedSize(wanted: Int): Size {
 // aligned rounds a side to an even number of pixels, as H.264's colour is
 // half size; rounding to 16 would bend the shape and leave black bands.
 private fun aligned(pixels: Float) = (pixels / 2).roundToInt() * 2
-
-// Shots is this phone's screen from Presser's screenshots, for when Android's
-// capture question can't be answered: Android takes one at most every 333 ms,
-// so watchers see about 3 changes a second, through the same encoder.
-@RequiresApi(Build.VERSION_CODES.R)
-class Shots(
-    private val presser: AccessibilityService,
-    private val xenon: Xenon,
-    private var want: Encoding,
-    private val stopped: () -> Unit
-) : Shared {
-    private val main = Handler(Looper.getMainLooper())
-    private var size = presser.sharedSize(want.size)
-    private var encoder: Encoder? = null
-
-    init {
-        encode(want)
-    }
-
-    override fun encode(want: Encoding?) {
-        if (want != null) this.want = want
-        val running = encoder
-        if (want != null && running != null &&
-            presser.sharedSize(want.size) == size
-        ) {
-            return running.retune(want.bitrate)
-        }
-        running?.stop()
-        size = presser.sharedSize(this.want.size)
-        encoder = want?.let { Encoder(null, size.width, size.height, it.bitrate, xenon) }
-        encoder?.let(::shoot)
-    }
-
-    // The next shot, under SHOT_EVERY_MS away, comes out whole.
-    override fun keyFrame() {
-        encoder?.keyFrame()
-    }
-
-    override fun stop() = stopped()
-
-    override fun release() = encode(null)
-
-    // shoot draws a screenshot into encoder, and the next one SHOT_EVERY_MS after
-    // this one began, until another encoder takes over or none is wanted.
-    private fun shoot(into: Encoder) {
-        if (encoder !== into) return
-        val began = SystemClock.uptimeMillis()
-        val next = Runnable { shoot(into) }
-        presser.takeScreenshot(
-            Display.DEFAULT_DISPLAY,
-            presser.mainExecutor,
-            object : AccessibilityService.TakeScreenshotCallback {
-                override fun onSuccess(shot: AccessibilityService.ScreenshotResult) {
-                    shot.hardwareBuffer.use { buffer ->
-                        if ((buffer.width > buffer.height) !=
-                            (size.width > size.height)
-                        ) {
-                            return encode(want) // the phone turned
-                        }
-                        Bitmap.wrapHardwareBuffer(buffer, shot.colorSpace)?.let {
-                            if (encoder === into) runCatching { into.draw(it) }
-                        }
-                    }
-                    main.postAtTime(next, began + SHOT_EVERY_MS)
-                }
-
-                override fun onFailure(error: Int) {
-                    main.postAtTime(next, began + SHOT_EVERY_MS)
-                }
-            }
-        )
-    }
-}
 
 /** realSize is the screen's width and height in pixels as it is turned now. */
 fun Context.realSize(): Pair<Int, Int> {

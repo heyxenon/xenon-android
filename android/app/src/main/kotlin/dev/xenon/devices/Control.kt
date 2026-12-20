@@ -45,6 +45,15 @@ fun Pairings() {
     val view = XenonApp.control
     Section(stringResource(R.string.control_controls_this_phone), view.controlling, buddy = true)
     Section(stringResource(R.string.control_this_phone_controls), view.controlled, buddy = false)
+    // What a buddy may do here, once one is paired, named by the first of them.
+    view.controlling.firstOrNull()?.let { buddy ->
+        val name = XenonApp.app.network.labelOf(buddy.device)
+        Text(
+            stringResource(R.string.control_buddy_about, name),
+            Modifier.padding(horizontal = Space.l),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
     Text(
         stringResource(R.string.control_pair_help),
         Modifier.padding(horizontal = Space.l),
@@ -85,7 +94,17 @@ private fun Pairing(row: XenonApp.ControlRow, buddy: Boolean) {
                     }
             )
         },
-        supportingContent = busy?.let { { Text(it) } }
+        supportingContent = busy?.let { { Text(it) } },
+        // This phone typing on row.device as its Bluetooth keyboard can always be stopped here.
+        trailingContent = if (!buddy && row.busy.isNotEmpty()) {
+            {
+                TextButton(onClick = { XenonApp.app.stopTyping(row.device, row.busy) }) {
+                    Text(stringResource(R.string.common_stop))
+                }
+            }
+        } else {
+            null
+        }
     )
 }
 

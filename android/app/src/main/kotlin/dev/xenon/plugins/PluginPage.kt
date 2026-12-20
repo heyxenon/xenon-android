@@ -59,6 +59,7 @@ internal fun PluginPage(
     val resources = LocalResources.current
     val lacking = lacking(context, at, plugin)
     var removing by remember { mutableStateOf(false) }
+    val switch = reviewedSwitch(plugins, at, plugin, tryTo)
     PageScaffold(plugin.title, back) { padding ->
         Column(
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(Space.l),
@@ -87,9 +88,7 @@ internal fun PluginPage(
             Card {
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.plugins_on)) },
-                    Modifier.toggleable(plugin.on, role = Role.Switch) { on ->
-                        tryTo { plugins.setOn(at, plugin, on) }
-                    },
+                    Modifier.toggleable(plugin.on, role = Role.Switch, onValueChange = switch),
                     supportingContent = if (plugins.paused) {
                         (
                             {

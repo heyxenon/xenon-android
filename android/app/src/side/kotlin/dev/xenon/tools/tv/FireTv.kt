@@ -7,8 +7,8 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
-import dev.xenon.XenonApp
 import dev.xenon.devices.failure
+import dev.xenon.fireTv
 import dev.xenon.sharing.captureIntent
 import kotlin.concurrent.thread
 import org.json.JSONObject
@@ -62,7 +62,7 @@ class FireTv(private val context: Context) {
 // It runs in a task of its own, so the TV goes back to what it showed.
 class TvCapture : ComponentActivity() {
     private val asking = registerForActivityResult(StartActivityForResult()) { result ->
-        val tv = XenonApp.app.fireTv
+        val tv = fireTv
         val grant = result.data
         if (tv != null && result.resultCode == RESULT_OK && grant != null) {
             tv.screen.allow(result.resultCode, grant)

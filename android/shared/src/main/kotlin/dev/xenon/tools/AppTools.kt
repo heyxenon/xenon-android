@@ -14,6 +14,10 @@ abstract class AppTools(private val gate: Gate) {
     // "files" before it reads outside xenon's folder.
     protected open val accesses: Map<String, Access> = emptyMap()
 
+    // calls are what else Go may ask this app by name, such as the play
+    // build's "files.open", which reaches a file outside Go's paths.
+    protected open val calls: Map<String, (JSONObject) -> JSONObject> = emptyMap()
+
     val names get() = all.map { it.name }
 
     fun run(name: String, args: JSONObject): JSONObject {
@@ -44,6 +48,8 @@ abstract class AppTools(private val gate: Gate) {
                 )
 
                 "notify" -> JSONObject().put("posted", notify(args))
+
+                in calls -> calls.getValue(name)(args)
 
                 else -> run(name, args)
             }

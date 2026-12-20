@@ -118,9 +118,15 @@ class Heard(private val context: Context, private val plugins: Plugins) {
         plugins.event(JSONObject().put("kind", "bluetooth").put("state", state).put("name", name))
     }
 
+    // wantsPlaces is true once a plugin on this phone waits for a place, which
+    // needs location all the time.
+    var wantsPlaces = false
+        private set
+
     // arm watches what the plugins that are on wait for: their places and motion.
     fun arm(list: List<Plugin>) {
         val on = list.filter { it.on }
+        wantsPlaces = list.any { plugin -> plugin.triggers.any { it.on == "place" } }
         armMotion(on.any { plugin -> plugin.triggers.any { it.on == "motion" } })
         armPlaces(on)
     }
@@ -214,7 +220,7 @@ class Heard(private val context: Context, private val plugins: Plugins) {
         }
     }
 
-    // Signaled hears another app's dev.xenon.SIGNAL, as automation apps such as
+    // Signaled hears another app's <application id>.SIGNAL, as automation apps such as
     // Tasker send; it is exported so they can, which lets any app send one.
     class Signaled : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -240,10 +246,11 @@ class Heard(private val context: Context, private val plugins: Plugins) {
 fun Context.motionSensor(): Sensor? =
     getSystemService(SensorManager::class.java).getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)
 
-// hears is what Heard and NoticeListener tell plugins of on this device, which Go is told as it joins.
+// hears is what Heard and NoticeListener tell plugins of
+// on this device, which Go is told as it joins.
 fun Context.hears(): List<String> {
     val always =
-        listOf("notice", "notice_removed", "power", "screen", "place", "bluetooth", "focus")
+        listOf("power", "screen", "bluetooth", "place", "notice", "notice_removed", "focus")
     return if (motionSensor() != null) always + "motion" else always
 }
 

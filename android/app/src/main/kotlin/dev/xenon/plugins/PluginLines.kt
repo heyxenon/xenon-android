@@ -5,7 +5,7 @@ import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import dev.xenon.permissions.exactAlarms
-import dev.xenon.permissions.locationAlways
+import dev.xenon.permissions.locationNeeds
 import dev.xenon.permissions.nearbyDevices
 import dev.xenon.shared.R
 import dev.xenon.tools.notices.NoticeListener
@@ -74,10 +74,10 @@ fun needed(context: Context, trigger: When): Int? {
         trigger.at.isNotEmpty() -> R.string.permissions_exact_alarms to exactAlarms(context)
 
         trigger.on in listOf("notice", "notice_removed", "focus") ->
-            R.string.permissions_notices to
-                listOf(NoticeListener.access(context))
+            R.string.permissions_notices to listOf(NoticeListener.access(context))
 
-        trigger.on == "place" -> R.string.permissions_location_always to locationAlways()
+        trigger.on == "place" ->
+            R.string.permissions_location_always to locationNeeds(always = true)
 
         trigger.on == "bluetooth" -> R.string.permissions_nearby_devices to nearbyDevices()
 

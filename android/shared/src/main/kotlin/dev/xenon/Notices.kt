@@ -15,6 +15,7 @@ object Notices {
     const val ASKED = 4
     const val SHOWN = 5 // another device controls or watches this phone
     const val PLUGIN = 6 // a plugin's notice, tagged with its id
+    const val PICK = 7 // the play build asks the person to pick the photo to send
 }
 
 // noticeIn starts a notice in channel, made first if Android has channels (8 and later).

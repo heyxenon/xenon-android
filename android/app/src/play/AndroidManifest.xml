@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- connectedDevice needs one of its permissions, such as changing the network. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING" />
+
+    <application>
+        <!-- Running keeps this phone on the person's network: its Bluetooth link
+             with their other devices, and their chats in step between them. It
+             also captures the screen while the person shares it, and holds the
+             mic while xenon listens. -->
+        <service android:name="dev.xenon.Running" android:foregroundServiceType="connectedDevice|remoteMessaging|mediaProjection|microphone" />
+        <!-- Lets the person grant a folder, and pick the photo to send. -->
+        <activity
+            android:name=".files.FolderGrant"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity
+            android:name=".files.PhotoPick"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
+</manifest>

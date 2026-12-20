@@ -14,11 +14,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -105,7 +107,7 @@ fun ModelPage(app: XenonApp, back: (() -> Unit)?, onboarding: (() -> Unit)? = nu
 
 // This phone's models under Your models, a tap to answer with one, Start or
 // Stop on the row of the model on this phone in use, and Remove on a long
-// press; then the ways to add one.
+// press; the models the person's other devices lend; then the ways to add one.
 @Composable
 private fun ThisDevice(app: XenonApp) {
     val scope = rememberCoroutineScope()
@@ -117,7 +119,8 @@ private fun ThisDevice(app: XenonApp) {
         scope.tryTo(context, { failed = it }, action)
     }
     // One not downloaded yet shows with the models to download.
-    val sources = app.sources.list.filter { !it.notDownloaded }
+    val (lent, sources) = app.sources.list.filter { !it.notDownloaded }
+        .partition { it.kind == "device" }
     Group(stringResource(R.string.model_your_models)) {
         if (sources.isEmpty()) {
             Text(
@@ -136,6 +139,22 @@ private fun ThisDevice(app: XenonApp) {
             )
         }
     }
+    if (sources.any { it.kind == "local" }) LendSwitch(app, ::tryTo)
+    if (lent.isNotEmpty()) {
+        Group(stringResource(R.string.model_from_devices)) {
+            Rows(lent) { source ->
+                ChoiceRow(
+                    source.name,
+                    detail(app, source),
+                    mark(app, source),
+                    icon = icon(source),
+                    failed = source.state == "failed",
+                    enabled = source.state != "offline"
+                ) { tryTo { use(app, source) } }
+            }
+        }
+        Caption(stringResource(R.string.model_borrow_about))
+    }
     failed?.let {
         Text(
             it,
@@ -144,6 +163,29 @@ private fun ThisDevice(app: XenonApp) {
         )
     }
     AddSections(app)
+}
+
+// LendSwitch lets the person's other devices use the model running here.
+@Composable
+private fun LendSwitch(app: XenonApp, tryTo: (suspend () -> Unit) -> Unit) {
+    var on by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(Unit) { on = runCatching { app.sources.lending() }.getOrNull() }
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.model_lend)) },
+        supportingContent = { Text(stringResource(R.string.model_lend_about)) },
+        trailingContent = {
+            Switch(
+                on == true,
+                onCheckedChange = { lend ->
+                    tryTo {
+                        app.sources.lend(lend)
+                        on = lend
+                    }
+                },
+                enabled = on != null
+            )
+        }
+    )
 }
 
 // SourceRow is one source, with Remove in its long-press menu; Go refuses to remove the one in use.
@@ -240,6 +282,8 @@ private fun title(app: XenonApp, source: Source) = if (source.kind != "local" &&
 private fun detail(app: XenonApp, source: Source) = when {
     source.state == "failed" -> said(source.why)
 
+    source.kind == "device" -> onDevice(source)
+
     source.state == "starting" -> stringResource(R.string.model_starting)
 
     source.kind == "local" -> withSize(
@@ -262,6 +306,19 @@ private fun detail(app: XenonApp, source: Source) = when {
     else -> stringResource(R.string.model_key)
 }
 
+// Where a lent model runs, and why it can't answer now.
+@Composable
+private fun onDevice(source: Source) = stringResource(
+    when (source.state) {
+        "busy" -> R.string.model_on_device_busy
+        "starting" -> R.string.model_on_device_starting
+        "stopped" -> R.string.model_on_device_stopped
+        "offline" -> R.string.model_on_device_offline
+        else -> R.string.model_on_device
+    },
+    source.device
+)
+
 // The one in use only brings the chats back here.
 private suspend fun use(app: XenonApp, source: Source) {
     when {
@@ -276,5 +333,5 @@ private suspend fun use(app: XenonApp, source: Source) {
 private suspend fun choose(app: XenonApp, source: Source) {
     if (app.providers.isEmpty()) app.loadModels()
     val name = source.model.ifEmpty { app.firstModelOf(source.provider) ?: return }
-    app.useModel(Model(source.provider, name, "", source.name))
+    app.useModel(Model(source.provider, name, "", source.device.ifEmpty { source.name }))
 }

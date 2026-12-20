@@ -36,6 +36,8 @@ fun presserAllowance(context: Context, ask: (List<Access>) -> Unit): Allowance {
         val appInfo = tried.getBoolean(TRIED, false) && context.installedFromFile()
         val screen = if (appInfo) {
             Toast.makeText(context, R.string.presser_restricted, Toast.LENGTH_LONG).show()
+            // Accessibility is next once restricted settings are allowed.
+            tried.edit().putBoolean(TRIED, false).apply()
             Intent(
                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 Uri.fromParts("package", context.packageName, null)

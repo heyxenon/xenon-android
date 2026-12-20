@@ -72,6 +72,6 @@ jobs:
       - if: steps.aar.outputs.cache-hit != 'true'
         run: ANDROID_TARGET=android/arm64 core/libxenon/build.sh android-store
       - working-directory: android
-        run: ./gradlew :app:lintPlayDebug :app:assemblePlayDebug :watch:assemblePlayDebug :app:testSideDebugUnitTest
+        run: ./gradlew :app:lintPlayDebug :app:assemblePlayDebug :watch:assemblePlayDebug :app:testPlayDebugUnitTest
       - working-directory: android
         run: ./check-play.sh

@@ -26,18 +26,18 @@ import dev.xenon.XenonApp
 import dev.xenon.design.Look.Space
 import dev.xenon.shared.R
 
-// Shown puts who controls or watches this phone above content, each with its Stop.
+// Shown puts who controls, types on or watches this phone above content, each with its Stop.
 @Composable
 fun Shown(app: XenonApp, content: @Composable () -> Unit) {
-    val by = XenonApp.own.controlledBy
+    val controlled = app.controlledNow()
     val watchers = XenonApp.watchers
-    if (by.isEmpty() && watchers.isEmpty()) return content()
+    if (controlled == null && watchers.isEmpty()) return content()
     Column(Modifier.fillMaxSize()) {
         Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
             Column(Modifier.statusBarsPadding()) {
-                if (by.isNotEmpty()) {
+                if (controlled != null) {
                     Shown(
-                        stringResource(R.string.control_controlled_by, app.network.labelOf(by)),
+                        controlled,
                         stringResource(R.string.common_stop),
                         app::stopControl
                     )

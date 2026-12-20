@@ -97,6 +97,9 @@ class XenonApp : DeviceApp() {
     val plugins = Plugins(::call) { heard.arm(it) }
     private lateinit var heard: Heard
 
+    // wantsPlaces is true once a plugin here waits for a place.
+    val wantsPlaces get() = ::heard.isInitialized && heard.wantsPlaces
+
     // Its speaker and its settings need the app's services, which it has only once it starts.
     val voice by lazy { Voice(this, ::call) { xenon.hear(it) } }
 
@@ -275,7 +278,10 @@ class XenonApp : DeviceApp() {
                 shownNotice()
             }
 
-            "control" -> control = ControlView(JSONObject(body))
+            "control" -> {
+                control = ControlView(JSONObject(body))
+                shownNotice()
+            }
 
             // Only news when the other side ended it, or a tool's control didn't start:
             // Release already closed the remote. The picture stays.
@@ -514,8 +520,8 @@ class XenonApp : DeviceApp() {
     // watches this phone, so the person can end it from anywhere.
     private fun shownNotice() {
         val notices = getSystemService(NotificationManager::class.java)
-        val by = own.controlledBy
-        if (by.isEmpty() && watchers.isEmpty()) return notices.cancel(Notices.SHOWN)
+        val controlled = controlledNow()
+        if (controlled == null && watchers.isEmpty()) return notices.cancel(Notices.SHOWN)
         val showing = getString(R.string.share_showing_phone, watchers.listed())
         val notice =
             noticeIn(
@@ -524,27 +530,28 @@ class XenonApp : DeviceApp() {
                 NotificationManagerCompat.IMPORTANCE_HIGH
             )
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(
-                    if (by.isNotEmpty()) {
-                        getString(
-                            R.string.control_controlled_by,
-                            network.labelOf(by)
-                        )
-                    } else {
-                        showing
-                    }
-                )
-                .setContentText(if (by.isNotEmpty() && watchers.isNotEmpty()) showing else null)
+                .setContentTitle(controlled ?: showing)
+                .setContentText(if (controlled != null && watchers.isNotEmpty()) showing else null)
                 .setContentIntent(openXenon())
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
-        if (by.isNotEmpty()) notice.addAction(stopAction(STOP_CONTROL, R.string.common_stop))
+        if (controlled != null) notice.addAction(stopAction(STOP_CONTROL, R.string.common_stop))
         if (watchers.isNotEmpty()) {
             notice.addAction(
                 stopAction(STOP_SHOWING, R.string.share_stop_showing)
             )
         }
         notices.notify(Notices.SHOWN, notice.build())
+    }
+
+    // controlledNow says who controls this phone now, or is null: a device
+    // pressing on it, or one typing on it as its Bluetooth keyboard.
+    fun controlledNow(): String? {
+        if (own.controlledBy.isNotEmpty()) {
+            return getString(R.string.control_controlled_by, network.labelOf(own.controlledBy))
+        }
+        val buddy = control.controlling.firstOrNull { it.busy.isNotEmpty() } ?: return null
+        return getString(R.string.control_controlling_this_phone, network.labelOf(buddy.device))
     }
 
     private fun stopAction(what: String, @StringRes label: Int): NotificationCompat.Action {

@@ -16,9 +16,6 @@ import dev.xenon.tools.Do
 import dev.xenon.tools.Tool
 import dev.xenon.tools.apps.OpenAppOnScreen
 import dev.xenon.tools.device.LockScreen
-import dev.xenon.tools.notices.ActOnNotice
-import dev.xenon.tools.notices.NoticeListener
-import dev.xenon.tools.notices.ReadNotices
 import dev.xenon.tools.screen.ScreenAccess
 import dev.xenon.tools.screen.keys.Press
 import dev.xenon.tools.screen.keys.PressKey
@@ -33,21 +30,20 @@ import dev.xenon.tools.tv.FirePress
 import dev.xenon.tools.tv.FireScreen
 import dev.xenon.tools.tv.FireTv
 import dev.xenon.tools.tv.FireType
+import org.json.JSONObject
 
 // What the side build has that the play one leaves out: reading and pressing
-// on the screen (ScreenService), notices (NoticeListener), all files, and
-// where the phone is while xenon is in the background.
+// on the screen (ScreenService), all files, and asking for location all the
+// time before a place plugin needs it.
 
 // flavorTools are this build's own phone tools, one per line in alphabetical order.
 fun AppTools.flavorTools(context: Context): List<Tool> = listOf(
-    ActOnNotice(context),
     Do(this),
     Drag(),
     LockScreen(),
     OpenAppOnScreen(context),
     Pinch(),
     PressKey(),
-    ReadNotices(context),
     Screen(),
     Swipe(),
     Tap(),
@@ -71,13 +67,8 @@ val fireTv by lazy { XenonApp.app.let { if (FireTv.on(it)) FireTv(it) else null 
 // from the background.
 val startsScreens: Access = ScreenAccess
 
-fun noticeAccesses(context: Context): List<Access> = listOf(NoticeListener.access(context))
-
-// Place plugins and where_am_i ask for location all the time.
+// The Permissions page asks for location all the time up front.
 const val BACKGROUND_LOCATION = true
-
-// What NoticeListener tells plugins of, and Heard's places.
-val flavorHears = listOf("notice", "notice_removed", "focus", "place")
 
 // filesAccess lets xenon reach the person's files outside its own folder.
 // Android 11 and later grant it in Settings; older versions ask for the
@@ -99,3 +90,6 @@ fun filesAccess(context: Context): Access? {
         Environment.isExternalStorageManager()
     }
 }
+
+// The side build reads files by path, so Go asks its app nothing more.
+fun flavorCalls(context: Context): Map<String, (JSONObject) -> JSONObject> = emptyMap()

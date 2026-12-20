@@ -3,6 +3,7 @@ package dev.xenon.tools
 import android.content.Context
 import dev.xenon.access.Gate
 import dev.xenon.filesAccess
+import dev.xenon.flavorCalls
 import dev.xenon.flavorTools
 import dev.xenon.plugins.PluginNotice
 import dev.xenon.startsScreens
@@ -18,6 +19,8 @@ import dev.xenon.tools.device.DoNotDisturb
 import dev.xenon.tools.device.Vibrate
 import dev.xenon.tools.location.WhereAmI
 import dev.xenon.tools.media.Media
+import dev.xenon.tools.notices.ActOnNotice
+import dev.xenon.tools.notices.ReadNotices
 import dev.xenon.tools.ring.Ring
 import dev.xenon.tools.ring.RingStop
 import org.json.JSONObject
@@ -31,6 +34,7 @@ class Tools(
     private val asks: (question: String, yes: String) -> Boolean
 ) : AppTools(gate) {
     override val all = listOf(
+        ActOnNotice(context),
         AddEvent(context),
         AddReminder(context),
         DeviceState(context),
@@ -39,6 +43,7 @@ class Tools(
         ListEvents(context),
         ListReminders(context),
         Media(context),
+        ReadNotices(context),
         Ring(context),
         RingStop(context),
         SetAlarm(context, startsScreens),
@@ -48,6 +53,8 @@ class Tools(
     ) + flavorTools(context)
 
     override val accesses = filesAccess(context)?.let { mapOf("files" to it) }.orEmpty()
+
+    override val calls = flavorCalls(context)
 
     override fun ask(question: String, yes: String) = asks(question, yes)
 

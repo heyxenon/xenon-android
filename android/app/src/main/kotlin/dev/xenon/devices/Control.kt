@@ -45,6 +45,15 @@ fun Pairings() {
     val view = XenonApp.control
     Section(stringResource(R.string.control_controls_this_phone), view.controlling, buddy = true)
     Section(stringResource(R.string.control_this_phone_controls), view.controlled, buddy = false)
+    // What a buddy may do here, once one is paired, named by the first of them.
+    view.controlling.firstOrNull()?.let { buddy ->
+        val name = XenonApp.app.network.labelOf(buddy.device)
+        Text(
+            stringResource(R.string.control_buddy_about, name),
+            Modifier.padding(horizontal = Space.l),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
     Text(
         stringResource(R.string.control_pair_help),
         Modifier.padding(horizontal = Space.l),

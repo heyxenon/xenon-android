@@ -3,14 +3,17 @@ package dev.xenon
 import android.content.Context
 import dev.xenon.access.Access
 import dev.xenon.access.InFront
-import dev.xenon.shared.R
+import dev.xenon.files.fileCalls
+import dev.xenon.files.folderAccess
 import dev.xenon.tools.AppTools
 import dev.xenon.tools.Tool
 import dev.xenon.tools.apps.OpenApp
+import org.json.JSONObject
 
-// The play build keeps to Google Play's rules: no accessibility service, no
-// notice access, files only in xenon's own folder, and location only while
-// xenon is in use.
+// The play build keeps to Google Play's rules: no accessibility service, so
+// another of the person's devices types and taps on this phone as its
+// Bluetooth keyboard; files in the folders the person grants
+// (files/Folders.kt); and location all the time only for place plugins.
 
 // flavorTools are this build's own phone tools.
 fun AppTools.flavorTools(context: Context): List<Tool> = listOf(OpenApp(context, startsScreens))
@@ -19,12 +22,11 @@ fun AppTools.flavorTools(context: Context): List<Tool> = listOf(OpenApp(context,
 fun tvFlavorTools(context: Context): List<Tool> = listOf(OpenApp(context, startsScreens))
 
 // Android lets the app start other apps' screens only while it's in front.
-val startsScreens: Access = InFront(R.string.access_open_xenon_here)
+val startsScreens: Access = InFront()
 
-fun noticeAccesses(context: Context): List<Access> = emptyList()
-
+// Location all the time is asked for only once a place plugin needs it.
 const val BACKGROUND_LOCATION = false
 
-val flavorHears = emptyList<String>()
+fun filesAccess(context: Context): Access = folderAccess(context)
 
-fun filesAccess(context: Context): Access? = null
+fun flavorCalls(context: Context): Map<String, (JSONObject) -> JSONObject> = fileCalls(context)

@@ -22,10 +22,9 @@ import com.google.android.gms.location.GeofencingEvent
 import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
 import dev.xenon.XenonApp
-import dev.xenon.flavorHears
 import org.json.JSONObject
 
-// Heard tells the plugins of the power, the screen, Bluetooth, places and motion; in the side build NoticeListener tells of notices and Do Not Disturb.
+// Heard tells the plugins of the power, the screen, Bluetooth, places and motion; NoticeListener tells of notices and Do Not Disturb.
 class Heard(private val context: Context, private val plugins: Plugins) {
     // The circles armed in this process, by plugin name. A new process, as after a restart, arms them all again.
     private val armed = mutableMapOf<String, When>()
@@ -119,9 +118,15 @@ class Heard(private val context: Context, private val plugins: Plugins) {
         plugins.event(JSONObject().put("kind", "bluetooth").put("state", state).put("name", name))
     }
 
+    // wantsPlaces is true once a plugin on this phone waits for a place, which
+    // needs location all the time.
+    var wantsPlaces = false
+        private set
+
     // arm watches what the plugins that are on wait for: their places and motion.
     fun arm(list: List<Plugin>) {
         val on = list.filter { it.on }
+        wantsPlaces = list.any { plugin -> plugin.triggers.any { it.on == "place" } }
         armMotion(on.any { plugin -> plugin.triggers.any { it.on == "motion" } })
         armPlaces(on)
     }
@@ -241,10 +246,11 @@ class Heard(private val context: Context, private val plugins: Plugins) {
 fun Context.motionSensor(): Sensor? =
     getSystemService(SensorManager::class.java).getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)
 
-// hears is what Heard and, in the side build, NoticeListener tell plugins of
+// hears is what Heard and NoticeListener tell plugins of
 // on this device, which Go is told as it joins.
 fun Context.hears(): List<String> {
-    val always = listOf("power", "screen", "bluetooth") + flavorHears
+    val always =
+        listOf("power", "screen", "bluetooth", "place", "notice", "notice_removed", "focus")
     return if (motionSensor() != null) always + "motion" else always
 }
 

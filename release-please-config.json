@@ -6,7 +6,17 @@
       "package-name": "xenon-android",
       "include-component-in-tag": false,
       "prerelease": false,
-      "draft": false
+      "draft": false,
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "android/app/build.gradle.kts"
+        },
+        {
+          "type": "generic",
+          "path": "android/watch/build.gradle.kts"
+        }
+      ]
     }
   }
 }

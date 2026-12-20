@@ -15,7 +15,7 @@ android {
         targetSdk = 37
         // Release builds pass -Pbuild, as the phone app's do; a lower code can't install over a release.
         versionCode = providers.gradleProperty("build").orNull?.toInt() ?: 1
-        versionName = "0.1"
+        versionName = "0.2.0" // x-release-please-version
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 

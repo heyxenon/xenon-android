@@ -15,7 +15,7 @@ android {
         targetSdk = 37
         // Release builds pass -Pbuild=<the release commit's time in minutes>.
         versionCode = providers.gradleProperty("build").orNull?.toInt() ?: 1
-        versionName = "0.1"
+        versionName = "0.2.0" // x-release-please-version
     }
 
     buildFeatures {

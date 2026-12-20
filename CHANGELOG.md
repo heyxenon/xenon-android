@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.1](https://github.com/heyxenon/xenon-android/compare/v0.2.0...v0.2.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **build:** stamp the release version ([#41](https://github.com/heyxenon/xenon-android/issues/41)) ([4fb015a](https://github.com/heyxenon/xenon-android/commit/4fb015a77dfb4d3f78d151f4f18f75792981574c))
+* **core:** update to xenon-core 0.2.1 ([#42](https://github.com/heyxenon/xenon-android/issues/42)) ([eb93bd4](https://github.com/heyxenon/xenon-android/commit/eb93bd404345910acc021ab3053772653d18407f))
+* keep chats and state out of cloud backup ([#35](https://github.com/heyxenon/xenon-android/issues/35)) ([9076811](https://github.com/heyxenon/xenon-android/commit/90768113f1839145b8ec368f66ff60a6828c5ebb))
+* **tv:** keep the screen on while the join code shows ([#37](https://github.com/heyxenon/xenon-android/issues/37)) ([b6834f2](https://github.com/heyxenon/xenon-android/commit/b6834f2cf482a6a91e4e46ab4ba7e2e659abb6fb))
+
 ## [0.2.0](https://github.com/heyxenon/xenon-android/compare/v0.1.0...v0.2.0) (2026-12-19)
 
 

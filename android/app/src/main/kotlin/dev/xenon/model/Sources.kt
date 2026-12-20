@@ -21,7 +21,7 @@ data class Source(
     val device: String, // the lending device's label, for a "device" source
     // the name the call "model" takes; for an account or a provider, the one in use, else the one it used last, or ""
     val model: String,
-    // "ready" or "failed"; a local model also "starting" or "stopped"; a lent one also "busy" or "offline"
+    // "ready" or "failed"; a local model also "starting" or "stopped"; a lent one also "busy", "offline" or "notlent"
     val state: String,
     val why: String,
     val inUse: Boolean,

@@ -313,6 +313,7 @@ private fun onDevice(source: Source) = stringResource(
         "busy" -> R.string.model_on_device_busy
         "starting" -> R.string.model_on_device_starting
         "stopped" -> R.string.model_on_device_stopped
+        "notlent" -> R.string.model_on_device_not_lent
         "offline" -> R.string.model_on_device_offline
         else -> R.string.model_on_device
     },
@@ -331,7 +332,7 @@ private suspend fun use(app: XenonApp, source: Source) {
 // its device is offline, stopped it, or stopped lending it.
 fun hereInstead(app: XenonApp): Source? {
     val list = app.sources.list
-    if (list.none { it.inUse && it.kind == "device" && it.state in setOf("offline", "stopped") }) return null
+    if (list.none { it.inUse && it.kind == "device" && it.state in setOf("offline", "stopped", "notlent") }) return null
     return list.find { it.kind == "local" && !it.notDownloaded }
 }
 

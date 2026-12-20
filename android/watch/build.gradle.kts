@@ -20,11 +20,22 @@ android {
     }
 
     buildFeatures { compose = true }
+
+    // As the phone app's: play keeps to Google Play's rules, with its own id.
+    flavorDimensions += "store"
+    productFlavors {
+        create("side") { dimension = "store" }
+        create("play") {
+            dimension = "store"
+            applicationIdSuffix = ".play"
+        }
+    }
 }
 
 dependencies {
-    // The phone app's build of core/libxenon; see app/build.gradle.kts.
-    implementation(files("../app/libs/xenon.aar"))
+    // The phone app's builds of core/libxenon; see app/build.gradle.kts.
+    "sideImplementation"(files("../app/libs/xenon.aar"))
+    "playImplementation"(files("../app/libs/xenon-store.aar"))
     implementation(project(":shared"))
     implementation("androidx.wear.compose:compose-material3:1.7.2")
     implementation("androidx.wear.compose:compose-navigation:1.7.2")

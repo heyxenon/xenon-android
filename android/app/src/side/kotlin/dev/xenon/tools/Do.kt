@@ -7,7 +7,7 @@ import dev.xenon.tools.screen.touch.Tap
 import org.json.JSONObject
 
 // Each step but wait_for is the tool of the same name, given its one argument.
-class Do(private val tools: Tools) : Tool {
+class Do(private val tools: AppTools) : Tool {
     override val name = "do"
     override val needs = listOf(ScreenAccess)
 

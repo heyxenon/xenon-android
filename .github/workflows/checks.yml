@@ -56,12 +56,12 @@ jobs:
         with:
           gradle-version: wrapper
           build-root-directory: android
-      # The library depends only on the pinned core commit, so it is built once per commit.
+      # The play build's library depends only on the pinned core commit, so it is built once per commit.
       - id: aar
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: android/app/libs/xenon.aar
-          key: xenon-aar-arm64-${{ steps.core.outputs.sha }}
+          path: android/app/libs/xenon-store.aar
+          key: xenon-store-aar-arm64-${{ steps.core.outputs.sha }}
       - name: gomobile
         if: steps.aar.outputs.cache-hit != 'true'
         run: |
@@ -70,6 +70,8 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
       # One ABI keeps the runner from running out of memory building all four.
       - if: steps.aar.outputs.cache-hit != 'true'
-        run: ANDROID_TARGET=android/arm64 core/libxenon/build.sh android
+        run: ANDROID_TARGET=android/arm64 core/libxenon/build.sh android-store
       - working-directory: android
-        run: ./gradlew :app:lintPlayDebug :app:assemblePlayDebug :app:testSideDebugUnitTest
+        run: ./gradlew :app:lintPlayDebug :app:assemblePlayDebug :watch:assemblePlayDebug :app:testPlayDebugUnitTest
+      - working-directory: android
+        run: ./check-play.sh

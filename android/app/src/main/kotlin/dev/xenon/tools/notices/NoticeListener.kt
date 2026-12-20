@@ -11,6 +11,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import dev.xenon.XenonApp
 import dev.xenon.access.Setting
+import dev.xenon.permissions.Disclosure
 import dev.xenon.shared.R
 import org.json.JSONObject
 
@@ -63,8 +64,9 @@ class NoticeListener : NotificationListenerService() {
         @Volatile var connected: NoticeListener? = null
             private set
 
-        // access is what the notice tools need: that switch. Android 11 and
-        // later open xenon's own page for it rather than the list of apps.
+        // access is what the notice tools need: that switch, after the person
+        // reads what xenon does with notices. Android 11 and later open
+        // xenon's own page for it rather than the list of apps.
         fun access(context: Context): Setting {
             val screen = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val listener = ComponentName(context, NoticeListener::class.java).flattenToString()
@@ -74,7 +76,7 @@ class NoticeListener : NotificationListenerService() {
                 Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
             }
             return Setting(
-                screen,
+                Disclosure.before(context, R.string.permissions_notices_disclosure, screen),
                 R.string.access_your_notifications,
                 needs = R.string.access_needs_notices
             ) { connected != null }

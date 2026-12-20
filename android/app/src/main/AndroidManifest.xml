@@ -1,35 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- xenon's own ringing screen, over the lock screen, for ring (find my phone) and plugin timers. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Talking puts the phone in a call, so its echo cancelling hears xenon's voice. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
-    <!-- Place plugins watch where this phone is, all the time. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Place plugins watch where this phone is while xenon is closed. -->
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
-    <!-- The screen and notice tools name whatever app is in front or posted a
-         notice, which Android otherwise hides unless it's in the launcher. -->
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
+    <!-- A TV's list_apps and open_app find its TV apps. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+        </intent>
+    </queries>
 
     <!-- The same app runs on Android TV and Fire TV, which have no touchscreen. -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
 
     <application android:dataExtractionRules="@xml/data_extraction_rules" android:fullBackupContent="@xml/backup_rules" android:name=".XenonApp" android:banner="@drawable/banner" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:localeConfig="@xml/locales_config" android:supportsRtl="true" android:theme="@style/Xenon">
+        <!-- Starts xenon again after the device restarts or xenon updates. -->
+        <receiver android:name="dev.xenon.StartReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <!-- singleTop: opening xenon again while it's in front reuses the screen rather than stacking another. -->
         <activity
             android:name=".MainActivity"
@@ -44,12 +54,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-            <!-- The sign-in page's "Open xenon" button. -->
+            <!-- The sign-in page's "Open xenon" button; each build has its own scheme. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="xenon" />
+                <data android:scheme="${scheme}" />
             </intent-filter>
         </activity>
         <!-- Makes xenon one of the apps the person can choose as the phone's
@@ -75,14 +85,13 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
-        <!-- Sees a Fire TV's screen in a task of its own, so the TV goes back to what it showed. -->
+        <!-- Says what an access is for before Android asks for it. -->
         <activity
-            android:name=".tools.tv.TvCapture"
+            android:name=".permissions.Disclosure"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-
         <activity
             android:name=".tools.ring.RingingActivity"
             android:excludeFromRecents="true"
@@ -99,26 +108,8 @@
         <!-- Exported, so automation apps such as Tasker can set off plugins. -->
         <receiver android:name=".plugins.Heard$Signaled" android:exported="true">
             <intent-filter>
-                <action android:name="dev.xenon.SIGNAL" />
+                <action android:name="${applicationId}.SIGNAL" />
             </intent-filter>
         </receiver>
-        <service
-            android:name=".tools.screen.ScreenService"
-            android:exported="false"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility" />
-        </service>
-        <!-- Running also captures the screen while the person shares it, and
-             holds the mic while xenon listens: Android 14 gives each only to a
-             service in the foreground for it. -->
-        <service
-            android:name="dev.xenon.Running"
-            android:foregroundServiceType="specialUse|mediaProjection|microphone"
-            tools:replace="android:foregroundServiceType" />
     </application>
 </manifest>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- connectedDevice needs one of its permissions, such as changing the network. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+
+    <application>
+        <!-- Running keeps the watch on the person's network, and holds the mic while the watch talks. -->
+        <service android:name="dev.xenon.Running" android:foregroundServiceType="connectedDevice|microphone" />
+    </application>
+</manifest>

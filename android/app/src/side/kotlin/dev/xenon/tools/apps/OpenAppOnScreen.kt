@@ -7,8 +7,9 @@ import dev.xenon.tools.screen.ScreenService
 import dev.xenon.tools.tv.FireTv
 import org.json.JSONObject
 
-// On a Fire TV, fireTv opens apps without screen control, which Fire OS doesn't allow.
-class OpenApp(private val context: Context, private val fireTv: FireTv? = null) : Tool {
+// OpenAppOnScreen opens an app and returns the screen it shows. On a Fire TV,
+// fireTv opens apps without screen control, which Fire OS doesn't allow.
+class OpenAppOnScreen(private val context: Context, private val fireTv: FireTv? = null) : Tool {
     override val name = "open_app"
 
     // Screen control also lets xenon open an app from the background.

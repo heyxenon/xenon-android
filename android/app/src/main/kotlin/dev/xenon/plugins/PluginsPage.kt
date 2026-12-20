@@ -179,6 +179,7 @@ private fun PluginRow(
     val context = LocalContext.current
     val lacking = lacking(context, at, plugin)
     val needsFix = lacking != null || plugin.problem.isNotEmpty()
+    val switch = reviewedSwitch(plugins, at, plugin, tryTo)
     ListItem(
         headlineContent = {
             Row(
@@ -204,7 +205,7 @@ private fun PluginRow(
         },
         leadingContent = { Badge(glyph(plugin), needsFix) },
         trailingContent = {
-            Switch(plugin.on, onCheckedChange = { on -> tryTo { plugins.setOn(at, plugin, on) } })
+            Switch(plugin.on, onCheckedChange = switch)
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent)
     )

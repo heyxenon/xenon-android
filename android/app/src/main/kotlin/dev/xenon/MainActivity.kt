@@ -80,9 +80,9 @@ class MainActivity : DeviceActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
-        // xenon:// from the sign-in page opens over its browser tab: go back to
-        // the xenon under it instead, which closes the tab.
-        if (intent.data?.scheme == "xenon" && !isTaskRoot) {
+        // The build's link from the sign-in page opens over its browser tab: go
+        // back to the xenon under it instead, which closes the tab.
+        if (intent.data?.scheme == BuildConfig.SCHEME && !isTaskRoot) {
             startActivity(
                 Intent(this, MainActivity::class.java).addFlags(
                     Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP

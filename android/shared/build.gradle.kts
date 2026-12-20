@@ -11,11 +11,19 @@ android {
     defaultConfig {
         minSdk = 25
     }
+
+    // Matches the apps' flavors, so each compiles against the library it bundles.
+    flavorDimensions += "store"
+    productFlavors {
+        create("side") { dimension = "store" }
+        create("play") { dimension = "store" }
+    }
 }
 
 dependencies {
     // Each app bundles core/libxenon itself; see app/build.gradle.kts.
-    compileOnly(files("../app/libs/xenon.aar"))
+    "sideCompileOnly"(files("../app/libs/xenon.aar"))
+    "playCompileOnly"(files("../app/libs/xenon-store.aar"))
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.runtime:runtime")
     // Types used by the generated design/Look.kt.

@@ -1,16 +1,18 @@
 # android
 
-The Android phone app (`app/`) and the Wear OS app (`watch/`), both in Kotlin, with the code they share in `shared/`. The phone needs Android 8 (API 26), the watch Wear OS 3 (API 30).
+The Android phone app (`app/`) and the Wear OS app (`watch/`), both in Kotlin, with the code they share in `shared/`. The phone and TV need Android 7.1 (API 25), the watch Wear OS 3 (API 30).
 
-The apps use [libxenon](../core/libxenon/README.md) as `app/libs/xenon.aar`. Build it first, then the apps:
+The apps use [libxenon](https://github.com/heyxenon/xenon-core/blob/main/libxenon/README.md) as `app/libs/xenon.aar`. Build it first, then the apps:
 
 ```sh
 ../core/libxenon/build.sh android
-./gradlew assembleDebug
+./gradlew assembleSideDebug
 ```
 
-Gradle generates the look, icons, words, logo, font and licence notices from [`core/common/`](../core/common/README.md) on its own. For local models, `stage-llama.sh` copies `llama-server` into `app/src/main/jniLibs`; see [`core/llama`](../core/llama/README.md). It also builds the echo canceller voice uses, WebRTC's, with `build-echo.sh` (the NDK and [uv](https://docs.astral.sh/uv/), for meson).
+Gradle generates the look, icons, words, logo, font and licence notices from [`core/common/`](https://github.com/heyxenon/xenon-core/blob/main/common/README.md) on its own.
 
-The same app runs on Android TV and Fire TV. There it joins your network with a code typed on another device, shows your devices, and offers the TV's tools (`tools/TvTools.kt`), such as pressing the remote's buttons.
+For voice and an on-device model, run `./stage-llama.sh` first. It adds the model runner (`llama-server`, see [`core/llama`](https://github.com/heyxenon/xenon-core/blob/main/llama/README.md)), the speech libraries and WebRTC's echo canceller, built by `build-echo.sh`. It puts them in `app/src/main/jniLibs/arm64-v8a`, so voice and local models work only on 64-bit Arm phones. You need Docker, the NDK and [uv](https://docs.astral.sh/uv/), for meson.
 
-The phone presses on itself with an accessibility service and shares its screen with MediaProjection. It serves a Bluetooth doorbell and listens for others' (`Doorbell.kt`, `Bells.kt`). xenon doesn't pair Bluetooth keyboards; the person pairs them in the OS settings.
+The same app runs on Android TV, Google TV and Fire TV. There it joins your network with a code typed on another device, shows your devices, and offers the TV's tools ([`app/src/main/kotlin/dev/xenon/tools/TvTools.kt`](app/src/main/kotlin/dev/xenon/tools/TvTools.kt)), such as pressing the remote's buttons.
+
+On a phone, xenon taps and types through Android's Accessibility service and shares the screen through Android's screen-capture prompt. It also sends and listens for a short Bluetooth signal, the doorbell (`Doorbell.kt`, `Bells.kt`), that tells a nearby device xenon needs it. You pair Bluetooth devices once in the OS settings; xenon only uses devices that are already paired.

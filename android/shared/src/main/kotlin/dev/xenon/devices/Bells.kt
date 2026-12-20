@@ -169,7 +169,7 @@ class Bells(private val context: Context, private val keys: Keys) {
     private fun secretOf(bells: JSONObject, name: String) =
         Base64.getDecoder().decode(bells.getString(name))
 
-    // sign is Go's signature (control/bell.go): the first half of
+    // sign is Go's signature (libxenon/control/bell.go in xenon-core): the first half of
     // HMAC-SHA256 of "<what> <device> <number>", in hex.
     private fun sign(secret: ByteArray, what: String, device: String, number: Long): String {
         val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(secret, "HmacSHA256")) }

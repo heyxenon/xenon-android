@@ -48,7 +48,8 @@ class WatchApp : DeviceApp() {
 
     // deviceSettings also tells what this watch can do for control as it
     // joins: be a Bluetooth keyboard and touchscreen where its Bluetooth
-    // allows, and ring an iPhone's xenon through the doorbell.
+    // allows, ring an iPhone's xenon through the doorbell, and listen for
+    // other devices' doorbells.
     override fun deviceSettings(): JSONObject = joinSettings("watch", "wearos")
         .put("tools", JSONArray(tools.names))
         .put("buddy", bluetooth.keyboard)

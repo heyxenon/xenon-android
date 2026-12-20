@@ -5,10 +5,11 @@
 # merged manifest, and the APK's code for an accessibility service, and that
 # the APK has native libraries for ABIS (default arm64-v8a, which CI builds;
 # for a release, ABIS="arm64-v8aarmeabi-v7a" for the app; the watch needs arm64-v8a).
+# Files come only from folders the person picks and the photo picker, so no storage or media permission.
 # docs/play-declarations.md has the Play Console declaration for each kept type and permission.
 set -eu
 cd "$(dirname "$0")"
-forbidden='USE_FULL_SCREEN_INTENT|MANAGE_EXTERNAL_STORAGE|READ_EXTERNAL_STORAGE|QUERY_ALL_PACKAGES|BIND_ACCESSIBILITY_SERVICE|REQUEST_INSTALL_PACKAGES|UPDATE_PACKAGES_WITHOUT_USER_ACTION|REQUEST_IGNORE_BATTERY_OPTIMIZATIONS|USE_EXACT_ALARM|BIND_VPN_SERVICE'
+forbidden='USE_FULL_SCREEN_INTENT|MANAGE_EXTERNAL_STORAGE|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|READ_MEDIA_|QUERY_ALL_PACKAGES|BIND_ACCESSIBILITY_SERVICE|REQUEST_INSTALL_PACKAGES|UPDATE_PACKAGES_WITHOUT_USER_ACTION|REQUEST_IGNORE_BATTERY_OPTIMIZATIONS|USE_EXACT_ALARM|BIND_VPN_SERVICE'
 required='RECEIVE_BOOT_COMPLETED MY_PACKAGE_REPLACED'
 failed=0
 abis=${ABIS:-arm64-v8a}

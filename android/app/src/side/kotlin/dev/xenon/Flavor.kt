@@ -70,6 +70,9 @@ val startsScreens: Access = ScreenAccess
 // The Permissions page asks for location all the time up front.
 const val BACKGROUND_LOCATION = true
 
+// The ringing screen shows full screen, over the lock screen.
+const val FULL_SCREEN_RING = true
+
 // The person may share usage counts.
 const val SHARES_USAGE = true
 

@@ -327,10 +327,11 @@ private suspend fun use(app: XenonApp, source: Source) {
     }
 }
 
-// hereInstead is this device's own model, to use while the borrowed one in use is offline.
+// hereInstead is this device's own model, to use while the borrowed one in use can't answer:
+// its device is offline, stopped it, or stopped lending it.
 fun hereInstead(app: XenonApp): Source? {
     val list = app.sources.list
-    if (list.none { it.inUse && it.kind == "device" && it.state == "offline" }) return null
+    if (list.none { it.inUse && it.kind == "device" && it.state in setOf("offline", "stopped") }) return null
     return list.find { it.kind == "local" && !it.notDownloaded }
 }
 

@@ -70,6 +70,9 @@ val startsScreens: Access = ScreenAccess
 // The Permissions page asks for location all the time up front.
 const val BACKGROUND_LOCATION = true
 
+// The person may share usage counts.
+const val SHARES_USAGE = true
+
 // filesAccess lets xenon reach the person's files outside its own folder.
 // Android 11 and later grant it in Settings; older versions ask for the
 // storage permission.

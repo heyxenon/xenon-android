@@ -27,6 +27,9 @@ val startsScreens: Access = InFront()
 // Location all the time is asked for only once a place plugin needs it.
 const val BACKGROUND_LOCATION = false
 
+// The play build sends no usage counts, so it has no switch for them.
+const val SHARES_USAGE = false
+
 fun filesAccess(context: Context): Access = folderAccess(context)
 
 fun flavorCalls(context: Context): Map<String, (JSONObject) -> JSONObject> = fileCalls(context)

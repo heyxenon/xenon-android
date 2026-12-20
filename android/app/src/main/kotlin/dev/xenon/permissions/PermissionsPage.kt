@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.xenon.BACKGROUND_LOCATION
+import dev.xenon.SHARES_USAGE
 import dev.xenon.XenonApp
 import dev.xenon.access.Access
 import dev.xenon.access.Permission
@@ -142,13 +143,17 @@ fun allowances(
             turnOff = { context.allowAppSignals(false) },
             about = R.string.permissions_app_signals_about
         ) { context.allowAppSignals(true) },
-        Allowance(
-            R.drawable.icon_permissions,
-            R.string.permissions_share_usage,
-            { app.sharesUsage() },
-            turnOff = { app.shareUsage(false) },
-            about = R.string.permissions_share_usage_about
-        ) { app.shareUsage(true) }
+        if (SHARES_USAGE) {
+            Allowance(
+                R.drawable.icon_permissions,
+                R.string.permissions_share_usage,
+                { app.sharesUsage() },
+                turnOff = { app.shareUsage(false) },
+                about = R.string.permissions_share_usage_about
+            ) { app.shareUsage(true) }
+        } else {
+            null
+        }
     )
 }
 

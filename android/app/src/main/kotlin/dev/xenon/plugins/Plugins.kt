@@ -38,6 +38,7 @@ data class Plugin(
     val about: String,
     val triggers: List<When>,
     val tools: List<String>,
+    val code: String,
     val prompt: String,
     val on: Boolean,
     val ran: Instant?,
@@ -53,6 +54,7 @@ data class Plugin(
             List(triggers.length()) { When(triggers.getJSONObject(it)) }
         },
         json.tools(),
+        json.optString("code"),
         json.optString("prompt"),
         json.optBoolean("on"),
         json.optString("ran").ifEmpty { null }?.let { OffsetDateTime.parse(it).toInstant() },
@@ -137,8 +139,11 @@ class Plugins(
     // Each change comes back as Go's event "plugins", from whichever device it was on, and the page loads again then.
     suspend fun pause(on: Boolean) = change("plugins.pause", JSONObject().put("on", on))
 
-    suspend fun setOn(at: DevicePlugins, plugin: Plugin, on: Boolean) =
-        change("plugin.on", named(at, plugin).put("on", on))
+    // reviewed is the code or prompt the person saw before On.
+    suspend fun setOn(at: DevicePlugins, plugin: Plugin, on: Boolean) = change(
+        "plugin.on",
+        named(at, plugin).put("on", on).put("reviewed", plugin.code + plugin.prompt)
+    )
 
     suspend fun run(at: DevicePlugins, plugin: Plugin) = change("plugin.run", named(at, plugin))
 

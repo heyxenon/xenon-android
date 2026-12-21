@@ -70,6 +70,12 @@ val startsScreens: Access = ScreenAccess
 // The Permissions page asks for location all the time up front.
 const val BACKGROUND_LOCATION = true
 
+// Plugins may wait for the person to arrive at or leave a place.
+const val PLACE_PLUGINS = true
+
+// Ring opens its ringing screen over the lock screen.
+const val FULL_SCREEN_RING = true
+
 // The person may share usage counts.
 const val SHARES_USAGE = true
 

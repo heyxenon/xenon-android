@@ -14,7 +14,8 @@ android {
         minSdk = 30
         targetSdk = 37
         // Release builds pass -Pbuild, as the phone app's do; a lower code can't install over a release.
-        versionCode = providers.gradleProperty("build").orNull?.toInt() ?: 1
+        // Play wants each bundle of one app to have its own code, so the watch's sits far above the phone's.
+        versionCode = 1_000_000_000 + (providers.gradleProperty("build").orNull?.toInt() ?: 1)
         versionName = "0.2.1" // x-release-please-version
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }

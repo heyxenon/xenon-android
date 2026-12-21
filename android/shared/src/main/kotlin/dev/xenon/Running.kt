@@ -36,7 +36,7 @@ class Running : Service() {
     override fun onBind(intent: Intent): IBinder? = null
 
     // staying is the types the build declares for keeping xenon on: specialUse
-    // in the side build, connectedDevice and remoteMessaging in the play one.
+    // in the side build, connectedDevice in the play one.
     // Types are from Android 10.
     private val staying by lazy {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@lazy 0

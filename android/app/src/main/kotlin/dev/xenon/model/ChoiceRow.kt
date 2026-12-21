@@ -50,6 +50,17 @@ fun Group(title: String?, content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
+// Caption is a quiet line under a group, saying what it's for.
+@Composable
+fun Caption(words: String) {
+    Text(
+        words,
+        Modifier.padding(horizontal = Space.l, vertical = Space.s),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
 // A line between two rows of a group.
 @Composable
 fun RowDivider() = HorizontalDivider(Modifier.padding(start = Space.l))

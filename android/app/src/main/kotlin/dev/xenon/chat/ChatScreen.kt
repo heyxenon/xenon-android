@@ -14,6 +14,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -70,6 +71,7 @@ fun ChatScreen(
     open: (Page) -> Unit,
     local: Source? = null,
     runModel: suspend (start: Boolean) -> Unit = {},
+    useHere: (suspend () -> Unit)? = null,
     voice: Voice? = null
 ) {
     val drawer = rememberDrawerState(DrawerValue.Closed)
@@ -172,9 +174,14 @@ fun ChatScreen(
             Column(Modifier.fillMaxSize().padding(padding)) {
                 if (chats.opening) LinearProgressIndicator(Modifier.fillMaxWidth())
                 val content = Modifier.fillMaxWidth().weight(1f)
-                // Start or Stop for the model on this phone, while it isn't running.
+                // Start or Stop for the model on this phone, while it isn't running, or
+                // a switch to it while the borrowed model's device is offline.
                 val startStop: @Composable () -> Unit = {
-                    if (local !=
+                    if (useHere != null) {
+                        FilledTonalButton({ scope.launch { runCatching { useHere() } } }) {
+                            Text(stringResource(R.string.model_use_here))
+                        }
+                    } else if (local !=
                         null
                     ) {
                         StartStop(local, whileRunning = false) { start ->

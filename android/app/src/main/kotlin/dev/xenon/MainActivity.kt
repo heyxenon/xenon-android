@@ -47,6 +47,8 @@ import dev.xenon.firstrun.SignIn
 import dev.xenon.general.GeneralPage
 import dev.xenon.general.LicencesPage
 import dev.xenon.model.ModelPage
+import dev.xenon.model.choose
+import dev.xenon.model.hereInstead
 import dev.xenon.permissions.Allowance
 import dev.xenon.permissions.PermissionsPage
 import dev.xenon.permissions.allowances
@@ -304,6 +306,7 @@ class MainActivity : DeviceActivity() {
                 open = open,
                 local = app.local,
                 runModel = app::runModel,
+                useHere = hereInstead(app)?.let { source -> suspend { choose(app, source) } },
                 voice = app.voice
             )
 

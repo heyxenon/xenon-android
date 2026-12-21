@@ -10,16 +10,19 @@ import org.json.JSONObject
 
 // Source is one way this phone can answer, as Go lists it: an account signed
 // in, a cloud provider with a saved key, a model downloaded here, or the
-// model in use, which may run on this phone.
+// model in use, which may run on this phone, or a model another of the
+// person's devices lends.
 data class Source(
     val id: String,
-    val kind: String, // "account", "cloud", "endpoint" or "local"
+    val kind: String, // "account", "cloud", "endpoint", "local" or "device"
     val provider: String,
     val name: String,
     val email: String,
+    val device: String, // the lending device's label, for a "device" source
     // the name the call "model" takes; for an account or a provider, the one in use, else the one it used last, or ""
     val model: String,
-    val state: String, // "ready" or "failed"; a local model also "starting" or "stopped"
+    // "ready" or "failed"; a local model also "starting" or "stopped"; a lent one also "busy", "offline" or "notlent"
+    val state: String,
     val why: String,
     val inUse: Boolean,
     val downloaded: Int, // the percent of a local model downloaded, while it starts
@@ -32,6 +35,7 @@ data class Source(
         json.getString("provider"),
         json.getString("name"),
         json.optString("email"),
+        json.optString("device"),
         json.optString("model"),
         json.optString("state"),
         json.optString("why"),
@@ -60,5 +64,14 @@ class Sources(private val call: (name: String, args: String) -> String) {
         withContext(Dispatchers.IO) {
             call("source.remove", JSONObject().put("id", source.id).toString())
         }
+    }
+
+    // Whether this device lends its model to the person's other devices.
+    suspend fun lending() = withContext(Dispatchers.IO) {
+        JSONObject(call("lending", "{}")).getBoolean("on")
+    }
+
+    suspend fun lend(on: Boolean) {
+        withContext(Dispatchers.IO) { call("lending.set", JSONObject().put("on", on).toString()) }
     }
 }

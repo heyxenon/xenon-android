@@ -60,6 +60,7 @@ fun AnotherDevice(app: XenonApp) {
         )
     }
     failed?.let { Text(it, quiet, color = MaterialTheme.colorScheme.error) }
+    Caption(stringResource(R.string.model_another_about))
 }
 
 // Every device running xenon online, those that answer first, and the one

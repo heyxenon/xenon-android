@@ -32,13 +32,15 @@ data class Peer(
     val controlledBy: String = ""
 )
 
-// Network is where this device stands on the network, for a screen to show.
+// Network is where this device stands on the network, for a screen to show;
+// email is the account that signed it in, once up.
 data class Network(
     val error: String? = null,
     val link: String? = null,
     val name: String? = null,
     val peers: List<Peer> = emptyList(),
-    val code: String? = null
+    val code: String? = null,
+    val email: String = ""
 ) {
     // labelOf is what people call device, as its row shows it: its label, else its name.
     fun labelOf(device: String) = peers.find { it.name == device }?.label ?: device
@@ -47,10 +49,17 @@ data class Network(
     fun after(topic: String, body: String): Network = when (topic) {
         "link" -> copy(link = JSONObject(body).getString("link"))
         "code" -> copy(code = JSONObject(body).getString("code"))
-        "up" -> copy(link = null, code = null, name = JSONObject(body).getString("Name"))
+        "up" -> up(JSONObject(body))
         "peers" -> copy(peers = peersOf(JSONArray(body)))
         else -> this
     }
+
+    private fun up(node: JSONObject) = copy(
+        link = null,
+        code = null,
+        name = node.getString("Name"),
+        email = node.optJSONObject("Account")?.optString("Email").orEmpty()
+    )
 }
 
 // isTv is true on Android TV and Fire TV.

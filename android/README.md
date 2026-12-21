@@ -13,6 +13,8 @@ The apps use [libxenon](https://github.com/heyxenon/xenon-core/blob/main/libxeno
 
 Gradle generates the look, icons, words, logo, font and licence notices from [`core/common/`](https://github.com/heyxenon/xenon-core/blob/main/common/README.md) on its own.
 
+A TV or phone release needs the library for every ABI: build it with the default `ANDROID_TARGET`, never `android/arm` alone, or the APK fails to install on 64-bit devices. After `assemble`, `ABIS="arm64-v8a armeabi-v7a" ./check-play.sh` checks the play APKs.
+
 For voice and an on-device model, run `./stage-llama.sh` first. It adds the model runner (`llama-server`, see [`core/llama`](https://github.com/heyxenon/xenon-core/blob/main/llama/README.md)), the speech libraries and WebRTC's echo canceller, built by `build-echo.sh`. It puts them in `app/src/main/jniLibs/arm64-v8a`, so voice and local models work only on 64-bit Arm phones. You need Docker, the NDK and [uv](https://docs.astral.sh/uv/), for meson.
 
 The same app runs on Android TV, Google TV and Fire TV. There it joins your network with a code typed on another device, shows your devices, and offers the TV's tools ([`app/src/main/kotlin/dev/xenon/tools/TvTools.kt`](app/src/main/kotlin/dev/xenon/tools/TvTools.kt)), such as pressing the remote's buttons.

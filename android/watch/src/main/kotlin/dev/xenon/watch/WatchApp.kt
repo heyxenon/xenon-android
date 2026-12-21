@@ -38,11 +38,16 @@ class WatchApp : DeviceApp() {
     var removed by mutableStateOf(false)
         private set
 
+    // True once the person agreed to the AI notice, which shows before the first question.
+    var agreedToAi by mutableStateOf(false)
+        private set
+
     // Go learns that this watch can be a keyboard only as it joins, so it joins again once Radio finds out.
     override fun onCreate() {
         // before joining, as Go may ask for it once on the network
         bluetooth = Radio(this, MainActivity::class.java, keys, ::rejoin)
         answerer = picked.getString(THINK_ON, null)
+        agreedToAi = picked.getBoolean(AGREED_TO_AI, false)
         super.onCreate()
     }
 
@@ -64,6 +69,11 @@ class WatchApp : DeviceApp() {
         answerer = device
         picked.edit().putString(THINK_ON, device).apply()
         thread { runCatching { call("model", JSONObject().put("thinkOn", device).toString()) } }
+    }
+
+    fun agreeToAi() {
+        agreedToAi = true
+        picked.edit().putBoolean(AGREED_TO_AI, true).apply()
     }
 
     override fun radio(op: String) = bluetooth.run(op)
@@ -124,5 +134,6 @@ class WatchApp : DeviceApp() {
     private companion object {
         const val PICKED = "model"
         const val THINK_ON = "think_on"
+        const val AGREED_TO_AI = "agreed_to_ai"
     }
 }

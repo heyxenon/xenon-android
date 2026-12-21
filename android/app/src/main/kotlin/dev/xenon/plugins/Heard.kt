@@ -21,6 +21,7 @@ import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
 import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
+import dev.xenon.PLACE_PLUGINS
 import dev.xenon.XenonApp
 import org.json.JSONObject
 
@@ -249,8 +250,9 @@ fun Context.motionSensor(): Sensor? =
 // hears is what Heard and NoticeListener tell plugins of
 // on this device, which Go is told as it joins.
 fun Context.hears(): List<String> {
-    val always =
-        listOf("power", "screen", "bluetooth", "place", "notice", "notice_removed", "focus")
+    val always = listOfNotNull(
+        "power", "screen", "bluetooth", "place".takeIf { PLACE_PLUGINS }, "notice", "notice_removed", "focus"
+    )
     return if (motionSensor() != null) always + "motion" else always
 }
 

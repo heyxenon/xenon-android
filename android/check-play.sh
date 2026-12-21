@@ -23,7 +23,7 @@ for module in app watch; do
 	# Each foreground service type has its own Play Console declaration and video.
 	if [ "$module" = app ]; then
 		types='connectedDevice mediaProjection microphone'
-		banned="$forbidden|BODY_SENSORS|android\.permission\.health\."
+		banned="$forbidden|ACCESS_BACKGROUND_LOCATION|BODY_SENSORS|android\.permission\.health\."
 	else
 		types='connectedDevice microphone'
 		# heart_rate and steps read the watch's sensors only while asked; nothing in the background.

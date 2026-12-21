@@ -49,11 +49,12 @@ Not used on Play: specialUse, remoteMessaging, dataSync, camera, location, media
 
 ## Location all the time (ACCESS_BACKGROUND_LOCATION)
 
+Not in the play build yet: its manifest removes the permission and `PLACE_PLUGINS` is false. To apply, drop both and use the notes below.
+
 - Feature: place plugins, which act when the user arrives at or leaves a place they chose ("remind me to buy milk when I get to the shop").
 - Why in use is not enough: "The plugin must act when the user arrives, which is when xenon is closed and the phone is in their pocket."
 - Asked only when a plugin waits for a place, after this disclosure: "xenon collects location data to enable place plugins, which act when you arrive at or leave a place, even when the app is closed or not in use. Your location stays on this phone unless you ask the assistant."
 - Video (under 30 s): ask xenon for a place plugin, turn it on, the disclosure, Android's prompt with "Allow all the time", then the plugin's notice firing on arrival.
-- If refused: move the permission to the side manifest only and leave `place` out of the play app's triggers.
 
 ## Health apps (watch: heart_rate and steps)
 

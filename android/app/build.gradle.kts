@@ -15,7 +15,7 @@ android {
         targetSdk = 37
         // Release builds pass -Pbuild=<the release commit's time in minutes>.
         versionCode = providers.gradleProperty("build").orNull?.toInt() ?: 1
-        versionName = "0.2.1" // x-release-please-version
+        versionName = "0.3.0" // x-release-please-version
         // 64-bit Arm phones and TVs, and 32-bit Arm for older Fire TVs. The speech, llama and echo
         // libraries are arm64 only. The library's own ABIs come from ANDROID_TARGET in core/libxenon/build.sh.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }

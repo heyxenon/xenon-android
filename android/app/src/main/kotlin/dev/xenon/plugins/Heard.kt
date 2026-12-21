@@ -251,7 +251,13 @@ fun Context.motionSensor(): Sensor? =
 // on this device, which Go is told as it joins.
 fun Context.hears(): List<String> {
     val always = listOfNotNull(
-        "power", "screen", "bluetooth", "place".takeIf { PLACE_PLUGINS }, "notice", "notice_removed", "focus"
+        "power",
+        "screen",
+        "bluetooth",
+        "place".takeIf { PLACE_PLUGINS },
+        "notice",
+        "notice_removed",
+        "focus"
     )
     return if (motionSensor() != null) always + "motion" else always
 }

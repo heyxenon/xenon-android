@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.0](https://github.com/heyxenon/xenon-android/compare/v0.2.1...v0.3.0) (2026-12-21)
+
+
+### Features
+
+* **model:** use a model running on another of your devices ([#51](https://github.com/heyxenon/xenon-android/issues/51)) ([e450bea](https://github.com/heyxenon/xenon-android/commit/e450bea2ba422a5d7be34d61ded7ccf6264423d0))
+* **store:** a Google Play build of the phone and watch apps ([f5fa6c1](https://github.com/heyxenon/xenon-android/commit/f5fa6c156b306c28e45e44d754ac4e04803de804))
+
+
+### Bug Fixes
+
+* **android:** open Accessibility settings before App info ([#48](https://github.com/heyxenon/xenon-android/issues/48)) ([6891669](https://github.com/heyxenon/xenon-android/commit/6891669fa0ff7c59de47914d5c230f1be6876bc8))
+* **android:** ship arm64-v8a, armeabi-v7a and x86_64 in the app ([#47](https://github.com/heyxenon/xenon-android/issues/47)) ([e959e9c](https://github.com/heyxenon/xenon-android/commit/e959e9c942feb75178bbc40bd9e62185a544351a))
+* **core:** update xenon-core for Bluetooth bond learning ([#46](https://github.com/heyxenon/xenon-android/issues/46)) ([71720b4](https://github.com/heyxenon/xenon-android/commit/71720b46809ddb123e5664d0661e92cfadb0dbc4))
+* **devices:** show and take eight-digit join codes ([#54](https://github.com/heyxenon/xenon-android/issues/54)) ([c79379d](https://github.com/heyxenon/xenon-android/commit/c79379d28a3d865a0fb431f84bf09a0f8be47312))
+* **play:** get the play build ready for Google Play review ([#49](https://github.com/heyxenon/xenon-android/issues/49)) ([9bd6651](https://github.com/heyxenon/xenon-android/commit/9bd6651049c0f403f352e87f240c3f386977a090))
+* **play:** leave location all the time out of the play build ([#50](https://github.com/heyxenon/xenon-android/issues/50)) ([976fd43](https://github.com/heyxenon/xenon-android/commit/976fd438a35b0eab5daab1ff8bdae2b90f4572b8))
+
 ## [0.2.1](https://github.com/heyxenon/xenon-android/compare/v0.2.0...v0.2.1) (2026-12-20)
 
 

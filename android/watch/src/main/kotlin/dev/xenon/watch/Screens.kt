@@ -117,7 +117,7 @@ private fun AddByCode(removed: Boolean, code: String) {
     val title = stringResource(if (removed) R.string.watch_removed else R.string.watch_add_title)
     Note(title, Mood.Breathing) {
         Text(
-            code.chunked(3).joinToString(" "),
+            code.chunked(code.length / 2).joinToString(" "),
             // Read digit by digit, not as two numbers.
             Modifier.padding(vertical = Space.s).semantics {
                 contentDescription = code.toList().joinToString(" ")

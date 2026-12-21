@@ -1,6 +1,6 @@
 # Contributing
 
-Build as in the [README](README.md#build). Before a pull request, run `./gradlew :app:lintPlayDebug :app:assemblePlayDebug :watch:assemblePlayDebug :app:testSideDebugUnitTest && ./check-play.sh` in `android`, and [ktlint](https://pinterest.github.io/ktlint/) 2.0.0 on `android/`, as CI does. Go tests live in [xenon-core](https://github.com/heyxenon/xenon-core).
+Build as in the [README](README.md#build). Before a pull request, run `./gradlew :app:lintPlayDebug :app:assemblePlayDebug :watch:assemblePlayDebug :app:testPlayDebugUnitTest && ./check-play.sh` in `android`, and [ktlint](https://pinterest.github.io/ktlint/) 2.0.0 on `android/`, as CI does. Go tests live in [xenon-core](https://github.com/heyxenon/xenon-core).
 
 ## Branches and pull requests
 

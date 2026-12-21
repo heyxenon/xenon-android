@@ -332,7 +332,8 @@ private suspend fun use(app: XenonApp, source: Source) {
 // its device is offline, stopped it, or stopped lending it.
 fun hereInstead(app: XenonApp): Source? {
     val list = app.sources.list
-    if (list.none { it.inUse && it.kind == "device" && it.state in setOf("offline", "stopped", "notlent") }) return null
+    val away = setOf("offline", "stopped", "notlent")
+    if (list.none { it.inUse && it.kind == "device" && it.state in away }) return null
     return list.find { it.kind == "local" && !it.notDownloaded }
 }
 

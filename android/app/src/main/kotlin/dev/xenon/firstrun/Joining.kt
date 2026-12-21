@@ -82,7 +82,7 @@ fun JoinByCode(code: String) {
     Opening {
         Title(stringResource(R.string.tv_add_title))
         Text(
-            code.chunked(3).joinToString(" "),
+            code.chunked(code.length / 2).joinToString(" "),
             // Read digit by digit, not as two numbers.
             Modifier.semantics { contentDescription = code.toList().joinToString(" ") },
             style = MaterialTheme.typography.displayMedium,

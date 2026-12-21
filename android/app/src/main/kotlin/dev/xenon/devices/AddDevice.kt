@@ -79,7 +79,7 @@ private fun CodeDialog(add: suspend (code: String) -> Unit, close: () -> Unit) {
                 Text(stringResource(R.string.devices_add_how))
                 OutlinedTextField(
                     code,
-                    { typed -> code = typed.filter { it in '0'..'9' }.take(CODE_LENGTH) },
+                    { typed -> code = typed.filter { it in '0'..'9' }.take(CODE_LENGTHS.max()) },
                     label = { Text(stringResource(R.string.devices_add_code)) },
                     supportingText = refused?.let { { Text(it) } },
                     isError = refused != null,
@@ -89,7 +89,7 @@ private fun CodeDialog(add: suspend (code: String) -> Unit, close: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = ::send, enabled = code.length == CODE_LENGTH && !adding) {
+            TextButton(onClick = ::send, enabled = code.length in CODE_LENGTHS && !adding) {
                 Text(stringResource(if (adding) R.string.devices_adding else R.string.devices_add))
             }
         },
@@ -99,4 +99,5 @@ private fun CodeDialog(add: suspend (code: String) -> Unit, close: () -> Unit) {
     )
 }
 
-private const val CODE_LENGTH = 6
+// Newer devices show eight digits, older ones six.
+private val CODE_LENGTHS = setOf(6, 8)

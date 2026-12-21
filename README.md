@@ -48,19 +48,19 @@ Or pick your devices at [heyxenon.com/download](https://heyxenon.com/download/).
 
 Every file on a release page has a `.sigstore.json` signature beside it. [How to check it](https://github.com/heyxenon/heyxenon/blob/main/docs/RELEASING.md#verify-a-download).
 
-A phone joins your network when you sign in. A TV or watch shows a six-digit join code instead, and you type it on a device that's already in.
+A phone joins your network when you sign in. A TV or watch shows a short join code instead, and you type it on a device that's already in.
 
 The direct download checks for its own updates, except on a Wear OS watch. When an update is ready, you press Restart on the General page to update. A TV has no General page, so no Restart button; whether it updates on its own isn't confirmed yet. On Android 12 and later, once xenon has updated itself one time, later updates install by themselves while xenon isn't open.
 
 The **Google Play build** is coming. It's a separate app, so it never updates into the direct download, or back. The main difference: it doesn't read or tap the screen of the device it's installed on. You can still show that screen to your other devices, and it still works on them as usual ([what changes](https://github.com/heyxenon/heyxenon/blob/main/docs/platforms.md#store-builds-coming)).
 
-So far, the `play` build in this repo leaves out only remote control and updating itself. The other limits marked ⊘ below are planned for the Google Play build, not built yet. The watch has no Google Play build yet.
+So far, the `play` build in this repo leaves out what's marked ⊘ below, updating itself, all-files access (it uses folders you choose and the photo picker), location all the time with place plugins, the full-screen ring and usage counts; on the watch, heart rate and steps. The watch has a Google Play build too.
 
 ## What works here
 
 ✓ works · S needs a setup or permission from you first · F only while xenon is open · B needs another device of yours · ⊘ left out of store builds · — not built yet (not an OS limit) · ? not confirmed yet
 
-Which permission each S needs is in [permissions](https://github.com/heyxenon/heyxenon/blob/main/docs/platforms.md#permissions). Fire TV and Wear OS haven't been tried on 0.2.0 yet.
+Which permission each S needs is in [permissions](https://github.com/heyxenon/heyxenon/blob/main/docs/platforms.md#permissions). Fire TV and Wear OS haven't been tried on 0.2.1 yet.
 
 | Feature | Phone | Phone, Google Play (coming) | TV | TV, Google Play (coming) | Wear OS |
 |---|:-:|:-:|:-:|:-:|:-:|
@@ -73,18 +73,18 @@ Which permission each S needs is in [permissions](https://github.com/heyxenon/he
 | Natural voice | ✓¹ | ✓¹ | — | — | — |
 | Model on this device | ✓¹ | ✓¹ | — | — | — |
 | Another device answers | ✓ | ✓ | — | — | B |
-| Use another device's model, or lend this one | ? | ? | — | — | — |
+| Use another device's model, or lend this one | ?²¹ | ?²¹ | — | — | — |
 | Use apps | S³ | ⊘ | S⁴ | ⊘ | — |
-| Open an app | S | F⁵ | S⁶ | ⊘ | F |
+| Open an app | S | F⁵ | S⁶ | F⁵ | F |
 | Be controlled by your other devices | S | ⊘⁷ | ?⁸ | ⊘ | — |
 | Show this screen | S⁹ | S¹⁰ | ? | ? | — |
 | See a screen | ✓ | ✓ | ?¹¹ | ?¹¹ | — |
 | Take control | ✓ | ✓ | ?¹¹ | ?¹¹ | — |
 | Be a Bluetooth keyboard | S¹² | S¹² | ? | ? | ? |
 | Wake xenon on a nearby iPhone (Bluetooth doorbell) | ?²⁰ | ?²⁰ | ? | ? | ? |
-| Read and answer notifications | S | ⊘ | — | — | — |
+| Read and answer notifications | S | S²² | — | — | — |
 | Post a notification | S | S | — | — | — |
-| Plugins | ✓ | ⊘¹³ | ?¹⁴ | ⊘ | — |
+| Plugins | ✓ | S¹³ | ?¹⁴ | ?¹⁴ | — |
 | Timers and alarms | S | F | — | — | F |
 | Calendar and reminders | S | S | — | — | — |
 | Where am I | S | ?¹⁵ | — | — | — |
@@ -95,14 +95,14 @@ Which permission each S needs is in [permissions](https://github.com/heyxenon/he
 | Do Not Disturb | S | S | — | — | — |
 | Heart rate and steps | — | — | — | — | S |
 | TV remote | — | — | S¹⁶ | ⊘¹⁷ | — |
-| Send files | S¹⁸ | ✓¹⁹ | ✓¹⁹ | ✓¹⁹ | — |
-| Starts with the device | ✓ | ⊘ | ✓ | ⊘ | ✓ |
+| Send files | S¹⁸ | S²³ | ✓¹⁹ | S²³ | — |
+| Starts with the device | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 1. Phones with a 64-bit Arm chip.
 2. Phones with a 64-bit Arm chip. After the phone restarts, tap xenon's notification once so it starts listening again.
 3. Turn on Accessibility for xenon. On Android 13 and later, a direct download first needs "Allow restricted settings" in xenon's app info.
 4. On a TV, xenon reads the screen, types and presses the remote's buttons; it doesn't tap or swipe. Android TV and Google TV: turn on Accessibility. Fire TV: allow screen capture once, and xenon then pairs itself with Fire TV's remote service, the one Amazon's phone remote app uses. On Fire TV, xenon gets a picture of the screen, not its buttons and fields.
-5. Only for the phone's own requests, while xenon is open.
+5. Only while xenon is open, for any of your devices.
 6. Android TV and Google TV: Accessibility. Fire TV: no setup.
 7. Not confirmed yet: whether another device's Bluetooth keyboard can still control it.
 8. Android TV and Google TV, with Accessibility on; not confirmed yet. Not Fire TV.
@@ -110,7 +110,7 @@ Which permission each S needs is in [permissions](https://github.com/heyxenon/he
 10. Android asks each time. xenon can't answer for you here: you open xenon and allow.
 11. From the TV's Devices page. Not yet tried with a TV remote.
 12. Android 9 and later, with the Nearby devices permission.
-13. It can't write plugins, or run plugins that are small programs; plugins that are a prompt still run.
+13. A plugin turns on only on its own device, after xenon shows you its code or prompt, its tools and its triggers. Other devices can't turn it on, and Run now works only while it's on. No place plugins.
 14. Written to run on a TV, but not confirmed yet. The TV has no Plugins page of its own; its plugins show up on your other devices' Plugins pages.
 15. Probably only while xenon is in use; not confirmed yet.
 16. The buttons need Accessibility on Android TV and Google TV, and the screen capture above on Fire TV. The volume needs nothing.
@@ -118,14 +118,17 @@ Which permission each S needs is in [permissions](https://github.com/heyxenon/he
 18. All-files access. Without it, only files in xenon's own folder.
 19. Only files in xenon's own folder.
 20. Not tried on a real device yet. Needs the Nearby devices permission.
+21. Coming in the next release.
+22. xenon asks you before it answers or dismisses one.
+23. Files in folders you choose once, and a photo you pick.
 
-The Google Play build for Wear OS (coming) keeps to the store rules too: your other devices can't open apps on the watch, and it doesn't start by itself after a restart.
+The Google Play build for Wear OS (coming) has no heart rate or steps. Your other devices can open apps on the watch only while xenon is open there.
 
 Every device side by side, and every permission: [what works where](https://github.com/heyxenon/heyxenon/blob/main/docs/platforms.md).
 
 ## Why some things are limited
 
-- **The Google Play build (coming)** leaves out what Google Play limits: Accessibility (so xenon doesn't use apps on the phone it's installed on), notification access, Location "all the time", all-files access and starting after a restart.
+- **The Google Play build (coming)** leaves out what Google Play limits: Accessibility (so xenon doesn't use apps on the phone it's installed on), Location "all the time", all-files access and full-screen alerts, and on the watch, body sensors and physical activity.
 - **Fire TV** keeps Accessibility off for other apps, so xenon sees its screen as a picture and acts through the TV's remote service. There's no Google Play on Fire TV.
 - **A Wear OS watch** talks only through another device. xenon doesn't share or control a watch's screen, and the watch doesn't update itself. Neither is built yet; neither is an OS limit.
 - **Voice and a model on the phone** are built only for phones with a 64-bit Arm chip.

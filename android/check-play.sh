@@ -26,12 +26,7 @@ for module in app watch; do
 		banned="$forbidden|ACCESS_BACKGROUND_LOCATION|BODY_SENSORS|android\.permission\.health\."
 	else
 		types='connectedDevice microphone'
-		# heart_rate and steps read the watch's sensors only while asked; nothing in the background.
-		banned="$forbidden|ACCESS_BACKGROUND_LOCATION|BODY_SENSORS_BACKGROUND"
-	fi
-	if grep -oE 'android\.permission\.health\.[A-Z_]+' "$manifest" | grep -v 'READ_HEART_RATE$'; then
-		echo "$module: the play manifest has the above health permissions" >&2
-		failed=1
+		banned="$forbidden|ACCESS_BACKGROUND_LOCATION|BODY_SENSORS|ACTIVITY_RECOGNITION|android\.permission\.health\."
 	fi
 	if grep -nE "$banned" "$manifest"; then
 		echo "$module: the play manifest has the above" >&2

@@ -58,6 +58,8 @@ Not in the play build yet: its manifest removes the permission and `PLACE_PLUGIN
 
 ## Health apps (watch: heart_rate and steps)
 
+Not in the play build yet: the watch's play manifest removes these permissions and `HEALTH_SENSORS` is false. To apply, drop both and use the notes below.
+
 - Permissions: `BODY_SENSORS` (Wear OS 5 and older), `health.READ_HEART_RATE` (Wear OS 6), `ACTIVITY_RECOGNITION`. Nothing in the background.
 - Health apps declaration: tick the activity and fitness feature (steps) and the heart rate one; describe it as "The watch reads the heart rate or step counter once, only when the user asks the assistant, and tells them the number. The reading is not stored or used for anything else."
 - Health Connect declaration for `health.READ_HEART_RATE`: the same text; xenon reads the watch's sensor only and nothing from Health Connect's data store.

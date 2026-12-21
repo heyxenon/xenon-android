@@ -1,6 +1,7 @@
 package dev.xenon.tools
 
 import android.content.Context
+import dev.xenon.HEALTH_SENSORS
 import dev.xenon.access.Gate
 import dev.xenon.access.InFront
 import dev.xenon.tools.apps.OpenApp
@@ -16,13 +17,13 @@ class Tools(context: Context, gate: Gate) : AppTools(gate) {
     // Android lets the app start other apps' screens only while it's in front.
     private val startsScreens = InFront()
 
-    override val all = listOf(
+    override val all = listOfNotNull(
         DeviceState(context),
-        HeartRate(context),
+        HeartRate(context).takeIf { HEALTH_SENSORS },
         OpenApp(context, startsScreens),
         SetAlarm(context, startsScreens),
         SetTimer(context, startsScreens),
-        Steps(context),
+        Steps(context).takeIf { HEALTH_SENSORS },
         Vibrate(context)
     )
 }

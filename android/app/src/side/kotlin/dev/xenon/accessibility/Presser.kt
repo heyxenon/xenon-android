@@ -192,11 +192,14 @@ class Presser private constructor(private val service: AccessibilityService) {
      */
     fun share() {
         val until = SystemClock.uptimeMillis() + ANSWER_MS
+        val name = service.applicationInfo.loadLabel(service.packageManager).toString()
         main.post(object : Runnable {
             override fun run() {
+                // Only the question that names xenon, so no other system dialog gets tapped.
                 val button =
                     service.windows.mapNotNull { it.root }.filter {
-                        it.packageName == "com.android.systemui"
+                        it.packageName == "com.android.systemui" &&
+                            it.findAccessibilityNodeInfosByText(name).isNotEmpty()
                     }
                         .firstNotNullOfOrNull {
                             it.findAccessibilityNodeInfosByViewId("android:id/button1")

@@ -31,7 +31,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-unit")
     implementation("androidx.activity:activity:1.13.0")
-    implementation("androidx.core:core:1.18.0")
+    implementation("androidx.core:core:1.20.0")
     implementation("androidx.lifecycle:lifecycle-process:2.9.4")
     implementation("com.google.crypto.tink:tink-android:1.24.0")
 }
